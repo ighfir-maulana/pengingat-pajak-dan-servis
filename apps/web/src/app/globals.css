@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.5rem;
+
+  --background: 0 0% 100%;
+  --foreground: 240 10% 4%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 10% 4%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 4%;
+  --muted: 240 5% 96%;
+  --muted-foreground: 240 4% 40%;
+  --border: 240 6% 90%;
+  --input: 240 6% 90%;
+  --primary: 221 83% 53%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 5% 96%;
+  --secondary-foreground: 240 10% 4%;
+  --accent: 240 5% 96%;
+  --accent-foreground: 240 10% 4%;
+  --destructive: 0 72% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --ring: 221 83% 53%;
+
+  --status-aman: 142 60% 94%;
+  --status-aman-foreground: 142 70% 24%;
+  --status-segera: 38 95% 93%;
+  --status-segera-foreground: 32 90% 28%;
+  --status-mendesak: 15 90% 94%;
+  --status-mendesak-foreground: 15 80% 32%;
+  --status-terlambat: 0 85% 94%;
+  --status-terlambat-foreground: 0 70% 34%;
+}
+
+.dark {
+  --background: 240 10% 4%;
+  --foreground: 0 0% 98%;
+  --card: 240 10% 6%;
+  --card-foreground: 0 0% 98%;
+  --popover: 240 10% 6%;
+  --popover-foreground: 0 0% 98%;
+  --muted: 240 4% 14%;
+  --muted-foreground: 240 5% 65%;
+  --border: 240 4% 18%;
+  --input: 240 4% 18%;
+  --primary: 217 91% 60%;
+  --primary-foreground: 240 10% 4%;
+  --secondary: 240 4% 14%;
+  --secondary-foreground: 0 0% 98%;
+  --accent: 240 4% 14%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 72% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --ring: 217 91% 60%;
+
+  --status-aman: 142 40% 14%;
+  --status-aman-foreground: 142 60% 70%;
+  --status-segera: 38 50% 14%;
+  --status-segera-foreground: 38 90% 70%;
+  --status-mendesak: 15 50% 15%;
+  --status-mendesak-foreground: 15 90% 72%;
+  --status-terlambat: 0 50% 15%;
+  --status-terlambat-foreground: 0 85% 72%;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ring: var(--ring);
+
+  --color-status-aman: var(--status-aman);
+  --color-status-aman-foreground: var(--status-aman-foreground);
+  --color-status-segera: var(--status-segera);
+  --color-status-segera-foreground: var(--status-segera-foreground);
+  --color-status-mendesak: var(--status-mendesak);
+  --color-status-mendesak-foreground: var(--status-mendesak-foreground);
+  --color-status-terlambat: var(--status-terlambat);
+  --color-status-terlambat-foreground: var(--status-terlambat-foreground);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+}
