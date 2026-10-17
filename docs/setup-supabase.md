@@ -1,7 +1,7 @@
 # Setup Supabase (gratis)
 
-Panduan langkah demi langkah untuk tugas **T0.3**. Semua langkah di bawah dilakukan
-oleh pemilik proyek di dashboard Supabase dan terminal lokal.
+Panduan langkah demi langkah untuk tugas **T0.3**. Langkah di dashboard dilakukan oleh
+pemilik proyek; `supabase init`/`link` dilakukan di terminal lokal.
 
 > Catatan: proyek ini memakai **anon key** dan **service role key** klasik (sesuai
 > `ARCHITECTURE.md` bagian 4). Supabase mengumumkan deprecation kunci `anon`/`service_role`
@@ -20,28 +20,34 @@ oleh pemilik proyek di dashboard Supabase dan terminal lokal.
    - **Region**: pilih yang terdekat. Untuk Indonesia biasanya **Singapore
      (ap-southeast-1)**.
    - **Plan**: Free.
-4. Bagian **Security settings** — lihat bagian 2 di bawah untuk isian yang benar.
-5. Klik **Create new project** dan tunggu 2–3 menit sampai selesai provisioning.
+4. Bagian **Security settings** — isi sesuai bagian 2 di bawah.
+5. Klik **Create new project** dan tunggu 2–3 menit sampai provisioning selesai.
 
-## 2. Tiga pengaturan keamanan (penting)
-
-Saat membuat project, ada tiga toggle di bagian **Security settings**. Nilai yang kita
-pakai:
+## 2. Pengaturan keamanan (keputusan X-15)
 
 | Pengaturan | Nilai | Alasan |
 |---|---|---|
-| **Enable Data API** | ✅ **ON** | Wajib. Menyalakan PostgREST (REST API otomatis dari skema `public`). Library `@supabase/supabase-js` bergantung padanya; tanpa ini, panggilan `.from()` / `.rpc()` gagal. |
-| **Automatically expose new tables** | ✅ **ON** (biarkan default) | Membuat tabel baru di skema `public` otomatis bisa dijangkau role `anon`/`authenticated`. Migrasi kita (ARCHITECTURE.md §5) tidak memuat `GRANT` eksplisit, jadi keamanan sepenuhnya lewat **RLS** (§6). |
-| **Enable automatic RLS** | ✅ **ON** (default-nya OFF, jadi nyalakan) | Setiap tabel baru otomatis mengaktifkan RLS (fail-closed: tanpa policy, tidak ada yang bisa baca). Ini pengaman agar tidak ada tabel yang bocor karena lupa di-RLS. |
+| **Enable Data API** | ✅ **ON** | Wajib. Menyalakan PostgREST (REST API otomatis). Tanpa ini, `@supabase/supabase-js` tidak bisa `.from()` / `.rpc()`. |
+| **Automatically expose new tables and functions** | ❌ **OFF** (tidak dicentang) | Keputusan **X-15**: akses lewat **GRANT eksplisit + RLS** di semua tabel. `anon` tanpa akses tabel; tabel internal hanya `service_role`. |
+| **Enable automatic RLS** | ✅ **ON** (default-nya OFF, nyalakan) | Pengaman ekstra (fail-closed): tabel baru otomatis RLS aktif. Migrasi `0002_rls.sql` juga mengaktifkan RLS secara eksplisit. |
 
-**Kenapa "Automatically expose new tables" dibiarkan ON (bukan OFF)?**
+### Project yang SUDAH dibuat
 
-Pola yang lebih ketat adalah mematikannya (private-by-default) lalu menambah `GRANT ... TO
-authenticated` di tiap migrasi. Namun migrasi di `ARCHITECTURE.md` (§5 dan §6) dirancang
-tanpa `GRANT` eksplisit dan mengandalkan RLS. Karena dokumen keputusan tidak boleh diubah
-agent, untuk proyek ini kita pakai **ON + RLS di semua tabel** (yang sudah dijamin oleh
-migrasi `0002_rls.sql` di T2.2). Bila kelak ingin pindah ke pola `GRANT` eksplisit, itu
-perlu keputusan pemilik proyek di `DECISIONS.md`.
+Bila project sudah dibuat dengan opsi expose **ON** (default), matikan lewat:
+**Integrations → Data API → Default privileges for new entities → matikan (OFF)**.
+
+### Kenapa OFF + GRANT eksplisit (bukan dibiarkan ON)?
+
+Keputusan **X-15** (DECISIONS.md) memakai dua lapis pertahanan:
+
+1. **GRANT eksplisit** per tabel per role — ditulis di migrasi `0002_rls.sql` (tabel inti)
+   dan `0003_engine.sql` (tabel mesin pengingat), persis seperti ARCHITECTURE.md bagian 6.
+2. **RLS aktif di semua tabel** dengan kebijakan sesuai ARCHITECTURE.md bagian 6.
+
+Tanpa GRANT, Postgres menolak query sebelum RLS dievaluasi. `anon` tidak punya hak apa pun;
+`authenticated` hanya hak yang sejajar dengan kebijakan RLS; tabel mesin pengingat hanya
+`service_role`. Untuk dev lokal, `supabase/config.toml` sudah diset
+`auto_expose_new_tables = false` agar `supabase start` konsisten dengan cloud.
 
 ## 3. Catat URL, anon key, dan service role key
 
@@ -84,9 +90,6 @@ supabase link --project-ref <PROJECT_REF>
 
 `<PROJECT_REF>` bisa dilihat dari Project URL: `https://<PROJECT_REF>.supabase.co`.
 
-Setelah `supabase link`, isi juga `supabase/config.toml` bila perlu (biasanya otomatis
-terisi oleh `link`).
-
 ## 7. Isi file .env
 
 Salin contoh ke file lokal dan isi nilainya:
@@ -108,8 +111,10 @@ Kunci `ENC_KEY_V1` dan `HMAC_KEY` dibuat sekali dengan `openssl rand -base64 32`
 ## 8. Verifikasi
 
 - `supabase/config.toml` ada di akar.
-- `supabase link` selesai tanpa error (jalankan ulang `supabase link --project-ref ...`
-  bila diminta ulang password).
-- Di dashboard, project tampil dan **Project Settings → API** menampilkan URL + kunci.
+- `supabase link` selesai tanpa error (buktinya file `supabase/.temp/linked-project.json`).
+- Di dashboard, pastikan **Default privileges for new entities** (Data API) dalam keadaan
+  **OFF**.
+- (Dicek penuh di T2.2) `GET {SUPABASE_URL}/rest/v1/profiles` dengan anon key tanpa login
+  harus menghasilkan galat `permission denied`, bukan daftar kosong.
 
 Setelah ini selesai, lanjut ke **T0.4** (scaffold aplikasi web).
