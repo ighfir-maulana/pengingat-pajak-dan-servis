@@ -52,6 +52,7 @@ Agent boleh mengikutinya. Pemilik proyek boleh mengubahnya kapan saja (bagian 5)
 | X-12 | Pengirim tidak dikenal diabaikan (tanpa balasan), kecuali `VERIF` | Menghindari spam dan pemicu pemblokiran |
 | X-13 | Penyimpanan data: pesan masuk dan outbox terkirim dibersihkan setelah 30 hari | Minimalkan data |
 | X-14 | Kendaraan dengan jatuh tempo yang sudah lewat tidak dikirimi pengingat tambahan | Konsisten dengan D-14 |
+| X-15 | Supabase: opsi *Automatically expose new tables and functions* **dimatikan**; akses lewat **GRANT eksplisit + RLS di semua tabel**. `anon` tanpa akses tabel; tabel internal hanya `service_role`; UPDATE `profiles` oleh pengguna dibatasi ke kolom `display_name` dan `email_reminders` | Dua lapis pertahanan; usulan 17 Okt 2026 menanggapi pertanyaan pemilik proyek, mohon konfirmasi |
 
 ## 3. Larangan untuk Agent
 
@@ -85,3 +86,4 @@ Agent boleh mengikutinya. Pemilik proyek boleh mengubahnya kapan saja (bagian 5)
 | Tanggal | Perubahan |
 |---|---|
 | 17 Oktober 2026 | Versi 1.0: keputusan awal dari sesi perencanaan PRD |
+| 17 Oktober 2026 | Versi 1.1: tambah X-15 (GRANT eksplisit + RLS); ARCHITECTURE bagian 6 dan 15, TASKS T0.3, T2.2, T2.3, T3.4, T3.5 disesuaikan |

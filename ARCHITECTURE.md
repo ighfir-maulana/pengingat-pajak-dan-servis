@@ -289,9 +289,13 @@ grant execute on function claim_outbox(text) to service_role;
 
 Tabel v1.1 (`service_items`, `service_logs`) dibuat di migrasi terpisah saat fase v1.1.
 
-## 6. Keamanan Data: RLS (migrasi 0002)
+## 6. Keamanan Data: GRANT + RLS (migrasi 0002 dan 0003)
 
-Aktifkan RLS di **semua** tabel. Service role (cron dan worker) melewati RLS.
+Dua lapis pertahanan, keduanya wajib:
+1. **GRANT eksplisit** (hak tabel per role). Di dashboard Supabase, opsi *Automatically expose new tables and functions* (Data API > Default privileges for new entities) **dibiarkan tidak dicentang**. Tanpa GRANT, Postgres menolak query sebelum RLS dievaluasi.
+2. **RLS aktif di semua tabel**, dengan kebijakan di bawah. Service role (cron dan worker) melewati RLS tetapi **tetap membutuhkan GRANT**.
+
+Setiap migrasi yang membuat tabel atau fungsi baru wajib menyertakan GRANT-nya sendiri.
 
 ```sql
 create function is_garage_member(gid uuid) returns boolean
@@ -306,7 +310,7 @@ $$;
 
 | Tabel | Kebijakan untuk pengguna login |
 |---|---|
-| `profiles` | select dan update hanya baris sendiri (`id = auth.uid()`) |
+| `profiles` | select baris sendiri (`id = auth.uid()`); update baris sendiri hanya pada kolom `display_name` dan `email_reminders` (dibatasi lewat GRANT kolom). Kolom nomor dan verifikasi ditulis server memakai client admin |
 | `garages` | select bila anggota; update dan delete bila Owner; insert lewat fungsi `create_garage` |
 | `garage_members` | select bila anggota garasi yang sama; delete bila Owner (bukan dirinya) atau baris sendiri (keluar); insert hanya lewat fungsi `accept_invite` / `create_garage` |
 | `invites` | semua operasi hanya Owner garasi; penerimaan lewat fungsi `accept_invite(p_token_hash)` |
@@ -314,6 +318,43 @@ $$;
 | `tax_events` | select dan insert bila anggota garasi pemilik kendaraan |
 | `consents` | select dan insert baris sendiri |
 | `wa_verifications`, `reminders`, `message_outbox`, `inbound_messages`, `baileys_auth`, `wa_identities` | RLS aktif tanpa kebijakan (hanya service role) |
+
+### Hak akses (GRANT)
+
+Prinsip: `anon` tidak punya hak apa pun pada tabel atau fungsi aplikasi (semua halaman data butuh login). `authenticated` hanya mendapat hak yang sejajar dengan kebijakan RLS. Tabel internal hanya untuk `service_role`.
+
+```sql
+-- di akhir 0002_rls.sql (tabel inti)
+grant select on profiles to authenticated;
+grant update (display_name, email_reminders) on profiles to authenticated;
+grant select, update, delete on garages to authenticated;          -- insert lewat create_garage()
+grant select, delete on garage_members to authenticated;           -- insert lewat fungsi
+grant select, insert, update, delete on invites to authenticated;
+grant select, insert, update, delete on vehicles to authenticated;
+grant select, insert on tax_events to authenticated;
+grant select, insert on consents to authenticated;
+
+grant select, insert, update, delete on all tables in schema public to service_role;
+
+-- fungsi: cabut akses bawaan PUBLIC, beri hanya ke yang berhak
+revoke execute on function create_garage(text), accept_invite(text),
+  garage_members_view(uuid), transfer_ownership(uuid, uuid),
+  is_garage_member(uuid), is_garage_owner(uuid) from public, anon;
+grant execute on function create_garage(text), accept_invite(text),
+  garage_members_view(uuid), transfer_ownership(uuid, uuid),
+  is_garage_member(uuid), is_garage_owner(uuid) to authenticated;
+revoke execute on function handle_new_user() from public, anon, authenticated;
+```
+
+```sql
+-- di akhir 0003_engine.sql (tabel mesin pengingat): hanya service_role
+grant select, insert, update, delete on all tables in schema public to service_role;
+-- claim_outbox sudah di-grant ke service_role (lihat bagian 5)
+```
+
+Tabel `wa_verifications`, `reminders`, `message_outbox`, `inbound_messages`, `baileys_auth`, `wa_identities` **tidak** di-GRANT ke `anon` maupun `authenticated`. Server action yang perlu menulisnya (misalnya membuat kode verifikasi, mengubah nomor WA) memeriksa sesi pengguna lebih dulu, lalu memakai client admin.
+
+Verifikasi: panggil `GET {SUPABASE_URL}/rest/v1/profiles` dengan anon key tanpa sesi login; hasil yang benar adalah galat `permission denied`, bukan daftar kosong.
 
 Fungsi `security definer` yang wajib ada:
 - `create_garage(p_name text) returns uuid`: membuat garasi dengan `owner_id = auth.uid()` dan baris `garage_members` role `owner`.
@@ -456,4 +497,4 @@ Implementasi MVP: `BaileysProvider` (apps/worker/src/wa/provider.ts) dan `EmailP
 - **Web**: Vercel, root directory `apps/web`, install `pnpm install` di akar monorepo. Isi semua env web.
 - **Worker**: `apps/worker/Dockerfile` (multi-stage, build dari akar monorepo dengan `pnpm --filter worker...`), deploy ke Koyeb/Render, port `PORT`, health check path `/health`.
 - **cron-job.org**: job 1 `POST {APP_URL}/api/cron/daily` pukul 08:00 zona Asia/Jakarta dengan header `Authorization: Bearer {CRON_SECRET}`; job 2 `GET {worker_url}/health` tiap 5 menit dengan notifikasi gagal.
-- **Supabase**: jalankan migrasi dengan CLI; aktifkan SMTP kustom Brevo di pengaturan Auth; atur URL situs dan redirect.
+- **Supabase**: jalankan migrasi dengan CLI; aktifkan SMTP kustom Brevo di pengaturan Auth; atur URL situs dan redirect; pastikan *Default privileges for new entities* (Data API) tidak dicentang, lalu periksa Security Advisor dan badge eksposur Data API di Table Editor setelah migrasi.

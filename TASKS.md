@@ -29,7 +29,7 @@ Tanda: **[MANUAL]** = langkah yang dilakukan manusia (kamu) di dashboard layanan
 - Selesai bila: file ada dan tidak ada rahasia di dalamnya.
 
 **T0.3 [MANUAL] Siapkan Supabase**
-- Buat project Supabase gratis. Catat URL, anon key, service role key. Inisialisasi Supabase CLI di akar (`supabase init`), tautkan project.
+- Buat project Supabase gratis. Biarkan opsi *Automatically expose new tables and functions* **tidak dicentang** (di project yang sudah ada: Integrations > Data API > Default privileges for new entities dimatikan; lihat DECISIONS X-15). Catat URL, anon key, service role key. Inisialisasi Supabase CLI di akar (`supabase init`), tautkan project.
 - Agent: tulis instruksi langkah di `docs/setup-supabase.md`.
 - Selesai bila: `supabase/config.toml` ada dan `supabase link` berhasil.
 
@@ -79,12 +79,12 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - Salin SQL ARCHITECTURE.md bagian 5 (blok `0001_core.sql`) ke `supabase/migrations/0001_core.sql`.
 - Selesai bila: `supabase db push` berhasil dan tabel terlihat.
 
-**T2.2 Migrasi 0002 RLS dan fungsi**
-- Buat `0002_rls.sql`: aktifkan RLS di semua tabel, fungsi `is_garage_member`, `is_garage_owner`, kebijakan sesuai tabel bagian 6, dan fungsi `create_garage`, `accept_invite`, `garage_members_view`, `transfer_ownership`.
-- Selesai bila: migrasi berhasil; dari konsol SQL, pengguna A tidak dapat membaca garasi pengguna B (catat hasil uji di `docs/rls-check.md`).
+**T2.2 Migrasi 0002 RLS, GRANT, dan fungsi**
+- Buat `0002_rls.sql`: aktifkan RLS di semua tabel, fungsi `is_garage_member`, `is_garage_owner`, kebijakan sesuai tabel bagian 6, fungsi `create_garage`, `accept_invite`, `garage_members_view`, `transfer_ownership`, **serta semua GRANT dan REVOKE** persis seperti ARCHITECTURE.md bagian 6 (subbagian "Hak akses").
+- Selesai bila: migrasi berhasil; pengguna A tidak dapat membaca garasi pengguna B; permintaan REST dengan anon key tanpa login ke tabel mana pun ditolak `permission denied`; pengguna login tidak dapat mengubah `wa_verified_at` di `profiles` lewat API (catat semua hasil uji di `docs/rls-check.md`).
 
 **T2.3 Migrasi 0003 mesin pengingat**
-- Salin blok `0003_engine.sql` (reminders, message_outbox, inbound_messages, baileys_auth, wa_identities, `claim_outbox`) beserta RLS aktif tanpa kebijakan.
+- Salin blok `0003_engine.sql` (reminders, message_outbox, inbound_messages, baileys_auth, wa_identities, `claim_outbox`) beserta RLS aktif tanpa kebijakan dan GRANT hanya untuk `service_role` (ARCHITECTURE.md bagian 6).
 - Selesai bila: migrasi berhasil.
 
 **T2.4 Tipe dan client Supabase**
@@ -106,11 +106,12 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - Selesai bila: tampilan responsif di 360 px dan 1024 px.
 
 **T3.4 Verifikasi WA (web)**
-- `/verify-wa`: form nomor (normalisasi), server action membuat baris `wa_verifications` (kode 6 karakter tanpa `0 O 1 I`, 15 menit), menyimpan `nomor_wa_enc` dan `nomor_wa_hash`, menampilkan kode, tombol salin dan `wa.me/{NEXT_PUBLIC_WA_BOT_NUMBER}?text=VERIF%20{KODE}`; polling status tiap 3 detik.
+- `/verify-wa`: form nomor (normalisasi), server action membuat baris `wa_verifications` (kode 6 karakter tanpa `0 O 1 I`, 15 menit), menyimpan `nomor_wa_enc` dan `nomor_wa_hash`, menampilkan kode, tombol salin dan `wa.me/{NEXT_PUBLIC_WA_BOT_NUMBER}?text=VERIF%20{KODE}`; polling status tiap 3 detik. Karena `anon` dan `authenticated` tidak punya GRANT ke `wa_verifications` dan ke kolom nomor/verifikasi di `profiles`, server action memeriksa sesi pengguna lebih dulu, lalu menulis memakai client admin (`lib/supabase/admin.ts`).
 - Selesai bila: kode terbuat, nomor tersimpan terenkripsi (cek di database), polling berhenti saat `wa_verified_at` terisi (diuji dengan update manual di SQL).
 
 **T3.5 Pengaturan**
 - `/settings`: ubah nama, ubah nomor (memicu verifikasi ulang dan mengosongkan `wa_verified_at`), toggle `email_reminders`, tampilkan status WA, `WaStatusBanner` di dasbor bila belum terverifikasi.
+- Perubahan nama dan `email_reminders` memakai client pengguna; perubahan nomor memakai client admin setelah cek sesi (hak UPDATE pengguna hanya pada kolom `display_name` dan `email_reminders`).
 - Selesai bila: perubahan tersimpan dan terlihat setelah muat ulang.
 
 ## Fase 4: Garasi dan Undangan
