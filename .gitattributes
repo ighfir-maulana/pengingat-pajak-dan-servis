@@ -1,0 +1,15 @@
+# Normalisasi akhir baris: simpan LF di repo DAN checkout LF (konsisten lintas OS,
+# penting untuk Docker, CI, dan Prettier). Ini mengalahkan core.autocrlf lokal.
+* text=auto eol=lf
+
+# Berkas biner: jangan pernah disentuh git
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.pdf binary
