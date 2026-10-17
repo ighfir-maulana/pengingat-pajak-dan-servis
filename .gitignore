@@ -13,5 +13,10 @@ coverage/
 # Logs
 *.log
 
+# Environment (kecuali .env.example)
+.env
+.env.*
+!.env.example
+
 # Misc
 .DS_Store
