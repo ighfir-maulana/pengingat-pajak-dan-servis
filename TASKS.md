@@ -29,7 +29,7 @@ Tanda: **[MANUAL]** = langkah yang dilakukan manusia (kamu) di dashboard layanan
 - Selesai bila: file ada dan tidak ada rahasia di dalamnya.
 
 **T0.3 [MANUAL] Siapkan Supabase**
-- Buat project Supabase gratis. Biarkan opsi *Automatically expose new tables and functions* **tidak dicentang** (di project yang sudah ada: Integrations > Data API > Default privileges for new entities dimatikan; lihat DECISIONS X-15). Catat URL, anon key, service role key. Inisialisasi Supabase CLI di akar (`supabase init`), tautkan project.
+- Buat project Supabase gratis. Biarkan opsi *Automatically expose new tables and functions* **tidak dicentang** (di project yang sudah ada: Integrations > Data API > Default privileges for new entities dimatikan; lihat DECISIONS D-24). Catat URL, anon key, service role key. Inisialisasi Supabase CLI di akar (`supabase init`), tautkan project.
 - Agent: tulis instruksi langkah di `docs/setup-supabase.md`.
 - Selesai bila: `supabase/config.toml` ada dan `supabase link` berhasil.
 
