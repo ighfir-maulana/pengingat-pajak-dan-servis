@@ -1,0 +1,251 @@
+# PRD: Pengingat Pajak & Servis Kendaraan Keluarga (via WhatsApp)
+
+Versi 1.0 · 17 Oktober 2026 · Dokumen pendamping: ARCHITECTURE.md, DESIGN.md, TASKS.md, DECISIONS.md
+
+> Aturan baca untuk AI agent: dokumen ini menjawab **apa** yang dibangun. Cara membangun ada di ARCHITECTURE.md. Bila PRD dan DECISIONS.md bertentangan, DECISIONS.md menang.
+
+## 1. Ringkasan
+
+Website pengingat pajak kendaraan (pajak tahunan dan penggantian STNK/pelat 5 tahunan) serta servis berkala. Pengingat dikirim lewat WhatsApp, dengan email sebagai cadangan. Pengguna berbagi satu "Garasi" bersama keluarga. Pengguna dapat membalas pesan WhatsApp (misalnya `1 SUDAH`) untuk menutup pengingat.
+
+Masalah: tanggal pajak dan servis tersebar di STNK fisik dan ingatan masing-masing orang, sehingga sering terlewat dan berujung denda.
+
+## 2. Tujuan dan Non-Goals
+
+### Tujuan
+- Tidak ada pajak kendaraan terdaftar yang terlambat tanpa pengguna sempat diingatkan.
+- Pengingat dapat ditutup dengan membalas pesan WhatsApp.
+- Seluruh anggota keluarga melihat dan mengelola kendaraan dalam satu garasi.
+- Biaya operasional Rp0 untuk maksimal 30 pengguna.
+
+### Non-Goals (jangan dibangun)
+- Pelacakan kilometer/odometer.
+- Pengecekan status pajak ke Samsat (tidak ada API publik; sistem percaya konfirmasi pengguna).
+- Pembayaran pajak di dalam aplikasi.
+- Penggunaan publik/komersial di luar keluarga.
+- Aplikasi mobile native (cukup web responsif).
+- Pengingat tambahan setelah H-1 (tidak ada H-0 atau pengingat terlambat).
+
+## 3. Pengguna dan Peran
+
+| Peran | Deskripsi | Hak |
+|---|---|---|
+| Owner | Pembuat garasi | Semua hak Member, plus: hapus kendaraan, undang/keluarkan anggota, transfer kepemilikan, hapus garasi |
+| Member | Anggota keluarga yang diundang | Lihat garasi, tambah dan ubah kendaraan, tandai pajak sudah dibayar, atur preferensi pengingat sendiri |
+
+Skala: maksimal 30 pengguna, sekitar 10 garasi, motor dan mobil. Bahasa antarmuka: Indonesia. Zona waktu tetap Asia/Jakarta (WIB) untuk MVP.
+
+## 4. Fase Rilis
+
+| Fase | Isi |
+|---|---|
+| MVP | Registrasi/login, verifikasi WA, garasi dan undangan, kendaraan manual, pengingat pajak H-30/H-7/H-1, balasan WA (SUDAH, TUNDA, BATAL, STATUS, STOP, MULAI, BANTUAN), email fallback, health check dan alert |
+| v1.1 | Upload STNK + OCR dengan konfirmasi wajib, pengingat servis berkala berbasis waktu |
+| Nanti | WhatsApp Cloud API, Web Push, pengaturan jam kirim |
+
+## 5. Halaman (Sitemap)
+
+| Rute | Tujuan | Akses |
+|---|---|---|
+| `/login` | Masuk | Publik |
+| `/register` | Daftar | Publik |
+| `/verify-wa` | Onboarding: isi nomor WA dan verifikasi | Login |
+| `/garages` | Daftar garasi, buat garasi baru | Login |
+| `/garages/[id]` | Dasbor garasi: daftar kendaraan dan status | Anggota |
+| `/garages/[id]/vehicles/new` | Tambah kendaraan | Anggota |
+| `/garages/[id]/vehicles/[vid]` | Detail, ubah, riwayat | Anggota |
+| `/garages/[id]/members` | Anggota dan undangan | Anggota (kelola: Owner) |
+| `/invite/[token]` | Terima undangan | Login |
+| `/settings` | Profil, status WA, preferensi, hapus akun | Login |
+| `/privacy` | Kebijakan privasi | Publik |
+| `/admin/status` | Status sistem (worker, outbox) | Hanya `ADMIN_EMAIL` |
+
+## 6. Fitur dan Aturan Bisnis
+
+### 6.1 Registrasi dan Login
+- Email + password (Supabase Auth). Password minimal 8 karakter. Nama tampilan wajib.
+- Saat daftar, pengguna menyetujui kebijakan privasi (disimpan di `consents`).
+- Setelah login pertama tanpa nomor WA terverifikasi, arahkan ke `/verify-wa`. Pengguna boleh melewati, tetapi dasbor menampilkan banner "Nomor WhatsApp belum terverifikasi" dan pengingat dikirim lewat email.
+
+### 6.2 Verifikasi WhatsApp (opt-in oleh pengguna)
+1. Pengguna memasukkan nomor WA (format `08...`, `+62...`, atau `62...`; dinormalisasi ke `62...`).
+2. Sistem membuat kode 6 karakter huruf besar/angka (tanpa karakter membingungkan: tanpa `0 O 1 I`), berlaku 15 menit.
+3. Halaman menampilkan instruksi: kirim `VERIF {KODE}` ke nomor bot (nomor bot ditampilkan, ada tombol "Buka WhatsApp" berupa tautan `wa.me`).
+4. Worker menerima pesan, mencocokkan kode dan memastikan nomor pengirim sama dengan nomor yang diinput. Jika cocok, `wa_verified_at` diisi dan bot membalas konfirmasi.
+5. Halaman melakukan polling status tiap 3 detik sampai terverifikasi atau kode kedaluwarsa (ada tombol "Buat kode baru").
+- Aturan: bot **tidak pernah** mengirim pesan pertama ke nomor yang belum terverifikasi.
+
+### 6.3 Garasi dan Undangan
+- Pengguna membuat garasi (nama wajib, maks 40 karakter) dan otomatis menjadi Owner.
+- Owner membuat link undangan: sekali pakai, kedaluwarsa 48 jam, dapat dicabut. Link disalin manual oleh Owner dan dibagikan lewat WhatsApp (tidak ada pengiriman otomatis).
+- Penerima membuka `/invite/[token]`, login/daftar bila perlu, lalu bergabung sebagai Member.
+- Member dapat keluar dari garasi. Owner tidak dapat keluar sebelum mentransfer kepemilikan ke anggota lain.
+- Penerima pengingat: semua anggota garasi yang punya kontak aktif (lihat 6.5).
+
+### 6.4 Kendaraan
+Atribut:
+
+| Atribut | Aturan |
+|---|---|
+| Jenis | `motor` atau `mobil` |
+| Label | Wajib, maks 40 karakter (contoh: "Beat Ibu") |
+| Plat | Wajib. Dinormalisasi huruf besar tanpa spasi/tanda hubung (contoh `L1234AB`). Unik dalam satu garasi |
+| Nama pemilik di STNK | Opsional |
+| Jatuh tempo pajak tahunan | Wajib (tanggal) |
+| Jatuh tempo STNK/pelat 5 tahunan | Opsional (tanggal) |
+| Aktif | Default true. Kendaraan nonaktif tidak menghasilkan pengingat |
+
+- Tanggal yang sudah lewat boleh disimpan, dengan peringatan "Tanggal ini sudah lewat".
+- Status tampilan dihitung dari sisa hari (lihat DESIGN.md): `Aman` (>30), `Segera` (8-30), `Mendesak` (0-7), `Terlambat` (<0).
+- Menandai "sudah dibayar" dari web memakai aturan geser yang sama dengan balasan SUDAH (6.6).
+- Hapus kendaraan hanya Owner, dengan dialog konfirmasi. Alternatif: nonaktifkan.
+
+### 6.5 Mesin Pengingat
+- Jadwal: sekali sehari pukul 08:00 WIB.
+- Offset: H-30, H-7, H-1 terhadap setiap jatuh tempo (pajak tahunan dan STNK 5 tahunan).
+- Catch-up: bila run terlewat, offset yang terlewat dibuat dalam masa toleransi 3 hari (tetap tidak lewat dari tanggal jatuh tempo).
+- Penerima: anggota garasi dengan WA terverifikasi dan tidak STOP menerima via WhatsApp. Anggota tanpa WA aktif menerima via email bila `email_reminders` true.
+- Satu pesan gabungan per penerima per hari berisi semua pengingat hari itu, bernomor urut (`1.`, `2.`, ...).
+- Tidak boleh ada pesan ganda untuk pengingat yang sama.
+- Tidak ada pengingat setelah jatuh tempo lewat.
+
+### 6.6 Balasan WhatsApp
+Perintah (tidak peka huruf besar/kecil, toleran spasi dan tanda baca):
+
+| Perintah | Variasi | Fungsi |
+|---|---|---|
+| `SUDAH` | udah, done, selesai | Tandai pengingat selesai dan geser jatuh tempo |
+| `TUNDA` | nanti, besok | Ingatkan lagi besok pukul 08:00 |
+| `BATAL` | | Batalkan SUDAH terakhir (dalam 10 menit) |
+| `STATUS` | | Ringkasan jatuh tempo terdekat |
+| `STOP` | berhenti | Hentikan pengingat WA |
+| `MULAI` | | Aktifkan kembali pengingat WA |
+| `BANTUAN` | help, menu | Daftar perintah |
+| `VERIF {KODE}` | | Verifikasi nomor (6.2) |
+
+- Penargetan item: `{nomor} {perintah}` (contoh `1 SUDAH`). Tanpa nomor: bila hanya satu pengingat aktif, terapkan ke situ; bila lebih dari satu, bot bertanya "Maksudnya kendaraan yang mana?". Jika pengguna membalas dengan fitur reply (kutip) ke pesan pengingat, konteks diambil dari pesan yang dikutip.
+- Aturan geser jatuh tempo setelah SUDAH:
+  - Pajak tahunan: jatuh tempo lama + 1 tahun (bukan tanggal pembayaran).
+  - STNK 5 tahunan: jatuh tempo lama + 5 tahun. Bila tanggalnya sama dengan jatuh tempo pajak tahunan, pajak tahunan ikut bergeser + 1 tahun.
+  - Setiap pergeseran dicatat di `tax_events` dan dapat dibatalkan 10 menit via BATAL atau kapan saja lewat web (ubah tanggal).
+- Pengirim yang tidak dikenal diabaikan (tanpa balasan), kecuali pesan `VERIF`.
+- Pesan dari grup, status, atau diri sendiri diabaikan.
+
+### 6.7 Email Fallback
+- Dikirim bila pesan WA gagal 3 kali, atau penerima tidak punya WA aktif.
+- Berisi detail pengingat dan tautan ke dasbor garasi. Tidak ada balasan via email.
+
+### 6.8 Pengaturan Akun
+- Ubah nama, nomor WA (memicu verifikasi ulang), toggle `Pengingat via email`, lihat status WA.
+- Hapus akun: konfirmasi dengan mengetik "HAPUS". Data pribadi terhapus; Owner harus mentransfer atau menghapus garasinya dulu.
+
+### 6.9 Upload STNK dengan OCR (v1.1)
+- Foto dikirim ke Google Cloud Vision (`DOCUMENT_TEXT_DETECTION`), diparse menjadi plat dan tanggal.
+- **Form konfirmasi selalu tampil**; field dengan confidence < 85% atau gagal diparse disorot.
+- Foto tidak disimpan. Pengguna menyetujui sebelum upload. Batas 5 scan per pengguna per hari. Input manual selalu tersedia.
+
+### 6.10 Pengingat Servis (v1.1)
+- Item servis per kendaraan: nama (contoh "Ganti oli"), interval dalam bulan, tanggal terakhir. Jatuh tempo = terakhir + interval.
+- Offset pengingat: H-14 dan H-1. Balasan SUDAH mencatat servis hari ini dan menghitung ulang jatuh tempo.
+
+## 7. User Flow
+
+**A. Pengguna baru bergabung lewat undangan**
+1. Membuka link undangan, diarahkan ke `/register`.
+2. Daftar dan setujui kebijakan privasi.
+3. Verifikasi WA di `/verify-wa`.
+4. Otomatis masuk garasi pengundang sebagai Member, melihat dasbor.
+
+**B. Owner menyiapkan garasi**
+1. Daftar, verifikasi WA.
+2. Buat garasi.
+3. Tambah kendaraan (isi tanggal pajak).
+4. Buat link undangan dan bagikan ke keluarga.
+
+**C. Menerima dan menutup pengingat**
+1. 08:00 WIB pesan masuk: daftar pengingat bernomor.
+2. Pengguna membalas `1 SUDAH`.
+3. Bot membalas konfirmasi dengan jatuh tempo baru dan opsi BATAL.
+4. Dasbor menampilkan tanggal baru dan riwayat.
+
+**D. Pesan WA gagal**
+1. Worker mencoba 3 kali dengan jeda bertambah.
+2. Gagal, email fallback dikirim.
+3. Admin mendapat alert bila banyak kegagalan atau sesi WA terputus.
+
+## 8. Template Pesan (final MVP)
+
+Nada: singkat, sopan, tanpa emoji. Teks `{...}` diisi sistem. Penebalan memakai tanda bintang WhatsApp.
+
+**Pengingat (WA)**
+```
+Halo {nama}, pengingat pajak kendaraan garasi {garasi}:
+
+1. {label} ({plat}): pajak tahunan jatuh tempo {tanggal} ({H-30|H-7|H-1})
+2. {label} ({plat}): ganti STNK dan pelat 5 tahunan jatuh tempo {tanggal} ({H-30|H-7|H-1})
+
+Balas *1 SUDAH* bila sudah dibayar, atau *1 TUNDA* untuk diingatkan besok.
+Balas *STOP* untuk berhenti menerima pesan ini.
+```
+
+**Balasan bot**
+
+| Situasi | Pesan |
+|---|---|
+| Verifikasi berhasil | Nomor kamu sudah terverifikasi. Pengingat dikirim pukul 08:00 WIB. Balas STOP kapan saja untuk berhenti. |
+| SUDAH | Tercatat: {label} sudah diperpanjang. Jatuh tempo berikutnya {tanggal}. Salah catat? Balas BATAL dalam 10 menit. |
+| TUNDA | Siap, saya ingatkan lagi besok pukul 08:00. |
+| BATAL | Pembatalan berhasil. Jatuh tempo {label} kembali ke {tanggal}. |
+| STOP | Pengingat WhatsApp dihentikan. Balas MULAI kapan saja untuk mengaktifkan lagi. |
+| MULAI | Pengingat WhatsApp aktif kembali. |
+| Ambigu | Maksudnya kendaraan yang mana? Balas dengan nomor urut, misalnya 1 SUDAH. |
+| Tidak dikenal | Maaf, saya belum paham. Ketik BANTUAN untuk melihat daftar perintah. |
+| Tidak ada pengingat aktif | Tidak ada pengingat yang menunggu balasan saat ini. |
+
+**Email fallback**
+```
+Subjek: Pengingat: pajak {label} jatuh tempo {tanggal}
+
+Halo {nama},
+
+Pajak {jenis} untuk {label} ({plat}) jatuh tempo pada {tanggal} ({sisa} hari lagi).
+
+Buka garasi untuk menandai sudah dibayar atau mengubah tanggal: {tautan}
+
+Email ini dikirim karena pesan WhatsApp tidak terkirim.
+```
+
+## 9. Kriteria Penerimaan MVP
+
+- [ ] Pengguna dapat daftar, login, logout.
+- [ ] Verifikasi WA berhasil dari nomor yang benar dan ditolak dari nomor lain.
+- [ ] Owner dapat membuat garasi dan link undangan; link kedaluwarsa dan sekali pakai.
+- [ ] Member tidak dapat menghapus kendaraan atau mengelola anggota (diuji di UI dan RLS).
+- [ ] Kendaraan dapat ditambah, diubah, dan statusnya tampil benar.
+- [ ] Data `nomor_wa`, `plat`, `nama_pemilik` di database tidak terbaca (terenkripsi).
+- [ ] Cron harian menghasilkan pengingat H-30/H-7/H-1 tanpa duplikat saat dipanggil dua kali.
+- [ ] Pesan WA terkirim dengan jeda acak 30-60 detik antar pesan.
+- [ ] Balasan `1 SUDAH`, `TUNDA`, `BATAL`, `STOP`, `MULAI`, `STATUS`, `BANTUAN` berfungsi.
+- [ ] Kegagalan WA 3 kali memicu email fallback.
+- [ ] Health check mendeteksi sesi WA terputus dan admin mendapat email.
+- [ ] Hapus akun menghapus data pribadi.
+
+## 10. Metrik Sukses
+
+| Metrik | Target |
+|---|---|
+| Anggota yang menyelesaikan verifikasi WA | ≥ 80% |
+| Pengingat terkirim sukses (WA atau email) | ≥ 95% |
+| Pengingat yang ditindaklanjuti (SUDAH/TUNDA) | ≥ 70% |
+| Nomor bot terblokir dalam 3 bulan | 0 |
+| Sesi WA terputus tanpa alert dalam 1 jam | 0 kali |
+
+## 11. Risiko Utama
+
+| Risiko | Mitigasi |
+|---|---|
+| Nomor bot diblokir (Baileys tidak resmi) | Opt-in oleh pengguna, jeda acak 30-60 detik, volume kecil, nomor khusus bot, email fallback, abstraksi `NotificationProvider` |
+| Sesi WA hilang/terputus | Auth state di Supabase, health check, alert, runbook login ulang |
+| Worker tidur di free tier | Ping health check berkala; cadangan perangkat sendiri atau VPS murah |
+| Kebocoran data pribadi | Enkripsi kolom, RLS, tanpa simpan foto STNK, log tanpa data sensitif |
+| Salah paham perintah balasan | Nomor urut, konfirmasi, BATAL |

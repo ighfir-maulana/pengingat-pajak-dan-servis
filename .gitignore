@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Test
+coverage/
+
+# Logs
+*.log
+
+# Misc
+.DS_Store

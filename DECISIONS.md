@@ -1,0 +1,87 @@
+# DECISIONS: Keputusan yang Sudah Dikunci
+
+Versi 1.0 · 17 Oktober 2026 · Pendamping: PRD.md, ARCHITECTURE.md, DESIGN.md, TASKS.md
+
+> Untuk AI agent: dokumen ini adalah sumber kebenaran tertinggi. Bila dokumen lain bertentangan, ikuti dokumen ini. Jangan mengubah keputusan di sini; bila perlu mengubah, berhenti dan minta pemilik proyek memperbaruinya (lihat bagian 5).
+
+## 1. Keputusan Terkunci (dikonfirmasi pemilik proyek)
+
+| ID | Keputusan | Alasan singkat |
+|---|---|---|
+| D-01 | Pengiriman WhatsApp memakai **Baileys** (tidak resmi), bukan WhatsApp Cloud API, untuk MVP | Biaya Rp0 |
+| D-02 | Pembatasan laju pesan keluar: jeda **acak 30-60 detik** antar pesan | Mengurangi risiko pemblokiran nomor |
+| D-03 | Wajib ada lapisan abstraksi `NotificationProvider` agar kanal dapat diganti (Cloud API, email, Web Push) | Siap berkembang saat pengguna bertambah |
+| D-04 | **Email fallback** tersedia sejak MVP | Pengingat tetap sampai bila WA gagal |
+| D-05 | Auth state Baileys disimpan di **Supabase**, selama tidak menambah biaya server | Sesi tidak hilang saat worker restart |
+| D-06 | Health check dan alert admin wajib ada | Sesi WA terputus harus cepat diketahui |
+| D-07 | Host worker: **free tier cloud** (Koyeb/Render). Cadangan: perangkat sendiri atau VPS murah bila tidak stabil | Biaya Rp0 |
+| D-08 | Pengguna: **keluarga saja, maksimal 30 orang** | Menentukan skala dan risiko |
+| D-09 | Jenis kendaraan: **motor dan mobil** | |
+| D-10 | **Tanpa pelacakan kilometer** di MVP | Pengguna jarang memperbarui odometer |
+| D-11 | Budget: sebisa mungkin **Rp0**; ada budget kecil untuk kebutuhan mendesak | |
+| D-12 | Nomor bot WhatsApp khusus **sudah tersedia** | |
+| D-13 | Hanya **Owner** yang boleh menghapus kendaraan | |
+| D-14 | **Tidak ada** pengingat tambahan setelah H-1 (hanya H-30, H-7, H-1 dan TUNDA dari pengguna) | |
+| D-15 | Jadwal pengingat: H-30, H-7, H-1 pukul **08:00 WIB** lewat cron-job.org | |
+| D-16 | Enkripsi kolom **AES-256-GCM** untuk `nomor_wa`, `nomor_plat`, `nama_pemilik`, dengan blind index (HMAC) untuk pencarian | Data pribadi |
+| D-17 | Stack: Next.js (TypeScript) di Vercel Free; Supabase (PostgreSQL, RLS, Email/Password Auth); Cloud Vision untuk OCR | Ditetapkan sejak awal |
+| D-18 | Garasi bersama dengan peran **Owner/Member** lewat link undangan | |
+| D-19 | Rilis bertahap: MVP lalu v1.1 (OCR STNK dan servis berkala) | Menurunkan risiko |
+| D-20 | Gaya visual: **minimalis, bersih, modern** | |
+| D-21 | OCR: form konfirmasi **selalu tampil**; foto STNK tidak disimpan | Akurasi dan privasi |
+| D-22 | Pesan keluar hanya ke nomor yang **sudah diverifikasi** lewat pesan masuk dari pengguna (opt-in) | Kepatuhan dan anti-ban |
+| D-23 | Dokumen dikerjakan dengan opencode memakai model DeepSeek V4 Pro; tugas dibuat kecil dan berurutan | Alur kerja pemilik proyek |
+
+## 2. Keputusan Default (dipilih oleh Claude, belum dikonfirmasi; boleh diubah)
+
+Agent boleh mengikutinya. Pemilik proyek boleh mengubahnya kapan saja (bagian 5).
+
+| ID | Default | Catatan |
+|---|---|---|
+| X-01 | Struktur **monorepo pnpm** (`apps/web`, `apps/worker`, `packages/shared`) | Kode enkripsi, tipe, dan logika tanggal dipakai bersama; konteks tunggal memudahkan agent |
+| X-02 | UI: Tailwind CSS + shadcn/ui + lucide-react + sonner | Lihat DESIGN.md |
+| X-03 | Zona waktu **tetap Asia/Jakarta (WIB)** untuk MVP; kolom `timezone` disimpan tetapi belum dipakai | Keluarga diasumsikan di WIB |
+| X-04 | Setelah `STOP` di WhatsApp, pengingat tetap dikirim lewat **email** bila `email_reminders` aktif | Tujuan produk: tidak ada pajak terlewat |
+| X-05 | Penyedia email: **Brevo** (SMTP relay gratis) | Tidak mewajibkan domain sendiri; verifikasi kuota terbaru |
+| X-06 | Link undangan dibagikan **manual** oleh Owner (disalin), tidak dikirim otomatis | Mengurangi volume pesan |
+| X-07 | `stnk_5y_due` bersifat **opsional** | Tidak semua pengguna tahu tanggalnya |
+| X-08 | Saat SUDAH untuk STNK 5 tahunan dan tanggalnya sama dengan pajak tahunan, pajak tahunan ikut bergeser +1 tahun | Pembayaran 5 tahunan mencakup pajak tahun itu |
+| X-09 | Masa toleransi catch-up cron: 3 hari | Mengatasi cron yang terlewat |
+| X-10 | Batas harian pesan WA: 100 | Jauh di atas kebutuhan 30 pengguna |
+| X-11 | Balasan bot memakai jeda 2-5 detik dan maksimal 20 per pengirim per jam | Respons tetap terasa manusiawi |
+| X-12 | Pengirim tidak dikenal diabaikan (tanpa balasan), kecuali `VERIF` | Menghindari spam dan pemicu pemblokiran |
+| X-13 | Penyimpanan data: pesan masuk dan outbox terkirim dibersihkan setelah 30 hari | Minimalkan data |
+| X-14 | Kendaraan dengan jatuh tempo yang sudah lewat tidak dikirimi pengingat tambahan | Konsisten dengan D-14 |
+
+## 3. Larangan untuk Agent
+
+- Dilarang mengganti Baileys, Supabase, Next.js, atau library inti tanpa perubahan di dokumen ini.
+- Dilarang mengirim pesan WhatsApp ke nomor yang belum terverifikasi.
+- Dilarang menyimpan foto STNK atau mencatat data sensitif (nomor WA, plat, nama pemilik, isi pesan) di log atau tabel tanpa enkripsi.
+- Dilarang mengekspos `SUPABASE_SERVICE_ROLE_KEY`, `ENC_KEY_*`, `HMAC_KEY`, `CRON_SECRET` ke browser atau repositori.
+- Dilarang membuat endpoint cron yang tidak idempoten atau tanpa autentikasi.
+- Dilarang membangun fitur yang masuk Non-Goals (PRD bagian 2): pelacakan km, verifikasi status ke Samsat, pembayaran, aplikasi native.
+- Dilarang menambah dependency, warna, atau font di luar ARCHITECTURE.md dan DESIGN.md.
+- Dilarang melewati RLS dengan service role di kode yang dijalankan atas nama pengguna.
+
+## 4. Pertanyaan Terbuka (belum perlu diputuskan sekarang)
+
+| ID | Pertanyaan | Kapan perlu |
+|---|---|---|
+| Q-01 | Format identitas pengirim WhatsApp (JID biasa atau `@lid`) di akun bot sebenarnya | Tugas T7.10 |
+| Q-02 | Apakah free tier worker yang dipilih benar-benar menyala terus (tidak tidur)? | Tugas T9.2 |
+| Q-03 | Apakah perlu domain sendiri untuk pengiriman email yang lebih terpercaya? | Setelah uji coba keluarga |
+| Q-04 | Daftar jenis dan interval servis bawaan per jenis kendaraan | Fase 10 (v1.1) |
+| Q-05 | Kapan pindah ke WhatsApp Cloud API atau VPS berbayar | Bila pengguna > 30 atau nomor bot kena pembatasan |
+
+## 5. Cara Mengubah Keputusan
+
+1. Pemilik proyek menambahkan baris baru atau mengubah status baris di dokumen ini, dengan tanggal perubahan di kolom catatan.
+2. Dokumen lain (PRD, ARCHITECTURE, DESIGN, TASKS) diperbarui agar konsisten.
+3. Agent yang menemukan konflik atau kebutuhan perubahan **berhenti dan bertanya**; agent tidak mengubah dokumen ini sendiri.
+
+## 6. Riwayat Perubahan
+
+| Tanggal | Perubahan |
+|---|---|
+| 17 Oktober 2026 | Versi 1.0: keputusan awal dari sesi perencanaan PRD |
