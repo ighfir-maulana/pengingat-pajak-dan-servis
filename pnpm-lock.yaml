@@ -260,7 +260,11 @@ importers:
 
   apps/worker: {}
 
-  packages/shared: {}
+  packages/shared:
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.5
+        version: 26.6.5
 
 packages:
 
