@@ -43,3 +43,38 @@ lewat REST API (PostgREST + Supabase Auth) dengan anon key dan dua pengguna uji
 - Data uji (dua pengguna auth, profil, garasi, keanggotaan) dihapus kembali
   setelah pengujian memakai service role.
 - Kredensial (URL, anon key, service role key) tidak dicatat di dokumen ini.
+
+---
+
+# Uji T2.5: Migrasi 0004 (rapikan hak sisa)
+
+Migrasi `0004_revoke_residual_grants.sql`:
+1. `revoke all on all tables in schema public from anon, authenticated;`
+2. Terbitkan ulang GRANT minimal untuk `authenticated` (persis ARCHITECTURE §6,
+   termasuk `update (display_name, email_reminders)` pada `profiles`).
+3. `service_role` tidak diubah.
+
+## Akar masalah (`pg_default_acl`)
+
+Default ACL milik role `postgres` di skema `public` masih memberi
+`MAINTAIN, REFERENCES, TRIGGER, TRUNCATE` kepada `anon` dan `authenticated`
+untuk setiap tabel baru (DML/SELECT/INSERT/UPDATE/DELETE tidak lagi diberikan).
+Karena itu, setiap migrasi yang membuat tabel baru wajib
+`revoke all on <tabel> from anon, authenticated;` lebih dulu, baru `grant`
+minimal (pola di ARCHITECTURE §6).
+
+## Hasil
+
+| Cek | Hasil |
+|---|---|
+| `information_schema.role_table_grants` untuk `anon` | **kosong** (0 baris) |
+| `information_schema.role_table_grants` untuk `authenticated` | hanya tabel inti sesuai spec: `profiles` SELECT; `garages` SELECT/UPDATE/DELETE; `garage_members` SELECT/DELETE; `invites` SELECT/INSERT/UPDATE/DELETE; `vehicles` SELECT/INSERT/UPDATE/DELETE; `tax_events` SELECT/INSERT; `consents` SELECT/INSERT |
+| Tabel internal (`wa_verifications`, `reminders`, `message_outbox`, `inbound_messages`, `baileys_auth`, `wa_identities`) | **tanpa** grant ke `anon`/`authenticated` |
+| `role_column_grants` `profiles` | `UPDATE` hanya pada `display_name` dan `email_reminders` |
+| `routine_privileges` `PUBLIC`/`anon` (fungsi aplikasi) | tidak ada |
+| `supabase migration list` | 0001–0004 `local`/`remote` cocok |
+| `supabase db diff` | tidak dapat dijalankan: Docker Desktop tidak berjalan (butuh shadow database) |
+
+Catatan: `routine_privileges` masih menampilkan `PUBLIC EXECUTE` pada
+`rls_auto_enable` — itu fungsi event-trigger milik Supabase (fitur *automatic
+RLS*), bukan fungsi aplikasi, sehingga dibiarkan.

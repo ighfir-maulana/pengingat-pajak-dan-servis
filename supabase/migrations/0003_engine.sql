@@ -80,11 +80,6 @@ alter table inbound_messages enable row level security;
 alter table baileys_auth enable row level security;
 alter table wa_identities enable row level security;
 
--- Tabel internal tidak di-GRANT ke anon maupun authenticated (ARCHITECTURE §6).
--- Cabut juga sisa default grant Supabase (TRUNCATE/REFERENCES/TRIGGER).
-revoke all on wa_verifications, reminders, message_outbox, inbound_messages,
-  baileys_auth, wa_identities from anon, authenticated;
-
 -- ============================================================
 -- GRANT hanya untuk service_role (ARCHITECTURE.md bagian 6)
 -- ============================================================
