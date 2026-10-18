@@ -323,6 +323,8 @@ $$;
 
 Prinsip: `anon` tidak punya hak apa pun pada tabel atau fungsi aplikasi (semua halaman data butuh login). `authenticated` hanya mendapat hak yang sejajar dengan kebijakan RLS. Tabel internal hanya untuk `service_role`.
 
+Supabase dapat tetap mewariskan hak sisa (`REFERENCES`, `TRIGGER`, `TRUNCATE`) ke `anon` dan `authenticated` pada tabel baru, walau opsi ekspos otomatis dimatikan (ditemukan saat push migrasi 0003). Karena itu pola wajib di **setiap** migrasi yang membuat tabel: `revoke all on table {tabel} from anon, authenticated;` lebih dulu, baru `grant` minimal. Jangan mengedit migrasi yang sudah di-push; perbaikan dibuat sebagai migrasi baru (lihat TASKS T2.5).
+
 ```sql
 -- di akhir 0002_rls.sql (tabel inti)
 grant select on profiles to authenticated;

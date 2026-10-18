@@ -91,6 +91,10 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - Hasilkan tipe dengan `supabase gen types typescript` ke `packages/shared/src/database.types.ts`. Buat `apps/web/src/lib/supabase/{server,client,admin}.ts` dan helper middleware sesuai `@supabase/ssr`.
 - Selesai bila: typecheck lulus; `admin.ts` hanya diimpor dari kode server.
 
+**T2.5 Migrasi 0004 rapikan hak sisa**
+- Buat `0004_revoke_residual_grants.sql`: `revoke all on all tables in schema public from anon, authenticated;` lalu terbitkan ulang GRANT minimal untuk `authenticated` pada tabel inti persis seperti ARCHITECTURE.md bagian 6 (termasuk `update (display_name, email_reminders)` pada `profiles`). `service_role` tidak diubah. Jangan mengedit `0003`; bila `0003` sudah terlanjur diedit atau perubahan sudah diterapkan manual, jalankan `supabase migration list` dan `supabase db diff` untuk memastikan riwayat migrasi dan database sama.
+- Selesai bila: query `information_schema.role_table_grants` untuk `anon` kosong dan untuk `authenticated` hanya berisi hak sesuai spec; query `information_schema.routine_privileges` tidak menampilkan `PUBLIC`/`anon` pada fungsi aplikasi; hasilnya dicatat di `docs/rls-check.md`.
+
 ## Fase 3: Autentikasi dan Onboarding
 
 **T3.1 Middleware dan proteksi rute**
