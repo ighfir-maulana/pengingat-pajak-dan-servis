@@ -488,6 +488,7 @@ Implementasi MVP: `BaileysProvider` (apps/worker/src/wa/provider.ts) dan `EmailP
 - Validasi semua input server action dengan zod.
 - Tanggal jatuh tempo bertipe `date` (string `YYYY-MM-DD`), tidak pernah timestamp. "Hari ini" selalu dihitung di Asia/Jakarta.
 - Akses data pengguna memakai client dengan sesi pengguna (RLS). Client service role hanya di: `/api/cron/daily`, worker, dan fungsi admin.
+- Batas impor `@garage/shared`: entry utama `@garage/shared` hanya berisi kode yang aman di browser dan server (phone, plate, dates, reminders, commands, messages, types, provider) dan **tidak** mengekspor `crypto.ts`. Enkripsi hanya lewat subpath `@garage/shared/crypto` (didefinisikan di `exports` pada `package.json` paket shared). Di `apps/web`, subpath itu hanya diimpor lewat `src/lib/crypto.ts` yang diawali `import 'server-only'`, sehingga impor dari komponen klien gagal saat build. Worker mengimpor `@garage/shared/crypto` langsung.
 - Error ke pengguna: pesan Indonesia yang ramah, tanpa detail teknis.
 - Commit kecil per tugas dengan pesan `T{id}: ringkasan`.
 - Perintah standar yang harus selalu lulus: `pnpm lint`, `pnpm typecheck`, `pnpm test`.

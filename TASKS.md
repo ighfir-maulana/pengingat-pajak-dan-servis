@@ -70,7 +70,7 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - Selesai bila: tes lulus.
 
 **T1.8 `provider.ts` dan `types.ts`**
-- Salin antarmuka dari ARCHITECTURE.md bagian 10 dan tipe domain (Vehicle, Reminder, dll). Ekspor semua dari `index.ts`.
+- Salin antarmuka dari ARCHITECTURE.md bagian 10 dan tipe domain (Vehicle, Reminder, dll). Ekspor dari `index.ts` semua modul yang aman untuk browser dan server, **tanpa** `crypto.ts`. Ekspor `crypto.ts` terpisah lewat `exports` subpath `@garage/shared/crypto` di `package.json` (DECISIONS X-17). Buat `apps/web/src/lib/crypto.ts` berisi `import 'server-only'` dan re-export dari subpath itu; pastikan `moduleResolution` mendukung `exports` dan `transpilePackages` Next mencakup `@garage/shared`.
 - Selesai bila: paket dapat di-import dari `apps/web` dan `apps/worker`.
 
 ## Fase 2: Database
