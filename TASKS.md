@@ -29,7 +29,7 @@ Tanda: **[MANUAL]** = langkah yang dilakukan manusia (kamu) di dashboard layanan
 - Selesai bila: file ada dan tidak ada rahasia di dalamnya.
 
 **T0.3 [MANUAL] Siapkan Supabase**
-- Buat project Supabase gratis. Biarkan opsi *Automatically expose new tables and functions* **tidak dicentang** (di project yang sudah ada: Integrations > Data API > Default privileges for new entities dimatikan; lihat DECISIONS D-24). Catat URL, anon key, service role key. Inisialisasi Supabase CLI di akar (`supabase init`), tautkan project.
+- Buat project Supabase gratis. Biarkan opsi *Automatically expose new tables and functions* **tidak dicentang** (di project yang sudah ada: Integrations > Data API > Default privileges for new entities dimatikan; lihat DECISIONS X-15). Catat URL, anon key, service role key. Inisialisasi Supabase CLI di akar (`supabase init`), tautkan project.
 - Agent: tulis instruksi langkah di `docs/setup-supabase.md`.
 - Selesai bila: `supabase/config.toml` ada dan `supabase link` berhasil.
 
@@ -66,7 +66,7 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - Selesai bila: tes lulus.
 
 **T1.7 `messages.ts`**
-- Penyusun teks sesuai PRD bagian 8: `buildReminderMessage`, `buildReply(kind, vars)`, `buildReminderEmail`. Tes snapshot untuk satu dan banyak item, dan format tanggal `dd MMM yyyy` locale `id`.
+- Penyusun teks sesuai PRD bagian 8: `buildReminderMessage`, `buildReply(kind, vars)`, `buildReminderEmail(items, ctx)` yang menerima satu atau banyak item dan mengembalikan `{ subject, text }` (format di PRD bagian 8; `ctx.reason` = `wa_failed` atau `no_wa`; pengelompokan per garasi bila item lintas garasi; berlaku juga untuk `buildReminderMessage`). Tes snapshot untuk satu dan banyak item, dan format tanggal `dd MMM yyyy` locale `id`.
 - Selesai bila: tes lulus.
 
 **T1.8 `provider.ts` dan `types.ts`**
@@ -161,7 +161,7 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 ## Fase 6: Mesin Pengingat
 
 **T6.1 Pembangkit pengingat**
-- `apps/web/src/lib/engine/generate-reminders.ts` mengikuti ARCHITECTURE.md bagian 9.1 langkah 3-7 memakai `computeDueReminders`, client admin, enkripsi payload, `dedupe_key`.
+- `apps/web/src/lib/engine/generate-reminders.ts` mengikuti ARCHITECTURE.md bagian 9.1 langkah 3-7 memakai `computeDueReminders`, client admin, enkripsi payload, `dedupe_key`. Untuk baris WhatsApp, siapkan juga `payload.email` (subjek + teks, `reason: 'wa_failed'`) agar fallback di worker tidak perlu membangun ulang.
 - Selesai bila: dijalankan dua kali pada data uji menghasilkan baris yang sama (idempoten).
 
 **T6.2 Endpoint cron**

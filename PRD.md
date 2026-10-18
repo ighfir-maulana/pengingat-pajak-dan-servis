@@ -202,18 +202,34 @@ Balas *STOP* untuk berhenti menerima pesan ini.
 | Tidak dikenal | Maaf, saya belum paham. Ketik BANTUAN untuk melihat daftar perintah. |
 | Tidak ada pengingat aktif | Tidak ada pengingat yang menunggu balasan saat ini. |
 
-**Email fallback**
+**Email (fallback atau penerima tanpa WA aktif)**
+
+Satu email per penerima per hari berisi semua pengingat hari itu, sama seperti pesan WA. Satu bentuk untuk semua kasus: daftar bernomor, termasuk bila hanya ada satu item. Email tidak memuat petunjuk balasan (tidak ada balasan via email).
+
 ```
-Subjek: Pengingat: pajak {label} jatuh tempo {tanggal}
+Subjek (1 item):  Pengingat: pajak {label} jatuh tempo {tanggal}
+Subjek (>1 item): Pengingat: {n} jatuh tempo pajak kendaraan, terdekat {tanggal}
 
 Halo {nama},
 
-Pajak {jenis} untuk {label} ({plat}) jatuh tempo pada {tanggal} ({sisa} hari lagi).
+Pengingat pajak kendaraan garasi {garasi}:
+
+1. {label} ({plat}): pajak tahunan jatuh tempo {tanggal} ({sisa} hari lagi)
+2. {label} ({plat}): ganti STNK dan pelat 5 tahunan jatuh tempo {tanggal} ({sisa} hari lagi)
 
 Buka garasi untuk menandai sudah dibayar atau mengubah tanggal: {tautan}
 
-Email ini dikirim karena pesan WhatsApp tidak terkirim.
+{alasan}
 ```
+
+`{alasan}` bergantung pada penyebab email dikirim:
+
+| `reason` | Teks |
+|---|---|
+| `wa_failed` | Email ini dikirim karena pesan WhatsApp tidak terkirim. |
+| `no_wa` | Email ini dikirim karena nomor WhatsApp kamu belum terverifikasi atau pengingat WhatsApp dihentikan. |
+
+Bila item berasal dari lebih dari satu garasi, item dikelompokkan di bawah nama garasi masing-masing (baris "garasi {garasi}" diganti judul per kelompok). Aturan yang sama berlaku untuk pesan WA. Item diurutkan dari jatuh tempo terdekat.
 
 ## 9. Kriteria Penerimaan MVP
 

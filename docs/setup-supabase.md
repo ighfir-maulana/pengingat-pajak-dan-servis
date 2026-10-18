@@ -23,12 +23,12 @@ pemilik proyek; `supabase init`/`link` dilakukan di terminal lokal.
 4. Bagian **Security settings** — isi sesuai bagian 2 di bawah.
 5. Klik **Create new project** dan tunggu 2–3 menit sampai provisioning selesai.
 
-## 2. Pengaturan keamanan (keputusan D-24)
+## 2. Pengaturan keamanan (keputusan X-15)
 
 | Pengaturan | Nilai | Alasan |
 |---|---|---|
 | **Enable Data API** | ✅ **ON** | Wajib. Menyalakan PostgREST (REST API otomatis). Tanpa ini, `@supabase/supabase-js` tidak bisa `.from()` / `.rpc()`. |
-| **Automatically expose new tables and functions** | ❌ **OFF** (tidak dicentang) | Keputusan **D-24**: akses lewat **GRANT eksplisit + RLS** di semua tabel. `anon` tanpa akses tabel; tabel internal hanya `service_role`. |
+| **Automatically expose new tables and functions** | ❌ **OFF** (tidak dicentang) | Keputusan **X-15**: akses lewat **GRANT eksplisit + RLS** di semua tabel. `anon` tanpa akses tabel; tabel internal hanya `service_role`. |
 | **Enable automatic RLS** | ✅ **ON** (default-nya OFF, nyalakan) | Pengaman ekstra (fail-closed): tabel baru otomatis RLS aktif. Migrasi `0002_rls.sql` juga mengaktifkan RLS secara eksplisit. |
 
 ### Project yang SUDAH dibuat
@@ -38,7 +38,7 @@ Bila project sudah dibuat dengan opsi expose **ON** (default), matikan lewat:
 
 ### Kenapa OFF + GRANT eksplisit (bukan dibiarkan ON)?
 
-Keputusan **D-24** (DECISIONS.md) memakai dua lapis pertahanan:
+Keputusan **X-15** (DECISIONS.md) memakai dua lapis pertahanan:
 
 1. **GRANT eksplisit** per tabel per role — ditulis di migrasi `0002_rls.sql` (tabel inti)
    dan `0003_engine.sql` (tabel mesin pengingat), persis seperti ARCHITECTURE.md bagian 6.

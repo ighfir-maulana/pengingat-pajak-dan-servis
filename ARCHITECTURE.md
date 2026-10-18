@@ -236,7 +236,7 @@ create table message_outbox (
   recipient_user_id uuid not null references profiles(id) on delete cascade,
   channel text not null check (channel in ('whatsapp','email')),
   kind text not null check (kind in ('reminder','system')),
-  payload_enc text not null,            -- JSON terenkripsi: {text, subject?, items:[{n, reminder_id}]}
+  payload_enc text not null,            -- JSON terenkripsi: {text, subject?, items:[{n, reminder_id}], email?:{subject, text}}
   status text not null default 'pending'
     check (status in ('pending','sending','sent','failed','dead')),
   attempt int not null default 0,
@@ -403,7 +403,7 @@ Tujuan: jika isi database bocor, `nomor_wa`, `plat`, `nama_pemilik` dan isi pesa
 7. Kelompokkan per penerima. Untuk tiap penerima buat **satu** baris `message_outbox`:
    - Kanal `whatsapp` bila `wa_verified_at` ada dan `wa_opt_out = false`; selain itu kanal `email` bila `email_reminders = true`; selain itu lewati.
    - `dedupe_key = rem:{user_id}:{YYYY-MM-DD}:{channel}`.
-   - `payload_enc` = enkripsi JSON `{ text, subject?, items: [{ n, reminder_id }] }`. Teks dibuat oleh `buildReminderMessage` (shared); nomor urut `n` dimulai dari 1.
+   - `payload_enc` = enkripsi JSON `{ text, subject?, items: [{ n, reminder_id }], email?: { subject, text } }`. Teks WA dibuat oleh `buildReminderMessage` dan teks email oleh `buildReminderEmail(items, ctx)` (keduanya di shared); nomor urut `n` dimulai dari 1. Pada baris kanal `whatsapp`, siapkan juga `email` dengan `reason: 'wa_failed'` bila penerima punya email, agar fallback tidak perlu membangun ulang. Pada baris kanal `email`, `text` dan `subject` dibuat dengan `reason: 'no_wa'`.
    - Ubah status pengingat terkait menjadi `queued`.
 8. Housekeeping: hapus `message_outbox` berstatus `sent/dead` lebih dari 30 hari, `inbound_messages` lebih dari 30 hari, `wa_verifications` kedaluwarsa lebih dari 1 hari.
 9. Balas JSON `{ ok: true, created: n }`. Endpoint harus idempoten: panggilan kedua pada hari yang sama tidak menambah baris.
@@ -414,7 +414,7 @@ Loop tiap 10 detik, terpisah untuk kanal `whatsapp` dan `email`:
 2. `claim_outbox(channel)` mengambil satu baris. Dekripsi `payload_enc` dan nomor penerima.
 3. Kirim. Sukses: `status = 'sent'`, simpan `sent_at` dan `wa_message_id`, ubah pengingat `queued` menjadi `sent`; atur `nextSendAt = now + acak(30..60 detik)` (hanya WhatsApp).
 4. Gagal: `status = 'pending'`, `next_attempt_at` = +5 menit, +15 menit, +60 menit untuk percobaan ke-1, 2, 3; simpan `last_error` (tanpa data sensitif).
-5. Setelah percobaan ke-3 gagal pada WhatsApp: `status = 'failed'` dan buat baris email baru (`dedupe_key` = `{key_lama}:email`, jika penerima punya email) agar fallback terkirim. Gagal total di email: `status = 'dead'` dan kirim alert admin.
+5. Setelah percobaan ke-3 gagal pada WhatsApp: `status = 'failed'` dan buat baris email baru (`dedupe_key` = `{key_lama}:email`, jika penerima punya email) dengan `text` dan `subject` diambil dari `payload.email` baris WA tersebut, agar fallback terkirim. Gagal total di email: `status = 'dead'` dan kirim alert admin.
 6. Saat worker start: kembalikan baris `sending` yang lebih tua dari 10 menit menjadi `pending`.
 7. Sebelum mengirim WA, tampilkan indikator mengetik 1-3 detik (`sendPresenceUpdate('composing')`).
 
