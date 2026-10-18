@@ -6,5 +6,11 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@garage/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5"
   }
 }
