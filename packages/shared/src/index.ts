@@ -1,6 +1,5 @@
 export * from "./phone";
 export * from "./plate";
-export * from "./crypto";
 export * from "./dates";
 export * from "./reminders";
 export * from "./commands";
