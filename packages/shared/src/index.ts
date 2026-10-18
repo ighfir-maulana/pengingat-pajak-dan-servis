@@ -6,3 +6,10 @@ export * from "./commands";
 export * from "./messages";
 export * from "./provider";
 export * from "./types";
+
+export type {
+  Database,
+  Tables,
+  TablesInsert,
+  TablesUpdate,
+} from "./database.types";
