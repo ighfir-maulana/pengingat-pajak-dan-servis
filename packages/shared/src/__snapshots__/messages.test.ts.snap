@@ -1,11 +1,57 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`buildReminderMessage > snapshot banyak item 1`] = `
+exports[`buildReminderEmail > snapshot banyak item 1`] = `
+{
+  "subject": "Pengingat: 3 jatuh tempo pajak kendaraan, terdekat 18 Okt 2026",
+  "text": "Halo Budi,
+
+Pengingat pajak kendaraan garasi Rumah Budi:
+
+1. Vario (B 9012 EF): pajak tahunan jatuh tempo 18 Okt 2026 (1 hari lagi)
+2. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (7 hari lagi)
+3. Avanza (N 5678 CD): ganti STNK dan pelat 5 tahunan jatuh tempo 16 Nov 2026 (30 hari lagi)
+
+Buka garasi untuk menandai sudah dibayar atau mengubah tanggal: https://app.example.com/garages/abc
+
+Email ini dikirim karena pesan WhatsApp tidak terkirim.",
+}
+`;
+
+exports[`buildReminderEmail > snapshot satu item 1`] = `
+{
+  "subject": "Pengingat: pajak Beat Ibu jatuh tempo 24 Okt 2026",
+  "text": "Halo Budi,
+
+Pengingat pajak kendaraan garasi Rumah Budi:
+
+1. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (7 hari lagi)
+
+Buka garasi untuk menandai sudah dibayar atau mengubah tanggal: https://app.example.com/garages/abc
+
+Email ini dikirim karena pesan WhatsApp tidak terkirim.",
+}
+`;
+
+exports[`buildReminderMessage > snapshot banyak item lintas garasi (dikelompokkan) 1`] = `
+"Halo Budi, pengingat pajak kendaraan:
+
+Rumah Budi:
+1. Vario (B 9012 EF): pajak tahunan jatuh tempo 18 Okt 2026 (H-1)
+2. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (H-7)
+
+Rumah Ibu:
+3. Avanza (N 5678 CD): ganti STNK dan pelat 5 tahunan jatuh tempo 16 Nov 2026 (H-30)
+
+Balas *1 SUDAH* bila sudah dibayar, atau *1 TUNDA* untuk diingatkan besok.
+Balas *STOP* untuk berhenti menerima pesan ini."
+`;
+
+exports[`buildReminderMessage > snapshot banyak item satu garasi 1`] = `
 "Halo Budi, pengingat pajak kendaraan garasi Rumah Budi:
 
-1. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 12 Nov 2026 (H-7)
-2. Avanza (N 5678 CD): ganti STNK dan pelat 5 tahunan jatuh tempo 03 Des 2026 (H-30)
-3. Vario (B 9012 EF): pajak tahunan jatuh tempo 13 Nov 2026 (H-1)
+1. Vario (B 9012 EF): pajak tahunan jatuh tempo 18 Okt 2026 (H-1)
+2. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (H-7)
+3. Avanza (N 5678 CD): ganti STNK dan pelat 5 tahunan jatuh tempo 16 Nov 2026 (H-30)
 
 Balas *1 SUDAH* bila sudah dibayar, atau *1 TUNDA* untuk diingatkan besok.
 Balas *STOP* untuk berhenti menerima pesan ini."
@@ -14,7 +60,7 @@ Balas *STOP* untuk berhenti menerima pesan ini."
 exports[`buildReminderMessage > snapshot satu item 1`] = `
 "Halo Budi, pengingat pajak kendaraan garasi Rumah Budi:
 
-1. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 12 Nov 2026 (H-7)
+1. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (H-7)
 
 Balas *1 SUDAH* bila sudah dibayar, atau *1 TUNDA* untuk diingatkan besok.
 Balas *STOP* untuk berhenti menerima pesan ini."

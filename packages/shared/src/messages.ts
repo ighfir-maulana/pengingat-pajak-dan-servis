@@ -1,7 +1,7 @@
 import { format, parseISO } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 
-import type { DueKind } from "./dates";
+import { daysUntil, type DueKind } from "./dates";
 import { formatPlate } from "./plate";
 
 // Format tanggal tampilan sesuai DESIGN.md bagian 8: "12 Nov 2026".
@@ -9,49 +9,195 @@ function formatDisplayDate(date: string): string {
   return format(parseISO(date), "dd MMM yyyy", { locale: localeId });
 }
 
-function offsetLabel(offsetDays: number): string {
-  return `H-${offsetDays}`;
-}
-
-function waKindLabel(kind: DueKind): string {
+function kindLabel(kind: DueKind): string {
   return kind === "stnk_5y"
     ? "ganti STNK dan pelat 5 tahunan"
     : "pajak tahunan";
 }
 
-function emailKindLabel(kind: DueKind): string {
-  return kind === "stnk_5y" ? "STNK 5 tahunan" : "tahunan";
-}
-
-export interface ReminderMessageItem {
+export interface ReminderItem {
   label: string;
   plat: string;
   kind: DueKind;
   dueDate: string;
+  /** Offset pengingat (30/7/1), dipakai untuk label H-xx pada pesan WA. */
   offsetDays: number;
+  /** Nama garasi pemilik item, untuk pengelompokan lintas garasi. */
+  garageName: string;
+}
+
+interface GarageGroup {
+  garageName: string;
+  items: ReminderItem[];
+}
+
+function compareItems(a: ReminderItem, b: ReminderItem): number {
+  if (a.dueDate !== b.dueDate) {
+    return a.dueDate < b.dueDate ? -1 : 1;
+  }
+  return a.label.localeCompare(b.label);
+}
+
+// Kelompokkan per garasi; urutkan kelompok menurut jatuh tempo terdekat,
+// lalu item di dalam kelompok menurut jatuh tempo (PRD bagian 8).
+function groupByGarage(items: readonly ReminderItem[]): GarageGroup[] {
+  const byGarage = new Map<string, ReminderItem[]>();
+  for (const item of items) {
+    const list = byGarage.get(item.garageName);
+    if (list === undefined) {
+      byGarage.set(item.garageName, [item]);
+    } else {
+      list.push(item);
+    }
+  }
+
+  const groups: GarageGroup[] = Array.from(byGarage, ([garageName, list]) => ({
+    garageName,
+    items: [...list].sort(compareItems),
+  }));
+
+  groups.sort((a, b) => {
+    const firstA = a.items[0];
+    const firstB = b.items[0];
+    if (firstA.dueDate !== firstB.dueDate) {
+      return firstA.dueDate < firstB.dueDate ? -1 : 1;
+    }
+    return a.garageName.localeCompare(b.garageName);
+  });
+
+  return groups;
+}
+
+function ensureNonEmpty(items: readonly ReminderItem[], fnName: string): void {
+  if (items.length === 0) {
+    throw new Error(`${fnName}: items tidak boleh kosong.`);
+  }
+}
+
+function formatItemLine(item: ReminderItem, dueSuffix: string): string {
+  return `${item.label} (${formatPlate(item.plat)}): ${kindLabel(item.kind)} jatuh tempo ${formatDisplayDate(item.dueDate)} (${dueSuffix})`;
+}
+
+// Baris item bernomor (1..N) per kelompok garasi. Bila lintas garasi,
+// tiap kelompok diberi judul nama garasi.
+function renderItemLines(
+  groups: GarageGroup[],
+  multiGarage: boolean,
+  renderItem: (item: ReminderItem, n: number) => string,
+): string[] {
+  const lines: string[] = [];
+  let n = 1;
+  for (const group of groups) {
+    lines.push("");
+    if (multiGarage) {
+      lines.push(`${group.garageName}:`);
+    }
+    for (const item of group.items) {
+      lines.push(renderItem(item, n));
+      n += 1;
+    }
+  }
+  return lines;
 }
 
 export interface ReminderMessageInput {
   recipientName: string;
-  garageName: string;
-  items: readonly ReminderMessageItem[];
+  items: readonly ReminderItem[];
 }
 
-// Pesan pengingat WhatsApp (PRD bagian 8). Item bernomor urut mulai 1.
+// Pesan pengingat WhatsApp (PRD bagian 8). Item bernomor urut mulai 1,
+// diurutkan dari jatuh tempo terdekat, dikelompokkan per garasi bila perlu.
 export function buildReminderMessage(input: ReminderMessageInput): string {
-  const itemLines = input.items.map(
-    (item, index) =>
-      `${index + 1}. ${item.label} (${formatPlate(item.plat)}): ${waKindLabel(item.kind)} jatuh tempo ${formatDisplayDate(item.dueDate)} (${offsetLabel(item.offsetDays)})`,
-  );
+  ensureNonEmpty(input.items, "buildReminderMessage");
+  const groups = groupByGarage(input.items);
+  const multiGarage = groups.length > 1;
 
-  return [
-    `Halo ${input.recipientName}, pengingat pajak kendaraan garasi ${input.garageName}:`,
-    "",
-    ...itemLines,
+  const header = multiGarage
+    ? `Halo ${input.recipientName}, pengingat pajak kendaraan:`
+    : `Halo ${input.recipientName}, pengingat pajak kendaraan garasi ${groups[0].garageName}:`;
+
+  const lines = [
+    header,
+    ...renderItemLines(groups, multiGarage, (item, n) =>
+      `${n}. ${formatItemLine(item, `H-${item.offsetDays}`)}`,
+    ),
     "",
     "Balas *1 SUDAH* bila sudah dibayar, atau *1 TUNDA* untuk diingatkan besok.",
     "Balas *STOP* untuk berhenti menerima pesan ini.",
-  ].join("\n");
+  ];
+
+  return lines.join("\n");
+}
+
+export type EmailReason = "wa_failed" | "no_wa";
+
+export interface ReminderEmailContext {
+  recipientName: string;
+  garageUrl: string;
+  reason: EmailReason;
+  /** Tanggal hari ini (YYYY-MM-DD) untuk menghitung sisa hari. */
+  today: string;
+}
+
+export interface ReminderEmail {
+  subject: string;
+  text: string;
+}
+
+function reasonText(reason: EmailReason): string {
+  switch (reason) {
+    case "wa_failed":
+      return "Email ini dikirim karena pesan WhatsApp tidak terkirim.";
+    case "no_wa":
+      return "Email ini dikirim karena nomor WhatsApp kamu belum terverifikasi atau pengingat WhatsApp dihentikan.";
+  }
+}
+
+function buildEmailSubject(items: readonly ReminderItem[]): string {
+  if (items.length === 1) {
+    const item = items[0];
+    return `Pengingat: pajak ${item.label} jatuh tempo ${formatDisplayDate(item.dueDate)}`;
+  }
+
+  const nearest = items.reduce(
+    (min, item) => (item.dueDate < min ? item.dueDate : min),
+    items[0].dueDate,
+  );
+  return `Pengingat: ${items.length} jatuh tempo pajak kendaraan, terdekat ${formatDisplayDate(nearest)}`;
+}
+
+// Email gabungan (fallback atau penerima tanpa WA aktif) — PRD bagian 8.
+// Satu bentuk untuk satu atau banyak item; item dikelompokkan per garasi
+// dan diurutkan dari jatuh tempo terdekat.
+export function buildReminderEmail(
+  items: readonly ReminderItem[],
+  ctx: ReminderEmailContext,
+): ReminderEmail {
+  ensureNonEmpty(items, "buildReminderEmail");
+  const groups = groupByGarage(items);
+  const multiGarage = groups.length > 1;
+
+  const intro = multiGarage
+    ? "Pengingat pajak kendaraan:"
+    : `Pengingat pajak kendaraan garasi ${groups[0].garageName}:`;
+
+  const lines = [
+    `Halo ${ctx.recipientName},`,
+    "",
+    intro,
+    ...renderItemLines(groups, multiGarage, (item, n) =>
+      `${n}. ${formatItemLine(item, `${daysUntil(item.dueDate, ctx.today)} hari lagi`)}`,
+    ),
+    "",
+    `Buka garasi untuk menandai sudah dibayar atau mengubah tanggal: ${ctx.garageUrl}`,
+    "",
+    reasonText(ctx.reason),
+  ];
+
+  return {
+    subject: buildEmailSubject(items),
+    text: lines.join("\n"),
+  };
 }
 
 export type ReplyKind =
@@ -108,43 +254,4 @@ export function buildReply(kind: ReplyKind, vars: ReplyVars = {}): string {
     case "no_active":
       return "Tidak ada pengingat yang menunggu balasan saat ini.";
   }
-}
-
-export interface ReminderEmailItem {
-  label: string;
-  plat: string;
-  kind: DueKind;
-  dueDate: string;
-  daysLeft: number;
-}
-
-export interface ReminderEmailInput {
-  recipientName: string;
-  garageUrl: string;
-  item: ReminderEmailItem;
-}
-
-export interface ReminderEmail {
-  subject: string;
-  text: string;
-}
-
-// Email fallback (PRD bagian 8).
-export function buildReminderEmail(input: ReminderEmailInput): ReminderEmail {
-  const { item } = input;
-  const tanggal = formatDisplayDate(item.dueDate);
-
-  const subject = `Pengingat: pajak ${item.label} jatuh tempo ${tanggal}`;
-
-  const text = [
-    `Halo ${input.recipientName},`,
-    "",
-    `Pajak ${emailKindLabel(item.kind)} untuk ${item.label} (${formatPlate(item.plat)}) jatuh tempo pada ${tanggal} (${item.daysLeft} hari lagi).`,
-    "",
-    `Buka garasi untuk menandai sudah dibayar atau mengubah tanggal: ${input.garageUrl}`,
-    "",
-    "Email ini dikirim karena pesan WhatsApp tidak terkirim.",
-  ].join("\n");
-
-  return { subject, text };
 }
