@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { LoginForm } from "@/components/auth/login-form";
+
+export const metadata: Metadata = { title: "Masuk · Garasi Keluarga" };
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+  const next = typeof params.next === "string" ? params.next : undefined;
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
+      <div className="space-y-6">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Masuk</h1>
+          <p className="text-sm text-muted-foreground">
+            Belum punya akun?{" "}
+            <Link
+              href="/register"
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              Daftar
+            </Link>
+          </p>
+        </div>
+        <LoginForm next={next} />
+      </div>
+    </main>
+  );
+}
