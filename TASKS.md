@@ -88,7 +88,7 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - Selesai bila: migrasi berhasil.
 
 **T2.4 Tipe dan client Supabase**
-- Hasilkan tipe dengan `supabase gen types typescript` ke `packages/shared/src/database.types.ts`. Buat `apps/web/src/lib/supabase/{server,client,admin}.ts` dan helper middleware sesuai `@supabase/ssr`.
+- Hasilkan tipe dengan `supabase gen types typescript` ke `packages/shared/src/database.types.ts`. Buat `apps/web/src/lib/supabase/{server,client,admin}.ts` dan helper `proxy.ts` (refresh sesi) sesuai `@supabase/ssr`.
 - Selesai bila: typecheck lulus; `admin.ts` hanya diimpor dari kode server.
 
 **T2.5 Migrasi 0004 rapikan hak sisa**
@@ -97,9 +97,10 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 
 ## Fase 3: Autentikasi dan Onboarding
 
-**T3.1 Middleware dan proteksi rute**
-- `middleware.ts` menyegarkan sesi dan mengarahkan pengguna yang belum login dari rute `(app)` ke `/login`; rute `/login` dan `/register` mengarahkan pengguna yang sudah login ke `/garages`.
-- Selesai bila: akses tanpa login ke `/garages` ter-redirect.
+**T3.1 Proxy (pengganti middleware) dan proteksi rute**
+- `src/proxy.ts` (ekspor fungsi `proxy`, konvensi Next.js 16; bukan `middleware.ts`; bila sudah terlanjur dibuat, ganti nama berkas dan fungsinya, atau jalankan `npx @next/codemod@canary middleware-to-proxy .`) menyegarkan sesi dan mengarahkan pengguna yang belum login dari rute `(app)` ke `/login`; rute `/login` dan `/register` mengarahkan pengguna yang sudah login ke `/garages`.
+- Proxy hanya lapisan kenyamanan (redirect dan refresh sesi). Setiap server action dan route handler yang menyentuh data tetap memeriksa sesi sendiri (`supabase.auth.getUser()`) dan menolak bila tidak ada; jangan mengandalkan proxy untuk keamanan. Berlaku juga untuk tugas-tugas berikutnya.
+- Selesai bila: akses tanpa login ke `/garages` ter-redirect dan peringatan "middleware deprecated" hilang dari build.
 
 **T3.2 Halaman register dan login**
 - `/register` (nama, email, password >= 8, centang persetujuan privasi; simpan `consents` kind `privacy_v1`) dan `/login` memakai server action + zod + react-hook-form, tampilan sesuai DESIGN.md bagian 6.4. Tombol logout di menu akun.

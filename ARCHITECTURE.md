@@ -80,10 +80,10 @@ Prinsip:
 │     │  └─ api/cron/daily/route.ts  api/health/route.ts
 │     ├─ components/          # ui/ (shadcn) dan komponen domain
 │     ├─ lib/
-│     │  ├─ supabase/ (server.ts, client.ts, admin.ts, middleware.ts)
+│     │  ├─ supabase/ (server.ts, client.ts, admin.ts, proxy.ts)
 │     │  ├─ actions/ (garages.ts, vehicles.ts, invites.ts, profile.ts)
 │     │  └─ engine/ (generate-reminders.ts, housekeeping.ts)
-│     └─ middleware.ts
+│     └─ proxy.ts              # Next.js 16 (pengganti middleware.ts), ekspor fungsi `proxy`
 └─ apps/worker/
    ├─ Dockerfile
    └─ src/
