@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { updateSession } from "@/lib/supabase/middleware";
+import { updateSession } from "@/lib/supabase/proxy";
 
 // Rute yang wajib login (grup rute (app)).
 const PROTECTED_PREFIXES = ["/verify-wa", "/garages", "/settings", "/admin"];
@@ -14,7 +14,7 @@ function isProtectedPath(pathname: string): boolean {
   );
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { response, user } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
 
