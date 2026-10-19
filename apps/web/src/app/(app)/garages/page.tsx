@@ -1,14 +1,18 @@
+import { House } from "lucide-react";
 import type { Metadata } from "next";
+
+import { EmptyState } from "@/components/app/empty-state";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Garasi · Garasi Keluarga" };
 
 export default function GaragesPage() {
   return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-semibold tracking-tight">Garasi</h1>
-      <p className="text-sm text-muted-foreground">
-        Daftar garasi akan tampil di sini.
-      </p>
-    </div>
+    <EmptyState
+      icon={House}
+      title="Belum ada garasi"
+      description="Buat garasi pertama untuk mulai mengingatkan pajak kendaraan."
+      action={<Button>Buat garasi</Button>}
+    />
   );
 }
