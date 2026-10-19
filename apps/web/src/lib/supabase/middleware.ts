@@ -1,11 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
+import type { User } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
 import type { Database } from "@garage/shared";
 
-// Helper untuk middleware (dipakai apps/web/src/middleware.ts pada T3.1):
+// Helper untuk middleware (dipakai apps/web/src/middleware.ts):
 // menyegarkan sesi Supabase dan meneruskan cookie yang diperbarui.
-export async function updateSession(request: NextRequest) {
+export async function updateSession(
+  request: NextRequest,
+): Promise<{ response: NextResponse; user: User | null }> {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
@@ -30,8 +33,10 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Jangan menyisipkan logika antara createServerClient dan auth.getUser();
-  // keduanya bertanggung jawab menyegarkan sesi.
-  await supabase.auth.getUser();
+  // keduanya bertanggung jawab menyegarkan sesi. Tanpa sesi, user = null.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  return response;
+  return { response, user };
 }
