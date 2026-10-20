@@ -18,11 +18,17 @@ export default async function AppLayout({
     redirect("/login");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("display_name")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data: profile }, { data: garages }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("garages")
+      .select("id, name")
+      .order("created_at", { ascending: true }),
+  ]);
 
   const displayName = profile?.display_name ?? user.email ?? "Akun";
 
@@ -35,7 +41,7 @@ export default async function AppLayout({
             Garasi Keluarga
           </Link>
           <div className="flex shrink-0 items-center gap-1">
-            <GarageSwitcher />
+            <GarageSwitcher garages={garages ?? []} />
             <AccountMenu displayName={displayName} />
           </div>
         </div>
