@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export async function registerAction(
-  input: RegisterInput,
+  input: RegisterInput & { next?: string },
 ): Promise<AuthResult> {
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
@@ -64,7 +64,9 @@ export async function registerAction(
 
   // Bila konfirmasi email nonaktif, Supabase langsung memberi sesi.
   if (data.session) {
-    redirect("/garages");
+    const target =
+      input.next && input.next.startsWith("/") ? input.next : "/garages";
+    redirect(target);
   }
 
   return {

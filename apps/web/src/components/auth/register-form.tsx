@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { registerAction } from "@/lib/actions/auth";
 import { registerSchema, type RegisterInput } from "@/lib/validators/auth";
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next?: string }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverMessage, setServerMessage] = useState<string | null>(null);
   const form = useForm<RegisterInput>({
@@ -33,7 +33,7 @@ export function RegisterForm() {
   async function onSubmit(values: RegisterInput) {
     setServerError(null);
     setServerMessage(null);
-    const result = await registerAction(values);
+    const result = await registerAction({ ...values, next });
     if (!result.ok) {
       setServerError(result.error);
       return;

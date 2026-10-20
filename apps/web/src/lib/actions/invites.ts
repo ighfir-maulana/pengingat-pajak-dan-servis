@@ -1,9 +1,30 @@
 "use server";
 
+import { redirect } from "next/navigation";
+
 import { createInviteToken, hashInviteToken } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
 
 const INVITE_TTL_MS = 48 * 60 * 60 * 1000;
+
+function inviteErrorCode(message?: string): string {
+  if (!message) {
+    return "unknown";
+  }
+  if (message.includes("tidak ditemukan")) {
+    return "notfound";
+  }
+  if (message.includes("sudah dipakai")) {
+    return "used";
+  }
+  if (message.includes("dicabut")) {
+    return "revoked";
+  }
+  if (message.includes("kedaluwarsa")) {
+    return "expired";
+  }
+  return "unknown";
+}
 
 export type CreateInviteResult =
   | { ok: true; id: string; token: string; expiresAt: string }
@@ -74,4 +95,32 @@ export async function revokeInvite(input: {
   }
 
   return { ok: true };
+}
+
+// Menerima undangan lewat POST (form action), bukan GET, agar pratinjau tautan
+// atau render ganda tidak menghabiskan kuota sekali pakai.
+export async function acceptInviteAction(formData: FormData): Promise<void> {
+  const token = String(formData.get("token") ?? "");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const nextPath = `/invite/${encodeURIComponent(token)}`;
+
+  if (!user) {
+    redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  }
+
+  const { data, error } = await supabase.rpc("accept_invite", {
+    p_token_hash: hashInviteToken(token),
+  });
+
+  if (error || !data) {
+    redirect(
+      `${nextPath}?error=${inviteErrorCode(error?.message)}`,
+    );
+  }
+
+  redirect(`/garages/${data}`);
 }

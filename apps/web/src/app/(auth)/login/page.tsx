@@ -21,7 +21,7 @@ export default async function LoginPage({
           <p className="text-sm text-muted-foreground">
             Belum punya akun?{" "}
             <Link
-              href="/register"
+              href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"}
               className="text-primary underline-offset-4 hover:underline"
             >
               Daftar
