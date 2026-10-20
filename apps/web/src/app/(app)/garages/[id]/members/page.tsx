@@ -60,6 +60,7 @@ export default async function GarageMembersPage({
   return (
     <div className="space-y-6">
       <MembersList
+        garageId={id}
         members={members}
         currentUserId={user.id}
         isOwner={isOwner}
