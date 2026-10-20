@@ -1,6 +1,7 @@
 "use server";
 
 import { normalizePlate } from "@garage/shared";
+import type { TablesUpdate } from "@garage/shared";
 
 import { blindIndex, encrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +10,8 @@ import { vehicleFormSchema, type VehicleFormInput } from "@/lib/validators/vehic
 export type CreateVehicleResult =
   | { ok: true; id: string }
   | { ok: false; error: string };
+
+export type UpdateVehicleResult = { ok: true } | { ok: false; error: string };
 
 // Data sensitif dienkripsi dengan AAD nama kolom; plat juga diberi blind index
 // untuk mendeteksi duplikat tanpa mendekripsi (ARCHITECTURE §7).
@@ -72,4 +75,132 @@ export async function createVehicle(
   }
 
   return { ok: true, id: data.id };
+}
+
+// Mengubah kendaraan. Perubahan tanggal jatuh tempo dicatat sebagai tax_events
+// bersumber "web" (TASKS.md T5.3).
+export async function updateVehicle(
+  input: VehicleFormInput & { garageId: string; vehicleId: string },
+): Promise<UpdateVehicleResult> {
+  const parsed = vehicleFormSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Data tidak valid.",
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
+  }
+
+  const { data: existing } = await supabase
+    .from("vehicles")
+    .select("id, tax_1y_due, stnk_5y_due, plat_hash")
+    .eq("id", input.vehicleId)
+    .eq("garage_id", input.garageId)
+    .maybeSingle();
+
+  if (!existing) {
+    return { ok: false, error: "Kendaraan tidak ditemukan." };
+  }
+
+  const normalized = normalizePlate(parsed.data.plat);
+  if (!normalized) {
+    return { ok: false, error: "Plat tidak valid." };
+  }
+
+  const ownerName = parsed.data.ownerName.trim();
+  const newStnk = parsed.data.stnkDue || null;
+
+  const payload: TablesUpdate<"vehicles"> = {
+    kind: parsed.data.kind,
+    label: parsed.data.label,
+    owner_name_enc: ownerName
+      ? encrypt(ownerName, "vehicles.owner_name")
+      : null,
+    tax_1y_due: parsed.data.taxDue,
+    stnk_5y_due: newStnk,
+    updated_at: new Date().toISOString(),
+  };
+
+  // Plat hanya dienkripsi ulang bila blind index berubah.
+  if (blindIndex(normalized, "plat") !== existing.plat_hash) {
+    payload.plat_enc = encrypt(normalized, "vehicles.plat");
+    payload.plat_hash = blindIndex(normalized, "plat");
+  }
+
+  const { data: updated, error } = await supabase
+    .from("vehicles")
+    .update(payload)
+    .eq("id", input.vehicleId)
+    .eq("garage_id", input.garageId)
+    .select("id");
+
+  if (error) {
+    if (error.code === "23505") {
+      return { ok: false, error: "Plat ini sudah terdaftar di garasi ini." };
+    }
+    return { ok: false, error: "Gagal menyimpan perubahan. Coba lagi." };
+  }
+
+  if (!updated || updated.length === 0) {
+    return { ok: false, error: "Kendaraan tidak ditemukan." };
+  }
+
+  const events: Array<{
+    vehicle_id: string;
+    kind: "tax_1y" | "stnk_5y";
+    old_due: string;
+    new_due: string;
+    source: "web";
+    actor_user_id: string;
+  }> = [];
+
+  if (parsed.data.taxDue !== existing.tax_1y_due) {
+    events.push({
+      vehicle_id: input.vehicleId,
+      kind: "tax_1y",
+      old_due: existing.tax_1y_due,
+      new_due: parsed.data.taxDue,
+      source: "web",
+      actor_user_id: user.id,
+    });
+  }
+
+  // Hanya perubahan antar tanggal yang bisa dicatat (old_due wajib).
+  if (
+    existing.stnk_5y_due &&
+    newStnk &&
+    newStnk !== existing.stnk_5y_due
+  ) {
+    events.push({
+      vehicle_id: input.vehicleId,
+      kind: "stnk_5y",
+      old_due: existing.stnk_5y_due,
+      new_due: newStnk,
+      source: "web",
+      actor_user_id: user.id,
+    });
+  }
+
+  if (events.length > 0) {
+    const { error: eventError } = await supabase
+      .from("tax_events")
+      .insert(events);
+
+    if (eventError) {
+      return {
+        ok: false,
+        error: "Perubahan tersimpan, tetapi riwayat gagal dicatat.",
+      };
+    }
+  }
+
+  return { ok: true };
 }

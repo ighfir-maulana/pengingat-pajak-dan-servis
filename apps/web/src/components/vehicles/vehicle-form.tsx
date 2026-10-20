@@ -24,10 +24,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createVehicle } from "@/lib/actions/vehicles";
+import { createVehicle, updateVehicle } from "@/lib/actions/vehicles";
 import { vehicleFormSchema, type VehicleFormInput } from "@/lib/validators/vehicle";
 
-export function VehicleForm({ garageId }: { garageId: string }) {
+export function VehicleForm({
+  garageId,
+  vehicleId,
+  defaultValues,
+}: {
+  garageId: string;
+  vehicleId?: string;
+  defaultValues?: Partial<VehicleFormInput>;
+}) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<VehicleFormInput>({
@@ -39,6 +47,7 @@ export function VehicleForm({ garageId }: { garageId: string }) {
       ownerName: "",
       taxDue: "",
       stnkDue: "",
+      ...defaultValues,
     },
   });
 
@@ -51,13 +60,21 @@ export function VehicleForm({ garageId }: { garageId: string }) {
 
   async function onSubmit(values: VehicleFormInput) {
     setServerError(null);
-    const result = await createVehicle({ ...values, garageId });
+    const result = vehicleId
+      ? await updateVehicle({ ...values, garageId, vehicleId })
+      : await createVehicle({ ...values, garageId });
+
     if (!result.ok) {
       setServerError(result.error);
       return;
     }
-    toast.success("Kendaraan disimpan");
-    router.push(`/garages/${garageId}`);
+
+    toast.success(vehicleId ? "Perubahan disimpan" : "Kendaraan disimpan");
+    router.push(
+      vehicleId
+        ? `/garages/${garageId}/vehicles/${vehicleId}`
+        : `/garages/${garageId}`,
+    );
     router.refresh();
   }
 
@@ -182,7 +199,11 @@ export function VehicleForm({ garageId }: { garageId: string }) {
           className="w-full sm:w-auto"
           disabled={form.formState.isSubmitting}
         >
-          {form.formState.isSubmitting ? "Menyimpan..." : "Simpan kendaraan"}
+          {form.formState.isSubmitting
+            ? "Menyimpan..."
+            : vehicleId
+              ? "Simpan perubahan"
+              : "Simpan kendaraan"}
         </Button>
       </form>
     </Form>
