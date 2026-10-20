@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { blindIndex, decrypt, encrypt } from "./crypto";
+import { blindIndex, createInviteToken, decrypt, encrypt, hashInviteToken } from "./crypto";
 
 const validEncKey = randomBytes(32).toString("base64");
 const validHmacKey = randomBytes(32).toString("base64");
@@ -116,5 +116,32 @@ describe("blindIndex", () => {
     } finally {
       process.env.HMAC_KEY = original;
     }
+  });
+});
+
+describe("invite token", () => {
+  it("token 32 byte base64url (43 karakter)", () => {
+    const token = createInviteToken();
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  });
+
+  it("token selalu berbeda", () => {
+    expect(createInviteToken()).not.toBe(createInviteToken());
+  });
+
+  it("hash berupa hex SHA-256 (64 karakter) dan deterministik", () => {
+    const token = createInviteToken();
+    const hash = hashInviteToken(token);
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashInviteToken(token)).toBe(hash);
+  });
+
+  it("hash tidak sama dengan token mentah", () => {
+    const token = createInviteToken();
+    expect(hashInviteToken(token)).not.toBe(token);
+  });
+
+  it("token berbeda menghasilkan hash berbeda", () => {
+    expect(hashInviteToken("a")).not.toBe(hashInviteToken("b"));
   });
 });

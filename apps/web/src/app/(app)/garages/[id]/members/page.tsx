@@ -1,6 +1,8 @@
+import { formatDateId } from "@garage/shared";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
+import { InvitesSection } from "@/components/garages/invites-section";
 import { MembersList } from "@/components/garages/members-list";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,11 +37,36 @@ export default async function GarageMembersPage({
     notFound();
   }
 
+  const isOwner = current.role === "owner";
+
+  // Daftar undangan aktif hanya bisa dibaca Owner (RLS invites_select_owner).
+  let activeInvites: Array<{ id: string; expiresAtLabel: string }> = [];
+  if (isOwner) {
+    const { data: inviteRows } = await supabase
+      .from("invites")
+      .select("id, expires_at")
+      .eq("garage_id", id)
+      .is("used_at", null)
+      .is("revoked_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .order("expires_at", { ascending: true });
+
+    activeInvites = (inviteRows ?? []).map((invite) => ({
+      id: invite.id,
+      expiresAtLabel: formatDateId(invite.expires_at),
+    }));
+  }
+
   return (
-    <MembersList
-      members={members}
-      currentUserId={user.id}
-      isOwner={current.role === "owner"}
-    />
+    <div className="space-y-6">
+      <MembersList
+        members={members}
+        currentUserId={user.id}
+        isOwner={isOwner}
+      />
+      {isOwner ? (
+        <InvitesSection garageId={id} invites={activeInvites} />
+      ) : null}
+    </div>
   );
 }

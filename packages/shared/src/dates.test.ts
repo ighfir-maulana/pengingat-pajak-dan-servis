@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { daysUntil, shiftDue, statusFor, todayJakarta } from "./dates";
+import { daysUntil, formatDateId, shiftDue, statusFor, todayJakarta } from "./dates";
 
 describe("todayJakarta", () => {
   it("23:30 UTC sudah hari berikutnya di WIB", () => {
@@ -88,5 +88,19 @@ describe("shiftDue", () => {
 
   it("aman untuk 29 Feb pada +5 tahun (tahun tujuan non-kabisat)", () => {
     expect(shiftDue("2028-02-29", "stnk_5y")).toBe("2033-02-28");
+  });
+});
+
+describe("formatDateId", () => {
+  it("memformat tanggal dengan bulan Indonesia", () => {
+    expect(formatDateId("2026-11-12T07:30:00.000Z")).toBe("12 Nov 2026");
+  });
+
+  it("memakai nama bulan Indonesia (Mei)", () => {
+    expect(formatDateId("2026-05-01T03:00:00.000Z")).toBe("01 Mei 2026");
+  });
+
+  it("memakai zona Asia/Jakarta (dini hari UTC menjadi tanggal yang sama)", () => {
+    expect(formatDateId("2026-11-12T23:30:00.000Z")).toBe("13 Nov 2026");
   });
 });

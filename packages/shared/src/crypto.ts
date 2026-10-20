@@ -1,6 +1,7 @@
 import {
   createCipheriv,
   createDecipheriv,
+  createHash,
   createHmac,
   randomBytes,
 } from "node:crypto";
@@ -94,4 +95,14 @@ export function blindIndex(normalized: string, purpose: "wa" | "plat"): string {
   return createHmac("sha256", key)
     .update(`${purpose}:${normalized}`)
     .digest("hex");
+}
+
+// Token undangan: 32 byte acak dalam base64url (43 karakter tanpa padding).
+export function createInviteToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+// Yang disimpan di database hanya hash SHA-256 (hex) dari token mentah.
+export function hashInviteToken(token: string): string {
+  return createHash("sha256").update(token, "utf8").digest("hex");
 }

@@ -1,4 +1,5 @@
 import { addYears, differenceInCalendarDays, format, parseISO } from "date-fns";
+import { id as localeId } from "date-fns/locale";
 import { formatInTimeZone } from "date-fns-tz";
 
 export type DueKind = "tax_1y" | "stnk_5y";
@@ -36,4 +37,11 @@ export function statusFor(days: number): DueStatus {
 export function shiftDue(due: string, kind: DueKind): string {
   const years = kind === "stnk_5y" ? 5 : 1;
   return format(addYears(parseISO(due), years), "yyyy-MM-dd");
+}
+
+// Tanggal tampilan `12 Nov 2026` di zona Asia/Jakarta (DESIGN.md bagian 8).
+export function formatDateId(iso: string): string {
+  return formatInTimeZone(parseISO(iso), JAKARTA_TZ, "dd MMM yyyy", {
+    locale: localeId,
+  });
 }
