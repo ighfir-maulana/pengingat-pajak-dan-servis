@@ -1,11 +1,13 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -31,6 +33,12 @@ export function AccountMenu({ displayName }: { displayName: string }) {
         <DropdownMenuLabel className="font-normal">
           {displayName}
         </DropdownMenuLabel>
+        <DropdownMenuItem asChild>
+          <Link href="/settings">
+            <Settings className="size-4" />
+            Pengaturan
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <form action={logoutAction}>
           <button
