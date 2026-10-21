@@ -1,0 +1,78 @@
+# Panduan Development
+
+## Prasyarat
+
+- `apps/web/.env.local` terisi (lihat `apps/web/.env.example`), termasuk
+  `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ENC_KEY_V1`,
+  `ENC_KEY_CURRENT`, `HMAC_KEY`, `APP_URL`, dan `CRON_SECRET`.
+- Migrasi Supabase sudah di-push (`supabase db push --linked`).
+
+## Seed data uji
+
+Dari akar repo:
+
+```bash
+pnpm seed
+```
+
+Skrip `scripts/seed-dev.ts` membuat (idempoten):
+
+- Dua akun terverifikasi WA (nomor disimulasikan) di garasi **"Garasi Seed"**:
+  - Owner: `seed.owner@example.com` / `Seed12345!`
+  - Member: `seed.member@example.com` / `Seed12345!`
+- Empat kendaraan dengan jatuh tempo pajak tahunan **+30, +7, +1, +4 hari**
+  dari hari ini (zona Asia/Jakarta).
+
+Pengguna dan garasi dipakai ulang bila sudah ada; kendaraan di-upsert
+berdasarkan plat (tetap sama di setiap run, hanya tanggalnya diperbarui).
+Jangan jalankan seed di produksi.
+
+## Memanggil cron harian secara manual
+
+1. Jalankan web: `pnpm --filter web dev` (atau gunakan `APP_URL` yang sudah
+   dideploy).
+2. Kirim POST dengan token dari `CRON_SECRET`:
+
+```bash
+curl -X POST "$APP_URL/api/cron/daily" \
+  -H "Authorization: Bearer $CRON_SECRET"
+```
+
+PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/cron/daily" `
+  -Headers @{ Authorization = "Bearer $env:CRON_SECRET" }
+```
+
+Balasan yang benar: `{"ok":true,"created":N}`. Tanpa token atau token salah:
+HTTP 401.
+
+### Hasil yang diharapkan setelah seed
+
+- `reminders`: 4 baris per penerima (offset H-30, H-7, H-1; kendaraan +4 hari
+  masuk jendela catch-up H-7).
+- `message_outbox`: **satu baris per penerima** (2 baris — Owner dan Member,
+  kanal WhatsApp karena keduanya tersimulasi terverifikasi), masing-masing
+  `items` berisi 4 pengingat bernomor 1–4.
+- Panggilan kedua pada hari yang sama menambah **0** baris (`created: 0`).
+
+Periksa di SQL:
+
+```sql
+select channel, status, dedupe_key from message_outbox order by channel;
+select user_id, offset_days, due_date, status from reminders order by offset_days;
+```
+
+## Housekeeping
+
+Cron yang sama menghapus otomatis:
+
+- `message_outbox` berstatus `sent`/`dead` lebih dari 30 hari,
+- `inbound_messages` lebih dari 30 hari,
+- `wa_verifications` yang kedaluwarsa lebih dari 1 hari.
+
+## Catatan
+
+- Jangan mencatat nomor WA, plat, nama pemilik, atau isi pesan ke log.
+- Data seed hanya untuk database development.
