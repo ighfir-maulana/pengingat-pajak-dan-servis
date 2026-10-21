@@ -101,9 +101,22 @@ export default async function VehicleDetailPage({
       <section className="space-y-1">
         <h3 className="text-sm font-semibold">Jatuh tempo</h3>
         <div className="divide-y rounded-lg border px-4">
-          <DueRow kind="tax_1y" due={vehicle.tax_1y_due} days={taxDays} />
+          <DueRow
+            garageId={id}
+            vehicleId={vid}
+            kind="tax_1y"
+            due={vehicle.tax_1y_due}
+            days={taxDays}
+          />
           {vehicle.stnk_5y_due && stnkDays !== null ? (
-            <DueRow kind="stnk_5y" due={vehicle.stnk_5y_due} days={stnkDays} />
+            <DueRow
+              garageId={id}
+              vehicleId={vid}
+              kind="stnk_5y"
+              due={vehicle.stnk_5y_due}
+              days={stnkDays}
+              shiftsTax={vehicle.stnk_5y_due === vehicle.tax_1y_due}
+            />
           ) : null}
         </div>
       </section>

@@ -1,5 +1,6 @@
 import { formatDateId, type DueKind } from "@garage/shared";
 
+import { MarkPaidButton } from "@/components/vehicles/mark-paid-button";
 import { StatusBadge } from "@/components/vehicles/status-badge";
 
 const KIND_LABEL: Record<DueKind, string> = {
@@ -7,23 +8,38 @@ const KIND_LABEL: Record<DueKind, string> = {
   stnk_5y: "STNK 5 tahunan",
 };
 
-// Baris jatuh tempo sesuai DESIGN.md bagian 5: label · tanggal, badge di kanan.
+// Baris jatuh tempo sesuai DESIGN.md bagian 5 dan 6.3.
 export function DueRow({
+  garageId,
+  vehicleId,
   kind,
   due,
   days,
+  shiftsTax = false,
 }: {
+  garageId: string;
+  vehicleId: string;
   kind: DueKind;
   due: string;
   days: number;
+  shiftsTax?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
       <p className="text-sm">
         <span className="font-medium">{KIND_LABEL[kind]}</span>
         <span className="text-muted-foreground"> · {formatDateId(due)}</span>
       </p>
-      <StatusBadge days={days} />
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge days={days} />
+        <MarkPaidButton
+          garageId={garageId}
+          vehicleId={vehicleId}
+          kind={kind}
+          dueDate={due}
+          shiftsTax={shiftsTax}
+        />
+      </div>
     </div>
   );
 }

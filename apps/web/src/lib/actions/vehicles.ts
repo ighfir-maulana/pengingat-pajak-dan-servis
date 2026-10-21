@@ -1,6 +1,6 @@
 "use server";
 
-import { normalizePlate } from "@garage/shared";
+import { normalizePlate, shiftDue } from "@garage/shared";
 import type { TablesUpdate } from "@garage/shared";
 
 import { blindIndex, encrypt } from "@/lib/crypto";
@@ -12,6 +12,7 @@ export type CreateVehicleResult =
   | { ok: false; error: string };
 
 export type UpdateVehicleResult = { ok: true } | { ok: false; error: string };
+export type MarkPaidResult = { ok: true } | { ok: false; error: string };
 
 // Data sensitif dienkripsi dengan AAD nama kolom; plat juga diberi blind index
 // untuk mendeteksi duplikat tanpa mendekripsi (ARCHITECTURE §7).
@@ -200,6 +201,113 @@ export async function updateVehicle(
         error: "Perubahan tersimpan, tetapi riwayat gagal dicatat.",
       };
     }
+  }
+
+  return { ok: true };
+}
+
+// Menandai satu jatuh tempo sudah dibayar lalu menggesernya sesuai PRD 6.6.
+// Bila STNK dibayar dan tanggalnya sama dengan pajak tahunan, pajak ikut +1 tahun.
+export async function markPaid(input: {
+  garageId: string;
+  vehicleId: string;
+  kind: "tax_1y" | "stnk_5y";
+}): Promise<MarkPaidResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
+  }
+
+  const { data: vehicle } = await supabase
+    .from("vehicles")
+    .select("id, tax_1y_due, stnk_5y_due")
+    .eq("id", input.vehicleId)
+    .eq("garage_id", input.garageId)
+    .maybeSingle();
+
+  if (!vehicle) {
+    return { ok: false, error: "Kendaraan tidak ditemukan." };
+  }
+
+  const stnk = vehicle.stnk_5y_due;
+  if (input.kind === "stnk_5y" && !stnk) {
+    return { ok: false, error: "Kendaraan ini tidak punya jatuh tempo STNK." };
+  }
+
+  const payload: TablesUpdate<"vehicles"> = {
+    updated_at: new Date().toISOString(),
+  };
+  const events: Array<{
+    vehicle_id: string;
+    kind: "tax_1y" | "stnk_5y";
+    old_due: string;
+    new_due: string;
+    source: "web";
+    actor_user_id: string;
+  }> = [];
+
+  if (input.kind === "tax_1y") {
+    const newDue = shiftDue(vehicle.tax_1y_due, "tax_1y");
+    payload.tax_1y_due = newDue;
+    events.push({
+      vehicle_id: input.vehicleId,
+      kind: "tax_1y",
+      old_due: vehicle.tax_1y_due,
+      new_due: newDue,
+      source: "web",
+      actor_user_id: user.id,
+    });
+  } else if (stnk) {
+    const newStnk = shiftDue(stnk, "stnk_5y");
+    payload.stnk_5y_due = newStnk;
+    events.push({
+      vehicle_id: input.vehicleId,
+      kind: "stnk_5y",
+      old_due: stnk,
+      new_due: newStnk,
+      source: "web",
+      actor_user_id: user.id,
+    });
+
+    // Tanggal STNK sama dengan pajak tahunan: pajak ikut bergeser +1 tahun.
+    if (stnk === vehicle.tax_1y_due) {
+      const newTax = shiftDue(vehicle.tax_1y_due, "tax_1y");
+      payload.tax_1y_due = newTax;
+      events.push({
+        vehicle_id: input.vehicleId,
+        kind: "tax_1y",
+        old_due: vehicle.tax_1y_due,
+        new_due: newTax,
+        source: "web",
+        actor_user_id: user.id,
+      });
+    }
+  }
+
+  const { data: updated, error } = await supabase
+    .from("vehicles")
+    .update(payload)
+    .eq("id", input.vehicleId)
+    .eq("garage_id", input.garageId)
+    .select("id");
+
+  if (error || !updated || updated.length === 0) {
+    return { ok: false, error: "Gagal memperbarui jatuh tempo. Coba lagi." };
+  }
+
+  const { error: eventError } = await supabase
+    .from("tax_events")
+    .insert(events);
+
+  if (eventError) {
+    return {
+      ok: false,
+      error: "Jatuh tempo diperbarui, tetapi riwayat gagal dicatat.",
+    };
   }
 
   return { ok: true };
