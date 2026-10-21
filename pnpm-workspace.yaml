@@ -3,5 +3,7 @@ packages:
   - packages/*
 allowBuilds:
   esbuild: true
+  "@whiskeysockets/baileys": true
+  protobufjs: true
 minimumReleaseAgeExclude:
   - lucide-react@1.59.0

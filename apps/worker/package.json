@@ -2,6 +2,7 @@
   "name": "worker",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "lint": "eslint .",
@@ -10,6 +11,8 @@
   },
   "dependencies": {
     "@garage/shared": "workspace:*",
+    "@supabase/supabase-js": "2.118.0",
+    "@whiskeysockets/baileys": "7.0.0-rc14",
     "pino": "10.4.0",
     "zod": "4.6.7"
   },
