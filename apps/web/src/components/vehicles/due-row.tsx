@@ -16,6 +16,7 @@ export function DueRow({
   due,
   days,
   shiftsTax = false,
+  inactive = false,
 }: {
   garageId: string;
   vehicleId: string;
@@ -23,6 +24,7 @@ export function DueRow({
   due: string;
   days: number;
   shiftsTax?: boolean;
+  inactive?: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 py-3">
@@ -31,7 +33,7 @@ export function DueRow({
         <span className="text-muted-foreground"> · {formatDateId(due)}</span>
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge days={days} />
+        <StatusBadge days={days} inactive={inactive} />
         <MarkPaidButton
           garageId={garageId}
           vehicleId={vehicleId}

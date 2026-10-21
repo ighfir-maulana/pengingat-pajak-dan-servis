@@ -41,7 +41,7 @@ export default async function GarageDashboardPage({
       .maybeSingle(),
     supabase
       .from("vehicles")
-      .select("id, kind, label, plat_enc, tax_1y_due, stnk_5y_due")
+      .select("id, kind, label, plat_enc, tax_1y_due, stnk_5y_due, active")
       .eq("garage_id", id)
       .order("created_at", { ascending: true }),
   ]);
@@ -78,6 +78,7 @@ export default async function GarageDashboardPage({
         dueKind: nearest.kind,
         dueDate: nearest.due,
         days,
+        active: row.active,
       };
     })
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));

@@ -1,18 +1,10 @@
 import { daysUntil, formatDateId, formatPlate, todayJakarta } from "@garage/shared";
-import { MoreVertical } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { DueRow } from "@/components/vehicles/due-row";
+import { VehicleActionsMenu } from "@/components/vehicles/vehicle-actions-menu";
 import { decrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,24 +27,34 @@ export default async function VehicleDetailPage({
     redirect("/login");
   }
 
-  const [{ data: vehicle }, { data: events }] = await Promise.all([
-    supabase
-      .from("vehicles")
-      .select("id, kind, label, plat_enc, tax_1y_due, stnk_5y_due")
-      .eq("id", vid)
-      .eq("garage_id", id)
-      .maybeSingle(),
-    supabase
-      .from("tax_events")
-      .select("id, kind, old_due, new_due, source, created_at")
-      .eq("vehicle_id", vid)
-      .order("created_at", { ascending: false })
-      .limit(20),
-  ]);
+  const [{ data: vehicle }, { data: events }, { data: membership }] =
+    await Promise.all([
+      supabase
+        .from("vehicles")
+        .select("id, kind, label, plat_enc, tax_1y_due, stnk_5y_due, active")
+        .eq("id", vid)
+        .eq("garage_id", id)
+        .maybeSingle(),
+      supabase
+        .from("tax_events")
+        .select("id, kind, old_due, new_due, source, created_at")
+        .eq("vehicle_id", vid)
+        .order("created_at", { ascending: false })
+        .limit(20),
+      supabase
+        .from("garage_members")
+        .select("role")
+        .eq("garage_id", id)
+        .eq("user_id", user.id)
+        .maybeSingle(),
+    ]);
 
   if (!vehicle) {
     notFound();
   }
+
+  const isOwner = membership?.role === "owner";
+  const inactive = !vehicle.active;
 
   let plate = "—";
   try {
@@ -80,22 +82,25 @@ export default async function VehicleDetailPage({
             <Badge variant="secondary">
               {vehicle.kind === "motor" ? "Motor" : "Mobil"}
             </Badge>
+            {inactive ? (
+              <Badge
+                variant="outline"
+                className="bg-muted text-muted-foreground border-transparent"
+              >
+                Nonaktif
+              </Badge>
+            ) : null}
           </div>
           <p className="text-muted-foreground font-mono text-sm">{plate}</p>
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Aksi kendaraan">
-              <MoreVertical className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link href={`/garages/${id}/vehicles/${vid}/edit`}>Ubah</Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <VehicleActionsMenu
+          garageId={id}
+          vehicleId={vid}
+          label={vehicle.label}
+          active={vehicle.active}
+          isOwner={isOwner}
+        />
       </div>
 
       <section className="space-y-1">
@@ -107,6 +112,7 @@ export default async function VehicleDetailPage({
             kind="tax_1y"
             due={vehicle.tax_1y_due}
             days={taxDays}
+            inactive={inactive}
           />
           {vehicle.stnk_5y_due && stnkDays !== null ? (
             <DueRow
@@ -116,6 +122,7 @@ export default async function VehicleDetailPage({
               due={vehicle.stnk_5y_due}
               days={stnkDays}
               shiftsTax={vehicle.stnk_5y_due === vehicle.tax_1y_due}
+              inactive={inactive}
             />
           ) : null}
         </div>

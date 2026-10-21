@@ -25,7 +25,24 @@ function daysLabel(days: number): string {
 }
 
 // Badge status sesuai DESIGN.md bagian 2 dan 5.
-export function StatusBadge({ days }: { days: number }) {
+export function StatusBadge({
+  days,
+  inactive = false,
+}: {
+  days: number;
+  inactive?: boolean;
+}) {
+  if (inactive) {
+    return (
+      <Badge
+        variant="outline"
+        className="bg-muted text-muted-foreground shrink-0 border-transparent"
+      >
+        Nonaktif
+      </Badge>
+    );
+  }
+
   const status = statusFor(days);
   return (
     <Badge

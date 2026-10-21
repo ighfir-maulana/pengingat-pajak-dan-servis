@@ -13,6 +13,7 @@ export interface VehicleCardData {
   dueKind: DueKind;
   dueDate: string;
   days: number;
+  active: boolean;
 }
 
 const KIND_LABEL: Record<DueKind, string> = {
@@ -56,7 +57,7 @@ export function VehicleCard({
           </span>
           {formatDateId(vehicle.dueDate)}
         </p>
-        <StatusBadge days={vehicle.days} />
+        <StatusBadge days={vehicle.days} inactive={!vehicle.active} />
       </div>
     </Link>
   );

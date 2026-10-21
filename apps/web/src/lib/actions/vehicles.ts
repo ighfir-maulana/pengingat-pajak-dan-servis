@@ -13,6 +13,7 @@ export type CreateVehicleResult =
 
 export type UpdateVehicleResult = { ok: true } | { ok: false; error: string };
 export type MarkPaidResult = { ok: true } | { ok: false; error: string };
+export type VehicleActionResult = { ok: true } | { ok: false; error: string };
 
 // Data sensitif dienkripsi dengan AAD nama kolom; plat juga diberi blind index
 // untuk mendeteksi duplikat tanpa mendekripsi (ARCHITECTURE §7).
@@ -308,6 +309,77 @@ export async function markPaid(input: {
       ok: false,
       error: "Jatuh tempo diperbarui, tetapi riwayat gagal dicatat.",
     };
+  }
+
+  return { ok: true };
+}
+
+// Semua anggota boleh menonaktifkan/mengaktifkan (RLS update anggota).
+export async function setVehicleActive(input: {
+  garageId: string;
+  vehicleId: string;
+  active: boolean;
+}): Promise<VehicleActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
+  }
+
+  const { data: updated, error } = await supabase
+    .from("vehicles")
+    .update({ active: input.active, updated_at: new Date().toISOString() })
+    .eq("id", input.vehicleId)
+    .eq("garage_id", input.garageId)
+    .select("id");
+
+  if (error || !updated || updated.length === 0) {
+    return {
+      ok: false,
+      error: "Gagal memperbarui status kendaraan. Coba lagi.",
+    };
+  }
+
+  return { ok: true };
+}
+
+// Hapus hanya Owner (D-13); RLS vehicles_delete_owner menegakkannya juga.
+export async function deleteVehicle(input: {
+  garageId: string;
+  vehicleId: string;
+}): Promise<VehicleActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
+  }
+
+  const { data: membership } = await supabase
+    .from("garage_members")
+    .select("role")
+    .eq("garage_id", input.garageId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (membership?.role !== "owner") {
+    return { ok: false, error: "Hanya Owner yang dapat menghapus kendaraan." };
+  }
+
+  const { data: deleted, error } = await supabase
+    .from("vehicles")
+    .delete()
+    .eq("id", input.vehicleId)
+    .eq("garage_id", input.garageId)
+    .select("id");
+
+  if (error || !deleted || deleted.length === 0) {
+    return { ok: false, error: "Gagal menghapus kendaraan. Coba lagi." };
   }
 
   return { ok: true };
