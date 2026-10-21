@@ -5,6 +5,7 @@ import {
   buildReminderEmail,
   buildReminderMessage,
   buildReply,
+  orderReminderItems,
   type ReminderItem,
 } from "./messages";
 
@@ -85,7 +86,6 @@ describe("buildReminderMessage", () => {
       buildReminderMessage({ recipientName: "Budi", items: oneItem }),
     ).toMatchSnapshot();
   });
-
   it("snapshot banyak item satu garasi", () => {
     expect(
       buildReminderMessage({ recipientName: "Budi", items: manyItemsSameGarage }),
@@ -283,5 +283,30 @@ describe("buildReply", () => {
 
   it("melempar bila SUDAH tanpa label/date", () => {
     expect(() => buildReply("sudah")).toThrow();
+  });
+});
+
+describe("orderReminderItems", () => {
+  it("mengikuti urutan bernomor pesan (jatuh tempo terdekat dulu)", () => {
+    const ordered = orderReminderItems(manyItemsSameGarage);
+    expect(ordered.map((item) => item.label)).toEqual([
+      "Vario",
+      "Beat Ibu",
+      "Avanza",
+    ]);
+  });
+
+  it("mengelompokkan per garasi seperti pesan lintas garasi", () => {
+    const ordered = orderReminderItems(manyItemsMultiGarage);
+    expect(ordered.map((item) => item.label)).toEqual([
+      "Vario",
+      "Beat Ibu",
+      "Avanza",
+    ]);
+  });
+
+  it("mempertahankan field tambahan (mis. reminder_id)", () => {
+    const withId = [{ ...oneItem[0], reminderId: "r1" }];
+    expect(orderReminderItems(withId)[0].reminderId).toBe("r1");
   });
 });

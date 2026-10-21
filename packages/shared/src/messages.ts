@@ -26,9 +26,9 @@ export interface ReminderItem {
   garageName: string;
 }
 
-interface GarageGroup {
+interface GarageGroup<T extends ReminderItem> {
   garageName: string;
-  items: ReminderItem[];
+  items: T[];
 }
 
 function compareItems(a: ReminderItem, b: ReminderItem): number {
@@ -40,8 +40,10 @@ function compareItems(a: ReminderItem, b: ReminderItem): number {
 
 // Kelompokkan per garasi; urutkan kelompok menurut jatuh tempo terdekat,
 // lalu item di dalam kelompok menurut jatuh tempo (PRD bagian 8).
-function groupByGarage(items: readonly ReminderItem[]): GarageGroup[] {
-  const byGarage = new Map<string, ReminderItem[]>();
+function groupByGarage<T extends ReminderItem>(
+  items: readonly T[],
+): GarageGroup<T>[] {
+  const byGarage = new Map<string, T[]>();
   for (const item of items) {
     const list = byGarage.get(item.garageName);
     if (list === undefined) {
@@ -51,10 +53,13 @@ function groupByGarage(items: readonly ReminderItem[]): GarageGroup[] {
     }
   }
 
-  const groups: GarageGroup[] = Array.from(byGarage, ([garageName, list]) => ({
-    garageName,
-    items: [...list].sort(compareItems),
-  }));
+  const groups: GarageGroup<T>[] = Array.from(
+    byGarage,
+    ([garageName, list]) => ({
+      garageName,
+      items: [...list].sort(compareItems),
+    }),
+  );
 
   groups.sort((a, b) => {
     const firstA = a.items[0];
@@ -66,6 +71,14 @@ function groupByGarage(items: readonly ReminderItem[]): GarageGroup[] {
   });
 
   return groups;
+}
+
+// Urutan tampilan item (sama dengan urutan bernomor pada pesan/email).
+// Dipakai pembangkit pengingat agar nomor `n` pada payload cocok dengan pesan.
+export function orderReminderItems<T extends ReminderItem>(
+  items: readonly T[],
+): T[] {
+  return groupByGarage(items).flatMap((group) => group.items);
 }
 
 function ensureNonEmpty(items: readonly ReminderItem[], fnName: string): void {
@@ -80,10 +93,10 @@ function formatItemLine(item: ReminderItem, dueSuffix: string): string {
 
 // Baris item bernomor (1..N) per kelompok garasi. Bila lintas garasi,
 // tiap kelompok diberi judul nama garasi.
-function renderItemLines(
-  groups: GarageGroup[],
+function renderItemLines<T extends ReminderItem>(
+  groups: GarageGroup<T>[],
   multiGarage: boolean,
-  renderItem: (item: ReminderItem, n: number) => string,
+  renderItem: (item: T, n: number) => string,
 ): string[] {
   const lines: string[] = [];
   let n = 1;
