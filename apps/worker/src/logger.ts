@@ -1,0 +1,43 @@
+import pino from "pino";
+
+// Field yang tidak boleh muncul di log (ARCHITECTURE.md bagian 7).
+const SENSITIVE_FIELDS = [
+  "password",
+  "secret",
+  "token",
+  "authorization",
+  "cookie",
+  "nomor",
+  "nomor_wa",
+  "nomor_wa_enc",
+  "nomor_wa_hash",
+  "phone",
+  "plat",
+  "plat_enc",
+  "plat_hash",
+  "owner_name",
+  "owner_name_enc",
+  "text",
+  "text_enc",
+  "payload",
+  "payload_enc",
+  "code",
+  "sender_hash",
+  "email",
+  "to",
+];
+
+// Redaksi hingga dua tingkat bersarang (mis. objek pesan atau galat).
+const redactPaths = SENSITIVE_FIELDS.flatMap((field) => [
+  field,
+  `*.${field}`,
+  `*.*.${field}`,
+]);
+
+export const logger = pino({
+  level: process.env.NODE_ENV === "production" ? "info" : "debug",
+  redact: {
+    paths: redactPaths,
+    censor: "[redacted]",
+  },
+});
