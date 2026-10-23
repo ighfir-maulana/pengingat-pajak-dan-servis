@@ -71,6 +71,25 @@ SMTP_PASS=<SMTP key Brevo>
 EMAIL_FROM=<email pengirim terverifikasi>
 ```
 
+## 8. Uji EmailProvider worker (T7.5)
+
+Setelah §7 terisi, kirim email uji ke `ADMIN_EMAIL`:
+
+```bash
+pnpm --filter worker test:email
+```
+
+Berhasil bila log menampilkan `Email uji terkirim` dan email masuk (cek juga
+folder **Spam/Promosi**).
+
+Jika gagal, periksa:
+
+- pengirim sudah terverifikasi di Brevo,
+- `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS`/`EMAIL_FROM` benar,
+- port `587` (STARTTLS) atau `465` (SSL).
+
+Provider tidak menampilkan detail galat SMTP (agar kredensial tidak bocor).
+
 ## Catatan keamanan
 
 - **SMTP key Brevo, password, dan kredensial apa pun tidak boleh di-commit.**
