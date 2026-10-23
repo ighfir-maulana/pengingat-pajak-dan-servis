@@ -268,3 +268,39 @@ export function buildReply(kind: ReplyKind, vars: ReplyVars = {}): string {
       return "Tidak ada pengingat yang menunggu balasan saat ini.";
   }
 }
+
+export interface StatusReplyItem {
+  label: string;
+  kind: DueKind;
+  dueDate: string;
+}
+
+// Ringkasan STATUS (ARCHITECTURE.md bagian 9.3 langkah 7): tiga jatuh tempo
+// terdekat, sudah diurutkan pemanggil.
+export function buildStatusReply(items: readonly StatusReplyItem[]): string {
+  if (items.length === 0) {
+    return "Belum ada jatuh tempo yang tercatat.";
+  }
+
+  const lines = ["Jatuh tempo terdekat:"];
+  items.forEach((item, index) => {
+    lines.push(
+      `${index + 1}. ${item.label}: ${kindLabel(item.kind)} ${formatDisplayDate(item.dueDate)}`,
+    );
+  });
+  return lines.join("\n");
+}
+
+// Daftar perintah BANTUAN (PRD bagian 6.6).
+export function buildHelpReply(): string {
+  return [
+    "Daftar perintah:",
+    "1 SUDAH - tandai sudah dibayar",
+    "1 TUNDA - ingatkan lagi besok",
+    "BATAL - batalkan SUDAH terakhir (maks 10 menit)",
+    "STATUS - jatuh tempo terdekat",
+    "STOP - hentikan pengingat WhatsApp",
+    "MULAI - aktifkan pengingat WhatsApp",
+    "BANTUAN - tampilkan daftar ini",
+  ].join("\n");
+}

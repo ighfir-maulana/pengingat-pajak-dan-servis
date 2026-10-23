@@ -2,9 +2,11 @@ import { addDays, format, parseISO } from "date-fns";
 import { describe, expect, it } from "vitest";
 
 import {
+  buildHelpReply,
   buildReminderEmail,
   buildReminderMessage,
   buildReply,
+  buildStatusReply,
   orderReminderItems,
   type ReminderItem,
 } from "./messages";
@@ -283,6 +285,41 @@ describe("buildReply", () => {
 
   it("melempar bila SUDAH tanpa label/date", () => {
     expect(() => buildReply("sudah")).toThrow();
+  });
+});
+
+describe("buildStatusReply", () => {
+  it("membuat ringkasan bernomor tiga jatuh tempo", () => {
+    const text = buildStatusReply([
+      { label: "Beat Ibu", kind: "tax_1y", dueDate: "2026-11-12" },
+      { label: "Avanza", kind: "stnk_5y", dueDate: "2026-12-01" },
+    ]);
+
+    expect(text).toContain("1. Beat Ibu: pajak tahunan 12 Nov 2026");
+    expect(text).toContain(
+      "2. Avanza: ganti STNK dan pelat 5 tahunan 01 Des 2026",
+    );
+  });
+
+  it("menampilkan pesan bila belum ada jatuh tempo", () => {
+    expect(buildStatusReply([])).toBe("Belum ada jatuh tempo yang tercatat.");
+  });
+});
+
+describe("buildHelpReply", () => {
+  it("memuat semua perintah", () => {
+    const text = buildHelpReply();
+    for (const cmd of [
+      "SUDAH",
+      "TUNDA",
+      "BATAL",
+      "STATUS",
+      "STOP",
+      "MULAI",
+      "BANTUAN",
+    ]) {
+      expect(text).toContain(cmd);
+    }
   });
 });
 

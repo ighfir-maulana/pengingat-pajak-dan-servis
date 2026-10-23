@@ -181,6 +181,7 @@ function setup() {
     wa_verified_at: null,
   });
   const sent: OutgoingMessage[] = [];
+  const executed: string[] = [];
   const handler = createInboundHandler({
     supabase: db.client(),
     reply: async (message: OutgoingMessage) => {
@@ -188,8 +189,12 @@ function setup() {
       return { ok: true };
     },
     now: () => NOW,
+    execute: async (input) => {
+      executed.push(input.parsed.kind);
+      return "command:stub";
+    },
   });
-  return { db, sent, handler };
+  return { db, sent, executed, handler };
 }
 
 describe("createInboundHandler", () => {
@@ -199,20 +204,21 @@ describe("createInboundHandler", () => {
     expect(db.inbound).toHaveLength(0);
   });
 
-  it("mencatat perintah pengirim dikenal (eksekusi di T7.9)", async () => {
+  it("meneruskan perintah pengirim dikenal ke eksekutor", async () => {
     const { db, handler } = setup();
     await handler.handle(incoming({ text: "STATUS" }));
     expect(db.inbound).toHaveLength(1);
-    expect(db.inbound[0]?.result).toBe("command:deferred");
+    expect(db.inbound[0]?.result).toBe("command:stub");
   });
 
-  it("mengabaikan perintah dari pengirim tak dikenal", async () => {
-    const { db, sent, handler } = setup();
+  it("tidak mengeksekusi perintah dari pengirim tak dikenal", async () => {
+    const { db, sent, executed, handler } = setup();
     await handler.handle(
       incoming({ from: "6289999999999@s.whatsapp.net", text: "STATUS" }),
     );
     expect(db.inbound[0]?.result).toBe("ignored:unknown");
     expect(sent).toHaveLength(0);
+    expect(executed).toHaveLength(0);
   });
 
   it("memverifikasi kode dari nomor benar", async () => {
@@ -260,6 +266,6 @@ describe("createInboundHandler", () => {
     await handler.handle(incoming());
     await handler.handle(incoming());
     expect(db.inbound).toHaveLength(1);
-    expect(db.inbound[0]?.result).toBe("command:deferred");
+    expect(db.inbound[0]?.result).toBe("command:stub");
   });
 });

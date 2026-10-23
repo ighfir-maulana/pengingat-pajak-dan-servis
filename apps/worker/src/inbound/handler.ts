@@ -9,20 +9,30 @@ import { blindIndex, encrypt } from "@garage/shared/crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { logger } from "../logger";
+import { executeCommand, type ParsedInboundCommand } from "./commands";
 import { handleVerification } from "./verify";
+
+export interface ExecuteInboundInput {
+  profileId: string;
+  senderPhone: string;
+  parsed: ParsedInboundCommand;
+  quotedId: string | null;
+}
 
 export interface InboundHandlerDeps {
   supabase: SupabaseClient<Database>;
   reply: (message: OutgoingMessage) => Promise<SendResult>;
   now?: () => Date;
+  /** Dapat diganti di tes; default memakai executeCommand. */
+  execute?: (input: ExecuteInboundInput) => Promise<string>;
 }
 
 export interface InboundHandler {
   handle: (message: IncomingMessage) => Promise<void>;
 }
 
-// @lid belum dipetakan pada T7.8 (spike T7.10); hash LID tidak akan cocok
-// dengan profil mana pun sehingga pesan diperlakukan sebagai pengirim asing.
+// JID @lid dipetakan ke nomor PN di wa/incoming.ts (remoteJidAlt). Bila masih
+// @lid tanpa alternatif, hash tidak akan cocok dengan profil mana pun.
 function resolveSender(from: string): {
   hash: string;
   phone: string | null;
@@ -88,8 +98,33 @@ export function createInboundHandler(
           .eq("nomor_wa_hash", sender.hash)
           .maybeSingle();
 
-        // Langkah 6-8 (eksekusi perintah) diimplementasikan pada T7.9.
-        result = profile ? "command:deferred" : "ignored:unknown";
+        if (!profile) {
+          result = "ignored:unknown";
+        } else {
+          const execute =
+            deps.execute ??
+            ((input: ExecuteInboundInput) =>
+              executeCommand(
+                {
+                  supabase: deps.supabase,
+                  reply: deps.reply,
+                  now: deps.now,
+                },
+                input,
+              ));
+
+          try {
+            result = await execute({
+              profileId: profile.id,
+              senderPhone: sender.phone,
+              parsed,
+              quotedId: message.quotedId ?? null,
+            });
+          } catch {
+            logger.error("inbound: gagal mengeksekusi perintah");
+            result = "command:error";
+          }
+        }
       } else {
         result = "ignored:unknown";
       }

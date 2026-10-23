@@ -16,6 +16,8 @@ import {
 } from "./wa/connection";
 import { BaileysProvider } from "./wa/provider";
 import { createRateLimiter } from "./wa/rate-limiter";
+import { createReplyLimiter } from "./wa/reply-limiter";
+import { ReplySender } from "./wa/reply-sender";
 
 const supabase = createClient<Database>(
   config.SUPABASE_URL,
@@ -39,6 +41,12 @@ const whatsappProvider = new BaileysProvider({
 
 const emailProvider = new EmailProvider({ smtp: config.smtp });
 
+const replySender = new ReplySender({
+  getSocket: () => connection?.getSocket(),
+  isReady: () => connection?.getStatus() === "open",
+  limiter: createReplyLimiter(),
+});
+
 const alerts = createAlertService({
   send: (message) => emailProvider.send(message),
   adminEmail: config.ADMIN_EMAIL,
@@ -46,7 +54,7 @@ const alerts = createAlertService({
 
 const inboundHandler = createInboundHandler({
   supabase,
-  reply: (message) => whatsappProvider.send(message),
+  reply: (message) => replySender.send(message),
 });
 
 const consumer = createOutboxConsumer({
