@@ -10,6 +10,7 @@ function message(
     id?: string;
     fromMe?: boolean;
     remoteJid?: string;
+    remoteJidAlt?: string;
     conversation?: string;
     extended?: string;
     quotedId?: string;
@@ -20,6 +21,7 @@ function message(
       id: options.id ?? "m1",
       fromMe: options.fromMe ?? false,
       remoteJid: options.remoteJid ?? JID,
+      remoteJidAlt: options.remoteJidAlt,
     },
     message: {
       conversation: options.conversation,
@@ -52,6 +54,18 @@ describe("toIncomingMessage", () => {
         message({ extended: "VERIF ABC234", quotedId: "q1" }),
       ),
     ).toMatchObject({ text: "VERIF ABC234", quotedId: "q1" });
+  });
+
+  it("memakai nomor PN dari remoteJidAlt saat pengirim @lid", () => {
+    expect(
+      toIncomingMessage(
+        message({
+          remoteJid: "235991927361553@lid",
+          remoteJidAlt: JID,
+          conversation: "VERIF ABC234",
+        }),
+      ),
+    ).toMatchObject({ from: JID, isGroup: false });
   });
 
   it("mengabaikan pesan dari diri sendiri", () => {

@@ -45,9 +45,17 @@ export function toIncomingMessage(message: WAMessage): IncomingMessage | null {
   const quotedId =
     message.message?.extendedTextMessage?.contextInfo?.stanzaId ?? undefined;
 
+  // Baileys 7 bisa mengirim JID pengirim sebagai @lid. remoteJidAlt berisi
+  // nomor PN aslinya, sehingga identitas tetap bisa dicocokkan (T7.10).
+  const senderJid =
+    remoteJid.endsWith("@lid") &&
+    key.remoteJidAlt?.endsWith("@s.whatsapp.net")
+      ? key.remoteJidAlt
+      : remoteJid;
+
   return {
     id: key.id,
-    from: remoteJid,
+    from: senderJid,
     text,
     quotedId,
     isGroup: remoteJid.endsWith("@g.us"),
