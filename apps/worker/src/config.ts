@@ -1,3 +1,4 @@
+import { normalizePhone } from "@garage/shared";
 import { z, type ZodIssue } from "zod";
 
 function fail(issues: ZodIssue[]): never {
@@ -36,6 +37,16 @@ const envSchema = z
     APP_URL: z.string().trim().pipe(z.url("URL tidak valid.")),
     ADMIN_EMAIL: z.string().trim().pipe(z.email("email tidak valid.")),
     PORT: z.coerce.number().int().positive(),
+
+    // Nomor bot untuk pairing code (opsional; alternatif QR).
+    WA_PAIRING_PHONE: z
+      .string()
+      .trim()
+      .optional()
+      .refine(
+        (value) => !value || normalizePhone(value) !== null,
+        "nomor tidak valid (contoh 628...)",
+      ),
 
     SEND_DELAY_MIN_SEC: optionalInt(30),
     SEND_DELAY_MAX_SEC: optionalInt(60),
