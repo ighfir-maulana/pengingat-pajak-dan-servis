@@ -24,8 +24,12 @@ export interface WaConnectionOptions {
   supabase: SupabaseClient<Database>;
   /** Nomor bot untuk pairing code (opsional; alternatif QR). */
   pairingPhone?: string;
-  /** Dipanggil saat sesi tidak bisa dipulihkan (401). Alert menyusul T7.7. */
+  /** Dipanggil saat sesi tidak bisa dipulihkan (401). */
   onLoggedOut?: () => void;
+  /** Dipanggil bila koneksi tidak terbuka lebih lama dari downAlertMs. */
+  onDownForLong?: () => void;
+  /** Default 5 menit. */
+  downAlertMs?: number;
 }
 
 function disconnectCode(error: unknown): number | undefined {
@@ -47,7 +51,27 @@ export async function startWhatsAppConnection(
   let stopped = false;
   let socket: WASocket | undefined;
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  let downTimer: ReturnType<typeof setTimeout> | undefined;
   let version: WAVersion | undefined;
+
+  function clearDownTimer(): void {
+    if (downTimer) {
+      clearTimeout(downTimer);
+      downTimer = undefined;
+    }
+  }
+
+  function startDownTimer(): void {
+    if (stopped || downTimer) {
+      return;
+    }
+    downTimer = setTimeout(() => {
+      downTimer = undefined;
+      if (status !== "open") {
+        options.onDownForLong?.();
+      }
+    }, options.downAlertMs ?? 5 * 60 * 1000);
+  }
 
   try {
     const latest = await fetchLatestWaWebVersion();
@@ -79,6 +103,7 @@ export async function startWhatsAppConnection(
       return;
     }
     status = "connecting";
+    startDownTimer();
 
     const sock = makeWASocket({
       auth: state,
@@ -120,6 +145,7 @@ export async function startWhatsAppConnection(
       if (connection === "open") {
         attempt = 0;
         status = "open";
+        clearDownTimer();
         logger.info("wa: terhubung");
       }
 
@@ -129,6 +155,7 @@ export async function startWhatsAppConnection(
         if (code === DisconnectReason.loggedOut) {
           status = "closed";
           stopped = true;
+          clearDownTimer();
           if (reconnectTimer) {
             clearTimeout(reconnectTimer);
             reconnectTimer = undefined;
@@ -142,6 +169,7 @@ export async function startWhatsAppConnection(
 
         status = "connecting";
         logger.warn({ code }, "wa: koneksi tertutup");
+        startDownTimer();
         scheduleReconnect();
       }
     });
@@ -154,6 +182,7 @@ export async function startWhatsAppConnection(
     getSocket: () => socket,
     async stop() {
       stopped = true;
+      clearDownTimer();
       if (reconnectTimer) {
         clearTimeout(reconnectTimer);
         reconnectTimer = undefined;

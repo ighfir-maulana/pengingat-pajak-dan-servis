@@ -3,6 +3,7 @@ import "./env";
 import type { Database } from "@garage/shared";
 import { createClient } from "@supabase/supabase-js";
 
+import { createAlertService } from "./alerts";
 import { config } from "./config";
 import { EmailProvider } from "./email/provider";
 import { createHealthServer, type HealthSnapshot } from "./health";
@@ -37,6 +38,11 @@ const whatsappProvider = new BaileysProvider({
 
 const emailProvider = new EmailProvider({ smtp: config.smtp });
 
+const alerts = createAlertService({
+  send: (message) => emailProvider.send(message),
+  adminEmail: config.ADMIN_EMAIL,
+});
+
 const consumer = createOutboxConsumer({
   supabase,
   whatsapp: whatsappProvider,
@@ -45,8 +51,7 @@ const consumer = createOutboxConsumer({
   whatsappCanSend: () => limiter.canSend(),
   emailReady: () => emailProvider.isReady(),
   onDead: () => {
-    // Alert email ditambahkan pada T7.7.
-    logger.error("outbox: pesan dead; perlu perhatian admin");
+    void alerts.notify("deadOutbox");
   },
 });
 
@@ -88,7 +93,10 @@ startWhatsAppConnection({
   supabase,
   pairingPhone: config.WA_PAIRING_PHONE,
   onLoggedOut: () => {
-    logger.error("worker: perlu login ulang WhatsApp (lihat docs/setup-wa.md)");
+    void alerts.notify("loggedOut");
+  },
+  onDownForLong: () => {
+    void alerts.notify("disconnected");
   },
 })
   .then((manager) => {

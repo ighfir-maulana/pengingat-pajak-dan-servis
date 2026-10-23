@@ -75,6 +75,8 @@ pnpm --filter worker dev
   **30–60 dtk** dan dibatasi `DAILY_SEND_CAP` per hari.
 - Setelah **3 kegagalan** WhatsApp, baris `failed` dibuatkan baris **email
   fallback** (dikirim lewat SMTP). Kegagalan email berulang menjadi `dead`.
+- **Alert email** ke `ADMIN_EMAIL` untuk: koneksi putus > 5 menit, sesi
+  `loggedOut`, dan pesan `dead`; maksimal **1 email per jenis per jam**.
 - Data seed memakai kontak dummy; untuk uji kirim nyata gunakan nomor/email
   yang benar-benar bisa kamu akses.
 
