@@ -16,6 +16,7 @@ import { reconnectDelayMs } from "./backoff";
 
 export interface WaConnectionManager {
   getStatus: () => WaConnectionStatus;
+  getSocket: () => WASocket | undefined;
   stop: () => Promise<void>;
 }
 
@@ -150,6 +151,7 @@ export async function startWhatsAppConnection(
 
   return {
     getStatus: () => status,
+    getSocket: () => socket,
     async stop() {
       stopped = true;
       if (reconnectTimer) {
