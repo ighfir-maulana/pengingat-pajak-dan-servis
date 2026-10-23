@@ -4,12 +4,16 @@ import type { Database } from "@garage/shared";
 import { createClient } from "@supabase/supabase-js";
 
 import { config } from "./config";
+import { EmailProvider } from "./email/provider";
 import { createHealthServer, type HealthSnapshot } from "./health";
 import { logger } from "./logger";
+import { createOutboxConsumer } from "./outbox/consumer";
 import {
   startWhatsAppConnection,
   type WaConnectionManager,
 } from "./wa/connection";
+import { BaileysProvider } from "./wa/provider";
+import { createRateLimiter } from "./wa/rate-limiter";
 
 const supabase = createClient<Database>(
   config.SUPABASE_URL,
@@ -17,15 +21,59 @@ const supabase = createClient<Database>(
   { auth: { autoRefreshToken: false, persistSession: false } },
 );
 
-// T7.6 akan mengisi oldestPendingSec/lastSentAt/sentToday dari outbox.
 let connection: WaConnectionManager | undefined;
 
-function currentHealth(): HealthSnapshot {
+const limiter = createRateLimiter({
+  minDelayMs: config.SEND_DELAY_MIN_SEC * 1000,
+  maxDelayMs: config.SEND_DELAY_MAX_SEC * 1000,
+  dailyCap: config.DAILY_SEND_CAP,
+});
+
+const whatsappProvider = new BaileysProvider({
+  getSocket: () => connection?.getSocket(),
+  isReady: () => connection?.getStatus() === "open",
+  limiter,
+});
+
+const emailProvider = new EmailProvider({ smtp: config.smtp });
+
+const consumer = createOutboxConsumer({
+  supabase,
+  whatsapp: whatsappProvider,
+  email: emailProvider,
+  whatsappReady: () => connection?.getStatus() === "open",
+  whatsappCanSend: () => limiter.canSend(),
+  emailReady: () => emailProvider.isReady(),
+  onDead: () => {
+    // Alert email ditambahkan pada T7.7.
+    logger.error("outbox: pesan dead; perlu perhatian admin");
+  },
+});
+
+async function oldestPendingSec(): Promise<number> {
+  const { data, error } = await supabase
+    .from("message_outbox")
+    .select("created_at")
+    .in("status", ["pending", "sending"])
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) {
+    return 0;
+  }
+
+  const age = Date.now() - new Date(data.created_at).getTime();
+  return Math.max(0, Math.round(age / 1000));
+}
+
+async function currentHealth(): Promise<HealthSnapshot> {
+  const last = limiter.lastSentAt();
   return {
     wa: connection?.getStatus() ?? "closed",
-    oldestPendingSec: 0,
-    lastSentAt: null,
-    sentToday: 0,
+    oldestPendingSec: await oldestPendingSec(),
+    lastSentAt: last === null ? null : new Date(last).toISOString(),
+    sentToday: limiter.sentToday(),
   };
 }
 
@@ -40,7 +88,6 @@ startWhatsAppConnection({
   supabase,
   pairingPhone: config.WA_PAIRING_PHONE,
   onLoggedOut: () => {
-    // Alert email ditambahkan pada T7.7.
     logger.error("worker: perlu login ulang WhatsApp (lihat docs/setup-wa.md)");
   },
 })
@@ -51,8 +98,13 @@ startWhatsAppConnection({
     logger.error("worker: gagal memulai koneksi WhatsApp");
   });
 
+void consumer.start().catch(() => {
+  logger.error("worker: gagal memulai konsumen outbox");
+});
+
 async function shutdown(signal: NodeJS.Signals): Promise<void> {
   logger.info({ signal }, "worker: berhenti");
+  await consumer.stop();
   await connection?.stop();
   server.close(() => {
     process.exit(0);

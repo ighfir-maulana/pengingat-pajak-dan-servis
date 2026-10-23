@@ -178,3 +178,6 @@ export interface WaIdentity {
   phone_hash: string;
   updated_at: string;
 }
+
+// AAD kolom message_outbox.payload; dipakai web (pembangkit) dan worker (konsumen).
+export const OUTBOX_PAYLOAD_AAD = "message_outbox.payload";

@@ -5,6 +5,7 @@ import {
   buildReminderMessage,
   computeDueReminders,
   orderReminderItems,
+  OUTBOX_PAYLOAD_AAD,
   todayJakarta,
   type DueKind,
   type OutboxPayload,
@@ -13,9 +14,6 @@ import {
 
 import { decrypt, encrypt } from "@/lib/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-
-// AAD mengikuti nama kolom logis (ARCHITECTURE.md bagian 7).
-export const OUTBOX_PAYLOAD_AAD = "message_outbox.payload";
 
 interface GeneratedItem extends ReminderItem {
   reminderId: string;

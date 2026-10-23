@@ -64,6 +64,20 @@ select channel, status, dedupe_key from message_outbox order by channel;
 select user_id, offset_days, due_date, status from reminders order by offset_days;
 ```
 
+## Worker dan outbox (dev)
+
+```bash
+pnpm --filter worker dev
+```
+
+- `/health` 503 sampai WhatsApp terhubung, lalu 200.
+- Konsumen mengklaim `message_outbox` tiap ~10 dtk; pesan WhatsApp dijeda
+  **30–60 dtk** dan dibatasi `DAILY_SEND_CAP` per hari.
+- Setelah **3 kegagalan** WhatsApp, baris `failed` dibuatkan baris **email
+  fallback** (dikirim lewat SMTP). Kegagalan email berulang menjadi `dead`.
+- Data seed memakai kontak dummy; untuk uji kirim nyata gunakan nomor/email
+  yang benar-benar bisa kamu akses.
+
 ## Housekeeping
 
 Cron yang sama menghapus otomatis:
