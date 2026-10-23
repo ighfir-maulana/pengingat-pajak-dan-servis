@@ -16,6 +16,8 @@ export interface IncomingMessage {
   text: string;
   quotedId?: string;
   isGroup: boolean;
+  /** JID `@lid` pengirim bila ada (untuk pemetaan wa_identities). */
+  lidJid?: string;
 }
 
 export interface NotificationProvider {

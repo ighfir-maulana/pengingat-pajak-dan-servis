@@ -5,7 +5,7 @@ import type {
   SendResult,
 } from "@garage/shared";
 import { normalizePhone, parseCommand } from "@garage/shared";
-import { blindIndex, encrypt } from "@garage/shared/crypto";
+import { blindIndex, decrypt, encrypt } from "@garage/shared/crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { logger } from "../logger";
@@ -31,20 +31,36 @@ export interface InboundHandler {
   handle: (message: IncomingMessage) => Promise<void>;
 }
 
-// JID @lid dipetakan ke nomor PN di wa/incoming.ts (remoteJidAlt). Bila masih
-// @lid tanpa alternatif, hash tidak akan cocok dengan profil mana pun.
-function resolveSender(from: string): {
-  hash: string;
-  phone: string | null;
-} {
+// JID @lid dipetakan ke nomor PN di wa/incoming.ts (remoteJidAlt). Bila hanya
+// @lid yang tersedia, gunakan pemetaan wa_identities hasil verifikasi.
+async function resolveSender(
+  deps: InboundHandlerDeps,
+  from: string,
+): Promise<{ hash: string; phone: string | null }> {
+  if (from.endsWith("@s.whatsapp.net")) {
+    const at = from.indexOf("@");
+    const userPart = at === -1 ? from : from.slice(0, at);
+    const bare = userPart.split(":")[0] ?? userPart;
+    const phone = normalizePhone(bare);
+    return { hash: blindIndex(phone ?? bare, "wa"), phone };
+  }
+
+  if (from.endsWith("@lid")) {
+    const { data } = await deps.supabase
+      .from("wa_identities")
+      .select("phone_hash")
+      .eq("jid", from)
+      .maybeSingle();
+    return {
+      hash: data?.phone_hash ?? blindIndex(from, "wa"),
+      phone: null,
+    };
+  }
+
   const at = from.indexOf("@");
   const userPart = at === -1 ? from : from.slice(0, at);
   const bare = userPart.split(":")[0] ?? userPart;
-  const phone = from.endsWith("@s.whatsapp.net")
-    ? normalizePhone(bare)
-    : null;
-
-  return { hash: blindIndex(phone ?? bare, "wa"), phone };
+  return { hash: blindIndex(bare, "wa"), phone: null };
 }
 
 // Langkah 1-5 ARCHITECTURE.md bagian 9.3 (verifikasi di langkah 9).
@@ -58,7 +74,7 @@ export function createInboundHandler(
         return;
       }
 
-      const sender = resolveSender(message.from);
+      const sender = await resolveSender(deps, message.from);
 
       // Langkah 2: simpan lebih dulu; wa_message_id unik mencegah pemrosesan ganda.
       const { data: inserted, error } = await deps.supabase
@@ -89,44 +105,60 @@ export function createInboundHandler(
           code: parsed.code,
           senderHash: sender.hash,
           senderPhone: sender.phone,
+          lidJid: message.lidJid ?? null,
         });
         result = `verif:${outcome}`;
-      } else if (sender.phone) {
+      } else {
         const { data: profile } = await deps.supabase
           .from("profiles")
-          .select("id")
+          .select("id, nomor_wa_enc")
           .eq("nomor_wa_hash", sender.hash)
           .maybeSingle();
 
         if (!profile) {
           result = "ignored:unknown";
         } else {
-          const execute =
-            deps.execute ??
-            ((input: ExecuteInboundInput) =>
-              executeCommand(
-                {
-                  supabase: deps.supabase,
-                  reply: deps.reply,
-                  now: deps.now,
-                },
-                input,
-              ));
+          let replyPhone = sender.phone;
+          if (!replyPhone && profile.nomor_wa_enc) {
+            try {
+              replyPhone = decrypt(
+                profile.nomor_wa_enc,
+                "profiles.nomor_wa",
+              );
+            } catch {
+              replyPhone = null;
+            }
+          }
 
-          try {
-            result = await execute({
-              profileId: profile.id,
-              senderPhone: sender.phone,
-              parsed,
-              quotedId: message.quotedId ?? null,
-            });
-          } catch {
-            logger.error("inbound: gagal mengeksekusi perintah");
+          if (!replyPhone) {
+            logger.warn("inbound: nomor balasan tidak tersedia");
             result = "command:error";
+          } else {
+            const execute =
+              deps.execute ??
+              ((input: ExecuteInboundInput) =>
+                executeCommand(
+                  {
+                    supabase: deps.supabase,
+                    reply: deps.reply,
+                    now: deps.now,
+                  },
+                  input,
+                ));
+
+            try {
+              result = await execute({
+                profileId: profile.id,
+                senderPhone: replyPhone,
+                parsed,
+                quotedId: message.quotedId ?? null,
+              });
+            } catch {
+              logger.error("inbound: gagal mengeksekusi perintah");
+              result = "command:error";
+            }
           }
         }
-      } else {
-        result = "ignored:unknown";
       }
 
       await deps.supabase

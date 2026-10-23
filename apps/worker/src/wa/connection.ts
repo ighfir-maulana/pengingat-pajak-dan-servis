@@ -127,6 +127,16 @@ export async function startWhatsAppConnection(
         for (const message of event.messages) {
           const incoming = toIncomingMessage(message);
           if (incoming) {
+            // Bentuk JID saja, tanpa nomor lengkap (T7.10).
+            logger.debug(
+              {
+                jidKind: incoming.lidJid ? "lid" : "pn",
+                altAvailable:
+                  incoming.lidJid !== undefined &&
+                  !incoming.from.endsWith("@lid"),
+              },
+              "wa: pesan masuk",
+            );
             void onIncoming(incoming).catch(() => {
               logger.error("wa: gagal memproses pesan masuk");
             });

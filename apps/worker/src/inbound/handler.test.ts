@@ -5,7 +5,7 @@ import type {
   IncomingMessage,
   OutgoingMessage,
 } from "@garage/shared";
-import { blindIndex } from "@garage/shared/crypto";
+import { blindIndex, encrypt } from "@garage/shared/crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -42,6 +42,7 @@ interface VerificationRow {
 interface ProfileRow {
   id: string;
   nomor_wa_hash: string | null;
+  nomor_wa_enc: string | null;
   wa_verified_at: string | null;
 }
 
@@ -49,6 +50,7 @@ class FakeDb {
   inbound: InboundRow[] = [];
   verifications: VerificationRow[] = [];
   profiles = new Map<string, ProfileRow>();
+  identities = new Map<string, { jid: string; phone_hash: string }>();
 
   client(): SupabaseClient<Database> {
     return this as unknown as SupabaseClient<Database>;
@@ -128,6 +130,26 @@ class FakeDb {
       };
     }
 
+    if (table === "wa_identities") {
+      return {
+        select: () => ({
+          eq: (_column: string, jid: string) => ({
+            maybeSingle: async () => ({
+              data: this.identities.get(jid) ?? null,
+              error: null,
+            }),
+          }),
+        }),
+        upsert: async (values: { jid: string; phone_hash: string }) => {
+          this.identities.set(values.jid, {
+            jid: values.jid,
+            phone_hash: values.phone_hash,
+          });
+          return { error: null };
+        },
+      };
+    }
+
     throw new Error(`tabel tak terduga: ${table}`);
   }
 
@@ -178,10 +200,11 @@ function setup() {
   db.profiles.set("u1", {
     id: "u1",
     nomor_wa_hash: hash,
+    nomor_wa_enc: encrypt(PHONE, "profiles.nomor_wa"),
     wa_verified_at: null,
   });
   const sent: OutgoingMessage[] = [];
-  const executed: string[] = [];
+  const executed: Array<{ kind: string; phone: string }> = [];
   const handler = createInboundHandler({
     supabase: db.client(),
     reply: async (message: OutgoingMessage) => {
@@ -190,7 +213,10 @@ function setup() {
     },
     now: () => NOW,
     execute: async (input) => {
-      executed.push(input.parsed.kind);
+      executed.push({
+        kind: input.parsed.kind,
+        phone: input.senderPhone,
+      });
       return "command:stub";
     },
   });
@@ -267,5 +293,65 @@ describe("createInboundHandler", () => {
     await handler.handle(incoming());
     expect(db.inbound).toHaveLength(1);
     expect(db.inbound[0]?.result).toBe("command:stub");
+  });
+
+  it("menyimpan pemetaan LID saat verifikasi berhasil", async () => {
+    const { db, handler } = setup();
+    db.verifications.push({
+      id: "v1",
+      user_id: "u1",
+      code: "ABC234",
+      expires_at: new Date(NOW.getTime() + 60_000).toISOString(),
+      used_at: null,
+    });
+
+    await handler.handle(
+      incoming({
+        id: "m-verif-lid",
+        lidJid: "235991927361553@lid",
+        text: "VERIF abc234",
+      }),
+    );
+
+    expect(db.inbound[0]?.result).toBe("verif:ok");
+    expect(
+      db.identities.get("235991927361553@lid")?.phone_hash,
+    ).toBe(hash);
+  });
+
+  it("mencocokkan pengirim @lid lewat wa_identities", async () => {
+    const { db, executed, handler } = setup();
+    db.identities.set("235991927361553@lid", {
+      jid: "235991927361553@lid",
+      phone_hash: hash,
+    });
+
+    await handler.handle(
+      incoming({
+        id: "m-lid",
+        from: "235991927361553@lid",
+        lidJid: "235991927361553@lid",
+        text: "STATUS",
+      }),
+    );
+
+    expect(db.inbound[0]?.result).toBe("command:stub");
+    expect(executed[0]).toEqual({ kind: "status", phone: PHONE });
+  });
+
+  it("mengabaikan pengirim @lid tanpa pemetaan", async () => {
+    const { db, executed, handler } = setup();
+
+    await handler.handle(
+      incoming({
+        id: "m-lid-unknown",
+        from: "456@lid",
+        lidJid: "456@lid",
+        text: "STATUS",
+      }),
+    );
+
+    expect(db.inbound[0]?.result).toBe("ignored:unknown");
+    expect(executed).toHaveLength(0);
   });
 });

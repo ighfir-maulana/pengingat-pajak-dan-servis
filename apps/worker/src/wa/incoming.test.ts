@@ -65,7 +65,37 @@ describe("toIncomingMessage", () => {
           conversation: "VERIF ABC234",
         }),
       ),
-    ).toMatchObject({ from: JID, isGroup: false });
+    ).toMatchObject({
+      from: JID,
+      isGroup: false,
+      lidJid: "235991927361553@lid",
+    });
+  });
+
+  it("menandai pengirim @lid tanpa nomor alternatif", () => {
+    expect(
+      toIncomingMessage(
+        message({
+          remoteJid: "235991927361553@lid",
+          conversation: "STATUS",
+        }),
+      ),
+    ).toMatchObject({
+      from: "235991927361553@lid",
+      lidJid: "235991927361553@lid",
+    });
+  });
+
+  it("menyimpan LID dari remoteJidAlt saat pengirim berupa PN", () => {
+    expect(
+      toIncomingMessage(
+        message({
+          remoteJid: JID,
+          remoteJidAlt: "235991927361553@lid",
+          conversation: "STATUS",
+        }),
+      ),
+    ).toMatchObject({ from: JID, lidJid: "235991927361553@lid" });
   });
 
   it("mengabaikan pesan dari diri sendiri", () => {

@@ -1,10 +1,20 @@
+import { randomBytes } from "node:crypto";
+
 import type { Database, OutgoingMessage } from "@garage/shared";
+import { encrypt } from "@garage/shared/crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { handleVerification } from "./verify";
 
 const NOW = new Date("2026-10-23T10:00:00Z");
+const PHONE = "6281234567890";
+
+beforeAll(() => {
+  process.env.ENC_KEY_V1 = randomBytes(32).toString("base64");
+  process.env.ENC_KEY_CURRENT = "v1";
+  process.env.HMAC_KEY = randomBytes(32).toString("base64");
+});
 
 interface VerificationRow {
   id: string;
@@ -16,12 +26,14 @@ interface VerificationRow {
 
 interface ProfileRow {
   nomor_wa_hash: string | null;
+  nomor_wa_enc: string | null;
   wa_verified_at: string | null;
 }
 
 class FakeDb {
   verifications: VerificationRow[] = [];
   profiles = new Map<string, ProfileRow>();
+  identities = new Map<string, { jid: string; phone_hash: string }>();
 
   client(): SupabaseClient<Database> {
     return this as unknown as SupabaseClient<Database>;
@@ -59,6 +71,18 @@ class FakeDb {
           }),
         }),
         update: (values: Partial<ProfileRow>) => this.updateProfile(values),
+      };
+    }
+
+    if (table === "wa_identities") {
+      return {
+        upsert: async (values: { jid: string; phone_hash: string }) => {
+          this.identities.set(values.jid, {
+            jid: values.jid,
+            phone_hash: values.phone_hash,
+          });
+          return { error: null };
+        },
       };
     }
 
@@ -122,7 +146,11 @@ class FakeDb {
 
 function setup() {
   const db = new FakeDb();
-  db.profiles.set("u1", { nomor_wa_hash: "hash-1", wa_verified_at: null });
+  db.profiles.set("u1", {
+    nomor_wa_hash: "hash-1",
+    nomor_wa_enc: encrypt(PHONE, "profiles.nomor_wa"),
+    wa_verified_at: null,
+  });
   db.verifications.push({
     id: "v1",
     user_id: "u1",
@@ -212,5 +240,23 @@ describe("handleVerification", () => {
         senderPhone: "6281234567890",
       }),
     ).toBe("invalid");
+  });
+
+  it("memetakan LID dan membalas ke nomor profil", async () => {
+    const { db, sent, deps } = setup();
+
+    const outcome = await handleVerification(deps, {
+      code: "ABC234",
+      senderHash: "hash-1",
+      senderPhone: null,
+      lidJid: "235991927361553@lid",
+    });
+
+    expect(outcome).toBe("ok");
+    expect(db.identities.get("235991927361553@lid")?.phone_hash).toBe(
+      "hash-1",
+    );
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.to).toBe(PHONE);
   });
 });
