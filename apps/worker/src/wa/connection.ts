@@ -1,4 +1,4 @@
-import { normalizePhone, type Database } from "@garage/shared";
+import { normalizePhone, type Database, type IncomingMessage } from "@garage/shared";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   DisconnectReason,
@@ -13,6 +13,7 @@ import type { WaConnectionStatus } from "../health";
 import { logger } from "../logger";
 import { useSupabaseAuthState } from "./auth-state";
 import { reconnectDelayMs } from "./backoff";
+import { toIncomingMessage } from "./incoming";
 
 export interface WaConnectionManager {
   getStatus: () => WaConnectionStatus;
@@ -30,6 +31,8 @@ export interface WaConnectionOptions {
   onDownForLong?: () => void;
   /** Default 5 menit. */
   downAlertMs?: number;
+  /** Pesan masuk yang sudah dipetakan ke bentuk domain (langkah 9.3). */
+  onIncoming?: (message: IncomingMessage) => Promise<void>;
 }
 
 function disconnectCode(error: unknown): number | undefined {
@@ -114,6 +117,23 @@ export async function startWhatsAppConnection(
     socket = sock;
 
     sock.ev.on("creds.update", saveCreds);
+
+    if (options.onIncoming) {
+      const onIncoming = options.onIncoming;
+      sock.ev.on("messages.upsert", (event) => {
+        if (event.type !== "notify") {
+          return;
+        }
+        for (const message of event.messages) {
+          const incoming = toIncomingMessage(message);
+          if (incoming) {
+            void onIncoming(incoming).catch(() => {
+              logger.error("wa: gagal memproses pesan masuk");
+            });
+          }
+        }
+      });
+    }
 
     // Pairing code hanya diminta saat sesi belum terdaftar.
     if (options.pairingPhone && !state.creds.registered) {

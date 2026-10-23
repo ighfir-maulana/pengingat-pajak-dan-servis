@@ -7,6 +7,7 @@ import { createAlertService } from "./alerts";
 import { config } from "./config";
 import { EmailProvider } from "./email/provider";
 import { createHealthServer, type HealthSnapshot } from "./health";
+import { createInboundHandler } from "./inbound/handler";
 import { logger } from "./logger";
 import { createOutboxConsumer } from "./outbox/consumer";
 import {
@@ -41,6 +42,11 @@ const emailProvider = new EmailProvider({ smtp: config.smtp });
 const alerts = createAlertService({
   send: (message) => emailProvider.send(message),
   adminEmail: config.ADMIN_EMAIL,
+});
+
+const inboundHandler = createInboundHandler({
+  supabase,
+  reply: (message) => whatsappProvider.send(message),
 });
 
 const consumer = createOutboxConsumer({
@@ -98,6 +104,7 @@ startWhatsAppConnection({
   onDownForLong: () => {
     void alerts.notify("disconnected");
   },
+  onIncoming: (message) => inboundHandler.handle(message),
 })
   .then((manager) => {
     connection = manager;
