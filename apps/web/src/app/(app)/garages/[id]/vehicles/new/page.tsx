@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { VehicleForm } from "@/components/vehicles/vehicle-form";
 import { createClient } from "@/lib/supabase/server";
@@ -22,14 +22,18 @@ export default async function NewVehiclePage({
   }
 
   // RLS menyembunyikan garasi yang bukan milik pengguna.
-  const { data: garage } = await supabase
+  const { data: garage, error: garageError } = await supabase
     .from("garages")
     .select("id")
     .eq("id", id)
     .maybeSingle();
 
+  if (garageError) {
+    throw new Error("gagal memuat garasi");
+  }
+
   if (!garage) {
-    notFound();
+    redirect("/unauthorized");
   }
 
   return (

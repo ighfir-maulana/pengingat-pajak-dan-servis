@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { GarageTabs } from "@/components/garages/garage-tabs";
 import { createClient } from "@/lib/supabase/server";
@@ -20,15 +20,20 @@ export default async function GarageLayout({
     redirect("/login");
   }
 
-  const { data: garage } = await supabase
+  const { data: garage, error: garageError } = await supabase
     .from("garages")
     .select("id, name")
     .eq("id", id)
     .maybeSingle();
 
-  // RLS menyembunyikan garasi yang bukan milik pengguna, jadi ini juga 404.
+  // RLS menyembunyikan garasi yang bukan milik pengguna. Galat database
+  // dibiarkan naik ke error boundary; garasi tak terlihat = tidak berwenang.
+  if (garageError) {
+    throw new Error("gagal memuat garasi");
+  }
+
   if (!garage) {
-    notFound();
+    redirect("/unauthorized");
   }
 
   return (

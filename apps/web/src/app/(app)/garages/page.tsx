@@ -20,7 +20,10 @@ export default async function GaragesPage() {
     redirect("/login");
   }
 
-  const [{ data: garages }, { data: profile }] = await Promise.all([
+  const [
+    { data: garages, error: garagesError },
+    { data: profile, error: profileError },
+  ] = await Promise.all([
     supabase
       .from("garages")
       .select("id, name, created_at")
@@ -31,6 +34,10 @@ export default async function GaragesPage() {
       .eq("id", user.id)
       .maybeSingle(),
   ]);
+
+  if (garagesError || profileError) {
+    throw new Error("gagal memuat garasi");
+  }
 
   // Satu garasi: langsung ke dasbornya (TASKS.md T4.1).
   if (garages && garages.length === 1) {

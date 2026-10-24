@@ -33,7 +33,10 @@ export default async function GarageDashboardPage({
     redirect("/login");
   }
 
-  const [{ data: profile }, { data: vehicleRows }] = await Promise.all([
+  const [
+    { data: profile, error: profileError },
+    { data: vehicleRows, error: vehicleError },
+  ] = await Promise.all([
     supabase
       .from("profiles")
       .select("wa_verified_at")
@@ -45,6 +48,10 @@ export default async function GarageDashboardPage({
       .eq("garage_id", id)
       .order("created_at", { ascending: true }),
   ]);
+
+  if (profileError || vehicleError) {
+    throw new Error("gagal memuat kendaraan");
+  }
 
   const waVerified = profile?.wa_verified_at != null;
   const today = todayJakarta();

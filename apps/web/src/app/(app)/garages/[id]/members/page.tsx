@@ -1,6 +1,6 @@
 import { formatDateId } from "@garage/shared";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { InvitesSection } from "@/components/garages/invites-section";
 import { MembersList } from "@/components/garages/members-list";
@@ -29,12 +29,12 @@ export default async function GarageMembersPage({
 
   // Fungsi menolak pengguna yang bukan anggota garasi.
   if (error || !members) {
-    notFound();
+    redirect("/unauthorized");
   }
 
   const current = members.find((member) => member.user_id === user.id);
   if (!current) {
-    notFound();
+    redirect("/unauthorized");
   }
 
   const isOwner = current.role === "owner";

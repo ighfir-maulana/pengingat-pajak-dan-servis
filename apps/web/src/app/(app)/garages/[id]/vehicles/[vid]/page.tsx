@@ -27,27 +27,34 @@ export default async function VehicleDetailPage({
     redirect("/login");
   }
 
-  const [{ data: vehicle }, { data: events }, { data: membership }] =
-    await Promise.all([
-      supabase
-        .from("vehicles")
-        .select("id, kind, label, plat_enc, tax_1y_due, stnk_5y_due, active")
-        .eq("id", vid)
-        .eq("garage_id", id)
-        .maybeSingle(),
-      supabase
-        .from("tax_events")
-        .select("id, kind, old_due, new_due, source, created_at")
-        .eq("vehicle_id", vid)
-        .order("created_at", { ascending: false })
-        .limit(20),
-      supabase
-        .from("garage_members")
-        .select("role")
-        .eq("garage_id", id)
-        .eq("user_id", user.id)
-        .maybeSingle(),
-    ]);
+  const [
+    { data: vehicle, error: vehicleError },
+    { data: events, error: eventsError },
+    { data: membership, error: membershipError },
+  ] = await Promise.all([
+    supabase
+      .from("vehicles")
+      .select("id, kind, label, plat_enc, tax_1y_due, stnk_5y_due, active")
+      .eq("id", vid)
+      .eq("garage_id", id)
+      .maybeSingle(),
+    supabase
+      .from("tax_events")
+      .select("id, kind, old_due, new_due, source, created_at")
+      .eq("vehicle_id", vid)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("garage_members")
+      .select("role")
+      .eq("garage_id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+
+  if (vehicleError || eventsError || membershipError) {
+    throw new Error("gagal memuat kendaraan");
+  }
 
   if (!vehicle) {
     notFound();

@@ -27,11 +27,15 @@ export default async function SettingsPage() {
     redirect("/login");
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("display_name, email_reminders, wa_verified_at")
     .eq("id", user.id)
     .maybeSingle();
+
+  if (profileError) {
+    throw new Error("gagal memuat profil");
+  }
 
   if (!profile) {
     redirect("/login");
