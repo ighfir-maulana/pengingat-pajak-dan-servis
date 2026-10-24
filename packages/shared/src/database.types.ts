@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_rate_limits: {
+        Row: {
+          action: string
+          count: number
+          key: string
+          window_start: string
+        }
+        Insert: {
+          action: string
+          count: number
+          key: string
+          window_start: string
+        }
+        Update: {
+          action?: string
+          count?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       baileys_auth: {
         Row: {
           data: Json
@@ -521,6 +542,15 @@ export type Database = {
     }
     Functions: {
       accept_invite: { Args: { p_token_hash: string }; Returns: string }
+      check_rate_limit: {
+        Args: {
+          p_action: string
+          p_key: string
+          p_limit: number
+          p_window_seconds: number
+        }
+        Returns: boolean
+      }
       claim_outbox: {
         Args: { p_channel: string }
         Returns: {

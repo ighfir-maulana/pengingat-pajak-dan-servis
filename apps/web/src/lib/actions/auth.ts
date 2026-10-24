@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import type { AuthResult, RegisterInput } from "@/lib/validators/auth";
 import { loginSchema, registerSchema } from "@/lib/validators/auth";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -89,6 +90,19 @@ export async function loginAction(input: {
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Data tidak valid.",
+    };
+  }
+
+  const admin = createAdminClient();
+  const allowed = await consumeRateLimit(
+    admin,
+    "login",
+    parsed.data.email.toLowerCase(),
+  );
+  if (!allowed) {
+    return {
+      ok: false,
+      error: "Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.",
     };
   }
 

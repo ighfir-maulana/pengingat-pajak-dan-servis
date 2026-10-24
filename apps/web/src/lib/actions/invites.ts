@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 
 import { createInviteToken, hashInviteToken } from "@/lib/crypto";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const INVITE_TTL_MS = 48 * 60 * 60 * 1000;
@@ -44,6 +46,15 @@ export async function createInvite(input: {
 
   if (!user) {
     return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
+  }
+
+  const admin = createAdminClient();
+  const allowed = await consumeRateLimit(admin, "invite", user.id);
+  if (!allowed) {
+    return {
+      ok: false,
+      error: "Terlalu banyak membuat undangan. Coba lagi dalam 1 jam.",
+    };
   }
 
   const token = createInviteToken();

@@ -3,6 +3,7 @@
 import { normalizePhone } from "@garage/shared";
 
 import { blindIndex, encrypt } from "@/lib/crypto";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { generateWaCode } from "@/lib/wa/code";
@@ -33,6 +34,15 @@ export async function createWaVerification(input: {
     return { ok: false, error: "Nomor tidak valid." };
   }
 
+  const admin = createAdminClient();
+  const allowed = await consumeRateLimit(admin, "waCode", user.id);
+  if (!allowed) {
+    return {
+      ok: false,
+      error: "Terlalu banyak permintaan kode. Coba lagi dalam 1 jam.",
+    };
+  }
+
   const code = generateWaCode();
   const expiresAt = new Date(
     Date.now() + CODE_TTL_MINUTES * 60 * 1000,
@@ -40,8 +50,6 @@ export async function createWaVerification(input: {
 
   const nomorEnc = encrypt(normalized, "profiles.nomor_wa");
   const nomorHash = blindIndex(normalized, "wa");
-
-  const admin = createAdminClient();
 
   const { error: profileError } = await admin
     .from("profiles")
