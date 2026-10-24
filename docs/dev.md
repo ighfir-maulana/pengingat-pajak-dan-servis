@@ -77,6 +77,9 @@ pnpm --filter worker dev
   fallback** (dikirim lewat SMTP). Kegagalan email berulang menjadi `dead`.
 - **Alert email** ke `ADMIN_EMAIL` untuk: koneksi putus > 5 menit, sesi
   `loggedOut`, dan pesan `dead`; maksimal **1 email per jenis per jam**.
+- `/admin/status` hanya bisa dibuka dengan login memakai email `ADMIN_EMAIL`.
+  Halaman membaca `WORKER_HEALTH_URL` (default `http://localhost:8080/health`)
+  untuk status koneksi; isi variabel itu dengan URL worker di produksi.
 - Data seed memakai kontak dummy; untuk uji kirim nyata gunakan nomor/email
   yang benar-benar bisa kamu akses.
 
