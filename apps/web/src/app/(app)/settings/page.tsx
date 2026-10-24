@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { DeleteAccountCard } from "@/components/app/delete-account-card";
 import { EmailRemindersToggle } from "@/components/app/email-reminders-toggle";
 import { ProfileForm } from "@/components/app/profile-form";
 import { Button } from "@/components/ui/button";
@@ -92,6 +93,25 @@ export default async function SettingsPage() {
           <EmailRemindersToggle enabled={profile.email_reminders} />
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Hapus akun</CardTitle>
+          <CardDescription>
+            Data pribadi dihapus permanen. Owner harus mentransfer atau
+            menghapus garasinya lebih dulu.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DeleteAccountCard />
+        </CardContent>
+      </Card>
+
+      <p className="text-muted-foreground text-sm">
+        <Link href="/privacy" className="underline underline-offset-4">
+          Kebijakan privasi
+        </Link>
+      </p>
     </div>
   );
 }

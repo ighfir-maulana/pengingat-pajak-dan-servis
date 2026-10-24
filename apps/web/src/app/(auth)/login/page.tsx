@@ -12,10 +12,16 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : undefined;
+  const deleted = params.deleted === "1";
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
       <div className="space-y-6">
+        {deleted ? (
+          <p className="bg-muted rounded-md border p-3 text-sm">
+            Akun kamu sudah dihapus.
+          </p>
+        ) : null}
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">Masuk</h1>
           <p className="text-sm text-muted-foreground">
@@ -29,6 +35,14 @@ export default async function LoginPage({
           </p>
         </div>
         <LoginForm next={next} />
+        <p className="text-center text-sm">
+          <Link
+            href="/privacy"
+            className="text-muted-foreground underline-offset-4 hover:underline"
+          >
+            Kebijakan privasi
+          </Link>
+        </p>
       </div>
     </main>
   );

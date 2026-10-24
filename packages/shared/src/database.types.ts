@@ -176,7 +176,7 @@ export type Database = {
       }
       invites: {
         Row: {
-          created_by: string
+          created_by: string | null
           expires_at: string
           garage_id: string
           id: string
@@ -186,7 +186,7 @@ export type Database = {
           used_by: string | null
         }
         Insert: {
-          created_by: string
+          created_by?: string | null
           expires_at: string
           garage_id: string
           id?: string
@@ -196,7 +196,7 @@ export type Database = {
           used_by?: string | null
         }
         Update: {
-          created_by?: string
+          created_by?: string | null
           expires_at?: string
           garage_id?: string
           id?: string

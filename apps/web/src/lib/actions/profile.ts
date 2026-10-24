@@ -1,5 +1,12 @@
 "use server";
 
+import { redirect } from "next/navigation";
+
+import {
+  deleteAccountData,
+  isDeleteConfirmation,
+} from "@/lib/account-deletion";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult, ProfileFormInput } from "@/lib/validators/profile";
 import { profileFormSchema } from "@/lib/validators/profile";
@@ -60,4 +67,49 @@ export async function updateEmailReminders(input: {
   }
 
   return { ok: true };
+}
+
+// T8.2: hapus akun permanen setelah konfirmasi "HAPUS".
+export async function deleteAccount(input: {
+  confirmation: string;
+}): Promise<ActionResult> {
+  if (!isDeleteConfirmation(input.confirmation)) {
+    return {
+      ok: false,
+      error: "Ketik HAPUS (huruf besar) untuk melanjutkan.",
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("nomor_wa_hash")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    return { ok: false, error: "Gagal memuat profil. Coba lagi." };
+  }
+
+  const admin = createAdminClient();
+  const result = await deleteAccountData(
+    admin,
+    user.id,
+    profile.nomor_wa_hash,
+  );
+
+  if (!result.ok) {
+    return result;
+  }
+
+  await supabase.auth.signOut();
+  redirect("/login?deleted=1");
 }
