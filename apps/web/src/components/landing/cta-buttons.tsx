@@ -1,7 +1,7 @@
-import Link from "next/link";
+import Link from 'next/link';
 
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 // CTA yang dipakai di hero dan penutup (PRD 6.11).
 export function CtaButtons({
@@ -14,12 +14,7 @@ export function CtaButtons({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-center",
-        className,
-      )}
-    >
+    <div className={cn('flex flex-col gap-3 sm:flex-row sm:items-center', className)}>
       {isLoggedIn ? (
         <Button asChild size="lg">
           <Link href="/garages">Buka garasi</Link>
