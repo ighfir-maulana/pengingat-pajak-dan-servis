@@ -6,7 +6,7 @@ Versi 1.0 · 17 Oktober 2026 · Pendamping: PRD.md, ARCHITECTURE.md, TASKS.md, D
 
 ## 1. Prinsip
 
-1. **Minimalis dan tenang.** Banyak ruang kosong, satu warna aksen, tanpa dekorasi (tanpa gradien, bayangan tebal, ilustrasi rumit).
+1. **Minimalis dan tenang, dengan sentuhan hangat.** Banyak ruang kosong, satu warna aksen. Di dalam aplikasi: tanpa gradien dan bayangan tebal. Halaman depan boleh memakai satu gradien lembut dan mockup CSS (bagian 10).
 2. **Informasi utama dulu.** Pengguna membuka aplikasi untuk tahu satu hal: kendaraan mana yang segera jatuh tempo. Itu harus terlihat dalam 3 detik.
 3. **Status lewat warna dan teks.** Warna tidak boleh menjadi satu-satunya penanda; selalu ada label teks.
 4. **Mobile-first.** Anggota keluarga membuka dari ponsel (lebar 360-430 px). Desktop hanya melebarkan, bukan mengubah struktur.
@@ -44,7 +44,7 @@ Wajib memeriksa kontras teks terhadap latar minimal 4.5:1 (WCAG AA); sesuaikan n
 
 ## 3. Tipografi
 
-- Font: **Inter** lewat `next/font/google`, subset `latin`, `display: swap`. Fallback: `system-ui, sans-serif`.
+- Font isi: **Inter**. Font judul (hanya `h1` dan `h2` di halaman depan dan judul halaman aplikasi): **Plus Jakarta Sans**, bobot 600 dan 700. Keduanya lewat `next/font/google`, subset `latin`, `display: swap`, hanya bobot yang dipakai. Fallback: `system-ui, sans-serif`.
 - Angka tanggal dan plat memakai `font-variant-numeric: tabular-nums`.
 - Plat nomor ditampilkan dengan `font-mono` (font monospace sistem) dan `tracking-wide`.
 
@@ -161,10 +161,83 @@ Tombol: satu tombol primer per layar. Aksi destruktif memakai varian `destructiv
 - `StatusBadge` selalu memuat teks status (tidak hanya warna).
 - Atribut `lang="id"` pada `<html>`.
 
-## 10. Larangan untuk Agent
+## 10. Gaya "Soft Modern Minimalis" dan Halaman Depan
+
+### 10.1 Karakter
+Dasarnya tetap minimalis (D-20), dengan lima unsur tambahan yang dipilih karena tidak merugikan keterbacaan dan kecepatan:
+1. **Tipografi besar dan percaya diri** (judul tebal, ruang napas luas).
+2. **Grid bento**: kartu berukuran beragam dalam satu grid rapi untuk menjelaskan banyak kelebihan sekaligus tanpa terasa seperti dinding teks.
+3. **Sudut lebih membulat** di halaman depan (`rounded-2xl`, 16 px); di aplikasi tetap `rounded-lg`.
+4. **Satu gradien lembut** hanya di latar hero.
+5. **Visual khas produk**: mockup percakapan pengingat dibuat dari HTML/CSS, bukan foto atau gambar stok.
+
+### 10.2 Token tambahan (halaman depan)
+
+| Token | Terang | Gelap |
+|---|---|---|
+| `--accent-soft` | `221 90% 96%` | `221 40% 14%` |
+| Gradien hero | dari `--accent-soft` (atas) ke `--background` (bawah), `bg-gradient-to-b` | sama |
+
+Tidak ada warna atau gradien lain. Kontras teks tetap ≥ 4.5:1.
+
+### 10.3 Tata letak halaman depan
+Lebar konten `max-w-6xl`, jarak antarbagian `py-16 md:py-24`. Header lengket (tinggi 56 px): nama aplikasi di kiri, tombol "Masuk" (atau "Buka garasi") di kanan. Tautan lewati-ke-konten di paling atas untuk pembaca layar.
+
+```
+┌────────────────────────────────────────────┐
+│ Garasi Keluarga                    [ Masuk ]│
+├────────────────────────────────────────────┤
+│  Pajak dan servis kendaraan       ┌────────┐│
+│  keluarga, tak lagi terlewat.     │ chat   ││
+│  Subjudul ...                     │ mockup ││
+│  [ CTA primer ] Lihat cara kerja  └────────┘│
+├────────────────────────────────────────────┤
+│  Masalah:  [kartu] [kartu] [kartu]          │
+├────────────────────────────────────────────┤
+│  Cara kerja:  ① → ② → ③                     │
+├────────────────────────────────────────────┤
+│  Kelebihan (bento)                          │
+│  ┌──────────────┐ ┌─────┐ ┌─────┐           │
+│  │ Pengingat 3  │ │     │ │     │           │
+│  │ tahap (2x)   │ └─────┘ └─────┘           │
+│  └──────────────┘ ┌─────────────────┐       │
+│  ┌─────┐ ┌─────┐  │ Balas di WA (2x)│       │
+│  └─────┘ └─────┘  └─────────────────┘       │
+├────────────────────────────────────────────┤
+│  Privasi dan kendali · FAQ · CTA · Footer   │
+└────────────────────────────────────────────┘
+```
+
+- Bento: 1 kolom di mobile, 2 kolom di `md`, 4 kolom di `lg`. Dua kartu terpenting ("Pengingat tiga tahap" dan "Balas langsung di WhatsApp") memakai lebar 2 kolom. Urutan baca di mobile mengikuti urutan penting.
+- Kartu bento: `rounded-2xl border bg-card p-5`, ikon lucide 20 px dalam lingkaran `bg-accent-soft`, judul `text-base font-medium`, isi `text-sm text-muted-foreground`. Kartu "Segera hadir" memakai `Badge` netral dengan teks "Segera hadir".
+- Judul `h1`: `text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight` (font judul). Hanya satu `h1` per halaman.
+- Satu tombol primer per layar penuh; CTA diulang di akhir halaman.
+- Status pendaftaran: di bawah CTA hero tampil teks kecil `text-sm text-muted-foreground` "{terisi} dari {maks} tempat terisi" dengan bar progres tipis (`h-1.5 rounded-full bg-muted`, isi `bg-primary`; bar punya `role="progressbar"` dan label teks). Bila penuh, CTA diganti kartu netral "Kuota penuh untuk saat ini" dan hanya tombol "Masuk" yang primer. Jangan memakai desain mendesak palsu (hitung mundur, kata "tinggal sedikit" kecuali benar).
+- FAQ memakai elemen `<details>/<summary>` bawaan (aksesibel tanpa JavaScript).
+
+### 10.4 Mockup chat di hero
+- Komponen server `ChatMockup`: kartu `max-w-sm rounded-2xl border bg-card p-4 shadow-sm`, tiga gelembung: bot (kiri, `bg-muted`), pengguna (kanan, `bg-accent-soft` dengan teks `text-foreground`), bot (kiri, `bg-muted`). Teks diambil dari PRD bagian 8 (pengingat dua item, "1 SUDAH", konfirmasi).
+- Gelembung netral: bukan warna hijau, logo, atau ikon WhatsApp.
+- Dekoratif: `aria-hidden="true"`, dengan satu teks `sr-only` yang menjelaskan isi percakapan.
+- Mode gelap mengikuti token.
+
+### 10.5 Gerak
+- Hanya CSS dan satu komponen klien kecil `Reveal` (IntersectionObserver): masuk dengan naik 8 px dan memudar dalam 300 ms, sekali per elemen. Dimatikan penuh saat `prefers-reduced-motion`.
+- Hover kartu bento: naik 2 px, 150 ms. Tanpa parallax, tanpa carousel otomatis, tanpa animasi yang berjalan terus.
+
+### 10.6 Pengamanan UX
+- Konten utama tetap terbaca tanpa JavaScript dan tanpa animasi (elemen `Reveal` default terlihat bila JavaScript gagal).
+- Tanpa pop-up, banner yang menutup konten, atau dark pattern.
+- Area sentuh ≥ 44 px, cincin fokus jelas, urutan tab logis, kontras sesuai bagian 9.
+- Performa: komponen server, tanpa pustaka animasi, tanpa gambar raster besar, font hanya bobot yang dipakai. Target di PRD 6.11.
+
+### 10.7 Yang sengaja tidak dipakai
+Glassmorphism, neumorphism, ilustrasi 3D, foto stok, latar bergerak, dan gradien di banyak tempat. Alasannya: mengurangi kontras dan keterbacaan, memberatkan perangkat dan jaringan, dan cepat terlihat usang.
+
+## 11. Larangan untuk Agent
 
 - Jangan menambah pustaka UI lain (MUI, Chakra, dll), pustaka animasi, atau pustaka kalender.
 - Jangan memakai warna di luar token (termasuk `bg-blue-500` langsung); selalu lewat token atau kelas shadcn.
-- Jangan membuat logo, ilustrasi, atau gambar latar.
+- Di dalam aplikasi: jangan membuat logo, ilustrasi, atau gambar latar. Halaman depan hanya boleh memakai mockup CSS/SVG inline yang ditetapkan di bagian 10, tanpa foto stok atau gambar raster besar.
 - Jangan menambah navigasi sidebar atau bottom bar.
 - Jangan memakai `localStorage` untuk data penting; status berasal dari server.

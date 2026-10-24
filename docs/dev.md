@@ -89,7 +89,21 @@ Cron yang sama menghapus otomatis:
 
 - `message_outbox` berstatus `sent`/`dead` lebih dari 30 hari,
 - `inbound_messages` lebih dari 30 hari,
-- `wa_verifications` yang kedaluwarsa lebih dari 1 hari.
+- `wa_verifications` yang kedaluwarsa lebih dari 1 hari,
+- akun `auth.users` yang belum terverifikasi email lebih dari 24 jam.
+
+## Pendaftaran terbuka, kuota, dan captcha
+
+- Kuota dan status pendaftaran ada di tabel `app_settings` (`max_users`,
+  `signup_open`) dan ditegakkan trigger `enforce_signup_quota` pada
+  `auth.users`. Ubah lewat SQL service role, misalnya:
+  `update app_settings set value = 'false' where key = 'signup_open';`
+- **[MANUAL]** Di dashboard Supabase Auth: aktifkan **Confirm email** dan
+  **CAPTCHA protection** dengan Cloudflare Turnstile (secret key di dashboard).
+  Tambahkan **site key** Turnstile ke env web `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
+- Akun belum terverifikasi lebih dari 24 jam tidak dihitung sebagai slot dan
+  dihapus oleh housekeeping cron.
+
 
 ## Catatan
 

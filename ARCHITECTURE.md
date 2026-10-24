@@ -109,6 +109,7 @@ Prinsip:
 | `APP_URL` | ya | ya | URL web publik |
 | `NEXT_PUBLIC_WA_BOT_NUMBER` | ya | - | Nomor bot (format `62...`) |
 | `ADMIN_EMAIL` | ya | ya | Penerima alert, juga akses `/admin/status` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | ya | - | Kunci situs Cloudflare Turnstile (secret key diisi di dashboard Supabase Auth, bukan di env) |
 | `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `EMAIL_FROM` | - | ya | Brevo SMTP |
 | `PORT` | - | ya | Port `/health` |
 | `SEND_DELAY_MIN_SEC` `SEND_DELAY_MAX_SEC` | - | ya | Default 30 dan 60 |
@@ -288,6 +289,7 @@ grant execute on function claim_outbox(text) to service_role;
 ```
 
 Tabel v1.1 (`service_items`, `service_logs`) dibuat di migrasi terpisah saat fase v1.1.
+Tabel `app_settings` (`max_users`, `signup_open`) beserta fungsi `used_signup_slots()`, `signup_status()`, dan trigger `enforce_signup_quota` pada `auth.users` dibuat di migrasi `0005_signup_quota.sql` (TASKS T4.6). Kuota dibaca dari database, bukan dari variabel lingkungan.
 
 ## 6. Keamanan Data: GRANT + RLS (migrasi 0002 dan 0003)
 
@@ -407,7 +409,7 @@ Tujuan: jika isi database bocor, `nomor_wa`, `plat`, `nama_pemilik` dan isi pesa
    - `dedupe_key = rem:{user_id}:{YYYY-MM-DD}:{channel}`.
    - `payload_enc` = enkripsi JSON `{ text, subject?, items: [{ n, reminder_id }], email?: { subject, text } }`. Teks WA dibuat oleh `buildReminderMessage` dan teks email oleh `buildReminderEmail(items, ctx)` (keduanya di shared); nomor urut `n` dimulai dari 1. Pada baris kanal `whatsapp`, siapkan juga `email` dengan `reason: 'wa_failed'` bila penerima punya email, agar fallback tidak perlu membangun ulang. Pada baris kanal `email`, `text` dan `subject` dibuat dengan `reason: 'no_wa'`.
    - Ubah status pengingat terkait menjadi `queued`.
-8. Housekeeping: hapus `message_outbox` berstatus `sent/dead` lebih dari 30 hari, `inbound_messages` lebih dari 30 hari, `wa_verifications` kedaluwarsa lebih dari 1 hari.
+8. Housekeeping: hapus `message_outbox` berstatus `sent/dead` lebih dari 30 hari, `inbound_messages` lebih dari 30 hari, `wa_verifications` kedaluwarsa lebih dari 1 hari, dan akun `auth.users` yang belum terverifikasi email lebih dari 24 jam (lewat `auth.admin.deleteUser`, agar slot kuota tidak terbuang).
 9. Balas JSON `{ ok: true, created: n }`. Endpoint harus idempoten: panggilan kedua pada hari yang sama tidak menambah baris.
 
 ### 9.2 Worker mengirim (`outbox/consumer.ts`)

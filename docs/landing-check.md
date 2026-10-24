@@ -108,7 +108,7 @@ karena jendela browser tidak terlihat di lingkungan ini).
 
 - Perbaikan token warna di T3.7 (`hsl(var(--...))`) yang membuat kontras dan
   mode gelap benar-benar berlaku.
-- Penghitung kuota masih data contoh development (12/30) sampai T4.6
-  menghubungkan `signup_status()`.
+- Penghitung kuota memakai `signup_status()` nyata (T4.6) dengan cache
+  60 detik.
 - Skor dapat sedikit berbeda tergantung jaringan/perangkat; jalankan perintah
   di atas untuk mengulang.

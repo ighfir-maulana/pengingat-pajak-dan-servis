@@ -1,5 +1,6 @@
 import "server-only";
 
+import { deleteUnverifiedUsers } from "@/lib/engine/delete-unverified";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -10,6 +11,7 @@ export interface HousekeepingResult {
   outboxDeleted: number;
   inboundDeleted: number;
   verificationsDeleted: number;
+  unverifiedDeleted: number;
 }
 
 // Langkah 8 ARCHITECTURE.md bagian 9.1.
@@ -53,9 +55,13 @@ export async function runHousekeeping(
     throw verificationError;
   }
 
+  // Akun belum terverifikasi > 24 jam tidak boleh menghabiskan slot kuota.
+  const unverifiedDeleted = await deleteUnverifiedUsers(admin, now);
+
   return {
     outboxDeleted: outbox?.length ?? 0,
     inboundDeleted: inbound?.length ?? 0,
     verificationsDeleted: verifications?.length ?? 0,
+    unverifiedDeleted,
   };
 }

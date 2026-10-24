@@ -14,12 +14,18 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { registerAction } from "@/lib/actions/auth";
 import { registerSchema, type RegisterInput } from "@/lib/validators/auth";
 
 export function RegisterForm({ next }: { next?: string }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverMessage, setServerMessage] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [widgetKey, setWidgetKey] = useState(0);
+  const captchaRequired = Boolean(
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+  );
   const form = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -33,9 +39,16 @@ export function RegisterForm({ next }: { next?: string }) {
   async function onSubmit(values: RegisterInput) {
     setServerError(null);
     setServerMessage(null);
-    const result = await registerAction({ ...values, next });
+    const result = await registerAction({
+      ...values,
+      next,
+      captchaToken: captchaToken ?? undefined,
+    });
     if (!result.ok) {
       setServerError(result.error);
+      // Token Turnstile sekali pakai: render ulang widget setelah gagal.
+      setCaptchaToken(null);
+      setWidgetKey((key) => key + 1);
       return;
     }
     if (result.message) {
@@ -115,6 +128,12 @@ export function RegisterForm({ next }: { next?: string }) {
             </FormItem>
           )}
         />
+        {captchaRequired ? (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">Verifikasi keamanan</p>
+            <TurnstileWidget key={widgetKey} onToken={setCaptchaToken} />
+          </div>
+        ) : null}
         {serverError ? (
           <p className="text-sm text-destructive" role="alert">
             {serverError}
@@ -128,7 +147,10 @@ export function RegisterForm({ next }: { next?: string }) {
         <Button
           type="submit"
           className="w-full sm:w-auto"
-          disabled={form.formState.isSubmitting}
+          disabled={
+            form.formState.isSubmitting ||
+            (captchaRequired && !captchaToken)
+          }
         >
           {form.formState.isSubmitting ? "Memproses..." : "Daftar"}
         </Button>

@@ -19,6 +19,7 @@ import { CtaButtons } from '@/components/landing/cta-buttons';
 import { Reveal } from '@/components/landing/reveal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { getSignupStatusCached } from '@/lib/signup-status.server';
 import { createClient } from '@/lib/supabase/server';
 import { cn } from '@/lib/utils';
 
@@ -37,9 +38,6 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
 };
-
-// Data contoh hanya untuk development sampai signup_status() tersedia (T4.6).
-const DEV_SIGNUP_STATUS = { used: 12, max: 30, open: true } as const;
 
 const PROBLEMS = [
   'Tanggal tersebar di STNK dan ingatan masing-masing.',
@@ -150,7 +148,7 @@ export default async function Home() {
   } = await supabase.auth.getUser();
   const isLoggedIn = user !== null;
 
-  const signupStatus = process.env.NODE_ENV === 'development' ? DEV_SIGNUP_STATUS : null;
+  const signupStatus = await getSignupStatusCached();
   const quotaOpen =
     signupStatus === null || (signupStatus.open && signupStatus.used < signupStatus.max);
   const showCounter = signupStatus !== null && quotaOpen;

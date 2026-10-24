@@ -119,6 +119,22 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - Perubahan nama dan `email_reminders` memakai client pengguna; perubahan nomor memakai client admin setelah cek sesi (hak UPDATE pengguna hanya pada kolom `display_name` dan `email_reminders`).
 - Selesai bila: perubahan tersimpan dan terlihat setelah muat ulang.
 
+**T3.6 Token dan font halaman depan**
+- Tambah font Plus Jakarta Sans (bobot 600 dan 700) via `next/font`, token `--accent-soft` (terang dan gelap), dan utilitas judul sesuai DESIGN.md bagian 3 dan 10.2. Terapkan font judul hanya pada `h1`/`h2` halaman depan dan judul halaman.
+- Selesai bila: build berhasil dan tampilan halaman aplikasi yang ada tidak berubah selain judul.
+
+**T3.7 Kerangka halaman depan, hero, dan mockup chat**
+- Rute `/` sebagai server component: header lengket, tautan lewati-ke-konten, hero (salinan di PRD 6.11), komponen `ChatMockup` (DESIGN.md bagian 10.4). Pengguna yang login melihat "Buka garasi"; pengunjung melihat "Masuk" dan CTA dan penghitung kuota sesuai `signup_status()` (PRD 6.11; sebelum T4.6 selesai, pakai data contoh yang hanya aktif di development).
+- Selesai bila: tampilan sesuai wireframe di 360 px dan 1280 px, mode terang dan gelap, tanpa pustaka tambahan.
+
+**T3.8 Bagian isi halaman depan**
+- Bagian masalah, cara kerja, kelebihan (bento delapan kartu), privasi, FAQ (`<details>`), CTA penutup, dan footer. Salinan **persis** seperti PRD 6.11, termasuk label "Segera hadir" dan batasan yang wajib disebut. Dilarang menambah klaim di luar PRD 6.11.
+- Selesai bila: semua bagian tampil, urutan baca di mobile benar, dan tidak ada klaim yang dilarang.
+
+**T3.9 Poles dan kualitas halaman depan**
+- Komponen klien `Reveal` (IntersectionObserver, dimatikan saat `prefers-reduced-motion`, default terlihat bila JavaScript gagal), metadata (`title`, description, Open Graph), pemeriksaan kontras, navigasi keyboard, dan hover kartu bento.
+- Selesai bila: Lighthouse mobile untuk performa dan aksesibilitas ≥ 90, tanpa pelanggaran kontras, dan halaman terbaca penuh dengan JavaScript dimatikan (catat hasil di `docs/landing-check.md`).
+
 ## Fase 4: Garasi dan Undangan
 
 **T4.1 Buat dan daftar garasi**
@@ -140,6 +156,18 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 **T4.5 Keluar, keluarkan, transfer**
 - Member dapat keluar. Owner dapat mengeluarkan anggota dan `transfer_ownership`. Owner tidak dapat keluar sebelum transfer. Semua lewat `AlertDialog`.
 - Selesai bila: aturan peran terpenuhi dan diuji.
+
+**T4.6 Pendaftaran terbuka dengan kuota 30 slot dan captcha**
+- Migrasi `0005_signup_quota.sql` (ikuti pola REVOKE dan GRANT di ARCHITECTURE.md bagian 6):
+  - Tabel `app_settings(key text primary key, value text not null)` berisi `max_users = '30'` dan `signup_open = 'true'`. RLS aktif tanpa kebijakan; GRANT hanya untuk `service_role`.
+  - Fungsi `used_signup_slots() returns int` (security definer): jumlah baris `auth.users` dengan `email_confirmed_at` terisi, ditambah yang belum terverifikasi dan berumur kurang dari 24 jam.
+  - Fungsi `signup_status() returns table(used int, max int, open boolean)` untuk halaman depan (execute hanya `service_role`).
+  - Trigger `BEFORE INSERT` pada `auth.users` bernama `enforce_signup_quota`: ambil `pg_advisory_xact_lock`, lalu tolak dengan pesan `SIGNUP_QUOTA_REACHED` bila `used >= max_users` atau `signup_open = 'false'`. Ini penegakan utama: anon key bersifat publik, jadi pendaftaran langsung ke Supabase Auth pun harus terkena kuota.
+- **[MANUAL]** Di dashboard Supabase Auth: aktifkan *Confirm email* dan CAPTCHA protection dengan Cloudflare Turnstile (secret key diisi di dashboard). Tambahkan `NEXT_PUBLIC_TURNSTILE_SITE_KEY` ke env web.
+- Form `/register`: tampilkan widget Turnstile dan kirim token lewat `options.captchaToken`. Sebelum memanggil `signUp`, periksa `signup_status()`; bila penuh atau ditutup, tampilkan pesan ramah ("Kuota pengguna saat ini sudah penuh" atau "Pendaftaran ditutup sementara") tanpa memanggil `signUp`. Petakan galat `SIGNUP_QUOTA_REACHED` dari trigger ke pesan yang sama. Penerima link undangan yang kuotanya penuh melihat pesan yang sama.
+- Halaman depan: sambungkan `signup_status()` (client admin, cache 60 detik) ke CTA dan penghitung kuota sesuai PRD 6.11 dan DESIGN.md bagian 10.3.
+- Housekeeping cron (T6.2) menghapus akun belum terverifikasi lebih dari 24 jam lewat `auth.admin.deleteUser`.
+- Selesai bila: dengan `max_users` diatur kecil (misalnya 2), pendaftaran ke-3 ditolak lewat UI **dan** lewat panggilan API Supabase langsung; tanpa token captcha pendaftaran ditolak; akun belum terverifikasi berumur lebih dari 24 jam tidak lagi menghabiskan slot; penghitung di halaman depan akurat. Bila trigger pada `auth.users` ternyata tidak diizinkan di project Supabase ini, berhenti dan tulis pertanyaan.
 
 ## Fase 5: Kendaraan
 

@@ -22,7 +22,7 @@ Masalah: tanggal pajak dan servis tersebar di STNK fisik dan ingatan masing-masi
 - Pelacakan kilometer/odometer.
 - Pengecekan status pajak ke Samsat (tidak ada API publik; sistem percaya konfirmasi pengguna).
 - Pembayaran pajak di dalam aplikasi.
-- Penggunaan publik/komersial di luar keluarga.
+- Penggunaan komersial atau berbayar, dan kapasitas di atas 30 pengguna (untuk saat ini).
 - Aplikasi mobile native (cukup web responsif).
 - Pengingat tambahan setelah H-1 (tidak ada H-0 atau pengingat terlambat).
 
@@ -33,7 +33,7 @@ Masalah: tanggal pajak dan servis tersebar di STNK fisik dan ingatan masing-masi
 | Owner | Pembuat garasi | Semua hak Member, plus: hapus kendaraan, undang/keluarkan anggota, transfer kepemilikan, hapus garasi |
 | Member | Anggota keluarga yang diundang | Lihat garasi, tambah dan ubah kendaraan, tandai pajak sudah dibayar, atur preferensi pengingat sendiri |
 
-Skala: maksimal 30 pengguna, sekitar 10 garasi, motor dan mobil. Bahasa antarmuka: Indonesia. Zona waktu tetap Asia/Jakarta (WIB) untuk MVP.
+Skala: maksimal 30 pengguna (kuota akun total, ditegakkan di server), sekitar 8-10 garasi, motor dan mobil. Bahasa antarmuka: Indonesia. Zona waktu tetap Asia/Jakarta (WIB) untuk MVP.
 
 ## 4. Fase Rilis
 
@@ -47,6 +47,7 @@ Skala: maksimal 30 pengguna, sekitar 10 garasi, motor dan mobil. Bahasa antarmuk
 
 | Rute | Tujuan | Akses |
 |---|---|---|
+| `/` | Halaman depan: penjelasan produk, cara kerja, kelebihan, privasi, FAQ (lihat 6.11) | Publik |
 | `/login` | Masuk | Publik |
 | `/register` | Daftar | Publik |
 | `/verify-wa` | Onboarding: isi nomor WA dan verifikasi | Login |
@@ -64,6 +65,8 @@ Skala: maksimal 30 pengguna, sekitar 10 garasi, motor dan mobil. Bahasa antarmuk
 
 ### 6.1 Registrasi dan Login
 - Email + password (Supabase Auth). Password minimal 8 karakter. Nama tampilan wajib.
+- Pendaftaran terbuka untuk umum dan gratis sampai kuota akun total terisi (DECISIONS D-24 dan D-25). Kuota disimpan di tabel `app_settings` (`max_users` bawaan 30, dan `signup_open`) serta ditegakkan di database lewat trigger pada `auth.users`, sehingga pendaftaran langsung ke Supabase Auth pun tetap terkena batas (anon key Supabase bersifat publik).
+- Slot terpakai = akun dengan email terverifikasi ditambah akun belum terverifikasi yang berumur kurang dari 24 jam. Akun belum terverifikasi lebih dari 24 jam dihapus otomatis. Form daftar dilindungi captcha (Cloudflare Turnstile). Saat kuota penuh atau pendaftaran ditutup, pendaftaran baru ditolak dengan pesan ramah ("Kuota pengguna saat ini sudah penuh" atau "Pendaftaran ditutup sementara"), termasuk bagi penerima link undangan. `ADMIN_EMAIL` tidak dikecualikan.
 - Saat daftar, pengguna menyetujui kebijakan privasi (disimpan di `consents`).
 - Setelah login pertama tanpa nomor WA terverifikasi, arahkan ke `/verify-wa`. Pengguna boleh melewati, tetapi dasbor menampilkan banner "Nomor WhatsApp belum terverifikasi" dan pengingat dikirim lewat email.
 
@@ -147,6 +150,54 @@ Perintah (tidak peka huruf besar/kecil, toleran spasi dan tanda baca):
 ### 6.10 Pengingat Servis (v1.1)
 - Item servis per kendaraan: nama (contoh "Ganti oli"), interval dalam bulan, tanggal terakhir. Jatuh tempo = terakhir + interval.
 - Offset pengingat: H-14 dan H-1. Balasan SUDAH mencatat servis hari ini dan menghitung ulang jatuh tempo.
+
+### 6.11 Halaman Depan (`/`)
+
+Tujuan: menjelaskan manfaat produk secara rinci dan mengarahkan pengunjung ke Masuk atau Daftar. Tata letak dan gaya visual ada di DESIGN.md bagian 10.
+
+**Aturan konten (wajib, agar jujur):**
+- Hanya fitur MVP yang dinyatakan tersedia. OCR STNK dan pengingat servis diberi label "Segera hadir".
+- Dilarang: klaim "tidak akan pernah terlewat", mengaku sebagai layanan resmi Samsat atau pemerintah, menyiratkan kemitraan resmi dengan WhatsApp, testimoni atau jumlah pengguna fiktif.
+- Wajib menyebut batasan: tanggal diisi pengguna dan sistem tidak mengecek status ke Samsat; pengiriman bergantung pada ketersediaan WhatsApp (ada email cadangan).
+- Jangan memakai logo atau warna merek WhatsApp; mockup chat bersifat generik.
+
+**Perilaku:** pengguna yang sudah login melihat tombol utama "Buka garasi" (ke `/garages`). Pengunjung melihat "Masuk" dan status pendaftaran dari `signup_status()` (cache 60 detik): bila terbuka dan masih ada slot, CTA "Daftar gratis" disertai penghitung "{terisi} dari {maks} tempat terisi" (angka nyata); bila kuota penuh, CTA diganti teks "Kuota penuh untuk saat ini" dengan hanya tombol "Masuk"; bila pendaftaran ditutup (`signup_open` false), teks "Pendaftaran ditutup sementara".
+
+**Bagian dan salinan (Bahasa Indonesia, nada ramah):**
+
+1. **Hero**
+   - Judul: "Pajak dan servis kendaraan keluarga, tak lagi terlewat."
+   - Subjudul: "Pengingat otomatis lewat WhatsApp untuk semua motor dan mobil di rumah. Balas satu kata, selesai."
+   - CTA primer sesuai mode; CTA sekunder "Lihat cara kerjanya" (gulir ke bagian 3).
+   - Visual: mockup chat berisi pesan pengingat, balasan "1 SUDAH", dan konfirmasi bot (teks dari bagian 8).
+2. **Masalah** (tiga kartu singkat)
+   - "Tanggal tersebar di STNK dan ingatan masing-masing."
+   - "Baru sadar setelah lewat, lalu berisiko kena denda."
+   - "Semua mengira orang lain yang mengurus."
+3. **Cara kerja** (tiga langkah bernomor)
+   - "Buat garasi dan tambahkan kendaraan."
+   - "Undang keluarga lewat satu link."
+   - "Terima pengingat di WhatsApp, balas untuk menutupnya."
+4. **Kelebihan** (grid bento, delapan kartu, tiap kartu: ikon, judul, 1-2 kalimat rinci)
+   - *Pengingat tiga tahap*: H-30, H-7, dan H-1 pukul 08:00 WIB. Semua kendaraanmu digabung dalam satu pesan, bukan banyak notifikasi.
+   - *Balas langsung di WhatsApp*: ketik SUDAH, TUNDA, BATAL, atau STATUS. Jatuh tempo berikutnya dihitung otomatis.
+   - *Garasi bersama keluarga*: Owner dan Member, undang lewat link sekali pakai yang berlaku 48 jam.
+   - *Pajak tahunan dan 5 tahunan*: dua siklus dilacak terpisah untuk motor maupun mobil.
+   - *Email cadangan*: bila WhatsApp bermasalah, pengingat tetap sampai lewat email.
+   - *Privasi dijaga*: nomor WhatsApp, plat, dan nama pemilik tersimpan terenkripsi; hanya anggota garasi yang melihat datanya.
+   - *Tanpa aplikasi tambahan*: berjalan di browser dan WhatsApp yang sudah kamu pakai.
+   - *Segera hadir* (label khusus): isi data dari foto STNK (selalu kamu konfirmasi dulu) dan pengingat servis berkala.
+5. **Privasi dan kendali** (tiga poin): data terenkripsi; kamu bisa berhenti menerima pesan kapan saja dengan membalas STOP; kamu bisa menghapus akun dan datamu. Tambahan setelah OCR aktif: foto STNK tidak disimpan.
+6. **FAQ** (akordeon, enam pertanyaan)
+   - Apakah berbayar? "Gratis. Kuota saat ini 30 pengguna; bila penuh, pendaftaran ditutup sementara."
+   - Apakah terhubung ke Samsat? "Tidak. Tanggal kamu isi sendiri, dan sistem tidak mengecek status pajak."
+   - Bagaimana kalau WhatsApp bermasalah? "Pengingat dikirim lewat email sebagai cadangan."
+   - Siapa yang bisa melihat data kendaraan? "Hanya anggota garasi yang sama."
+   - Bisakah berhenti menerima pesan? "Bisa. Balas STOP kapan saja."
+   - Apakah nomor WhatsApp saya aman? "Disimpan terenkripsi dan tidak dibagikan ke pihak lain."
+7. **CTA penutup** (ulang CTA hero) dan **footer** (tautan Kebijakan Privasi, tahun).
+
+**Metadata dan kualitas:** `<title>` dan meta description Bahasa Indonesia, Open Graph dasar, `lang="id"`. Target mobile (4G): LCP < 2,5 detik; skor Lighthouse performa dan aksesibilitas ≥ 90. Halaman dirender di server dengan JavaScript klien seminimal mungkin.
 
 ## 7. User Flow
 
@@ -265,3 +316,4 @@ Bila item berasal dari lebih dari satu garasi, item dikelompokkan di bawah nama 
 | Worker tidur di free tier | Ping health check berkala; cadangan perangkat sendiri atau VPS murah |
 | Kebocoran data pribadi | Enkripsi kolom, RLS, tanpa simpan foto STNK, log tanpa data sensitif |
 | Salah paham perintah balasan | Nomor urut, konfirmasi, BATAL |
+| Pendaftaran umum dihabiskan bot atau akun tidak aktif | Captcha Turnstile, kuota ditegakkan di database, akun belum terverifikasi dihapus setelah 24 jam, `signup_open` dapat dimatikan kapan saja |

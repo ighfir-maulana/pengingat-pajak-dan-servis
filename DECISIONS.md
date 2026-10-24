@@ -15,7 +15,7 @@ Versi 1.0 · 17 Oktober 2026 · Pendamping: PRD.md, ARCHITECTURE.md, DESIGN.md, 
 | D-05 | Auth state Baileys disimpan di **Supabase**, selama tidak menambah biaya server | Sesi tidak hilang saat worker restart |
 | D-06 | Health check dan alert admin wajib ada | Sesi WA terputus harus cepat diketahui |
 | D-07 | Host worker: **free tier cloud** (Koyeb/Render). Cadangan: perangkat sendiri atau VPS murah bila tidak stabil | Biaya Rp0 |
-| D-08 | Pengguna: **keluarga saja, maksimal 30 orang** | Menentukan skala dan risiko |
+| D-08 | Pengguna: **terbuka untuk umum dan gratis, maksimal 30 pengguna** (kuota akun total); produk tetap berorientasi keluarga lewat garasi bersama. Sempat "keluarga saja" dan sempat 20 (v1.7); diperbarui 24 Okt 2026 | Menentukan skala dan risiko |
 | D-09 | Jenis kendaraan: **motor dan mobil** | |
 | D-10 | **Tanpa pelacakan kilometer** di MVP | Pengguna jarang memperbarui odometer |
 | D-11 | Budget: sebisa mungkin **Rp0**; ada budget kecil untuk kebutuhan mendesak | |
@@ -31,6 +31,8 @@ Versi 1.0 · 17 Oktober 2026 · Pendamping: PRD.md, ARCHITECTURE.md, DESIGN.md, 
 | D-21 | OCR: form konfirmasi **selalu tampil**; foto STNK tidak disimpan | Akurasi dan privasi |
 | D-22 | Pesan keluar hanya ke nomor yang **sudah diverifikasi** lewat pesan masuk dari pengguna (opt-in) | Kepatuhan dan anti-ban |
 | D-23 | Dokumen dikerjakan dengan opencode memakai model DeepSeek V4 Pro; tugas dibuat kecil dan berurutan | Alur kerja pemilik proyek |
+| D-24 | Pendaftaran **terbuka untuk umum sampai 30 slot terisi**, gratis. Setelah penuh atau `signup_open` dimatikan, pendaftaran ditutup dan halaman depan menampilkan statusnya. Link undangan hanya untuk bergabung ke garasi (penerima tetap butuh slot). Menggantikan keputusan "hanya lewat undangan" | Dikonfirmasi 24 Okt 2026 |
+| D-25 | Kuota akun total **30**, ditegakkan **di database** (trigger `BEFORE INSERT` pada `auth.users`, nilai di `app_settings.max_users`), bukan variabel lingkungan, agar pendaftaran langsung ke Supabase Auth pun terkena batas; `ADMIN_EMAIL` tidak dikecualikan | Menjaga batas gratis; dikonfirmasi 24 Okt 2026 |
 
 ## 2. Keputusan Default (dipilih oleh Claude, belum dikonfirmasi; boleh diubah)
 
@@ -52,6 +54,8 @@ Agent boleh mengikutinya. Pemilik proyek boleh mengubahnya kapan saja (bagian 5)
 | X-12 | Pengirim tidak dikenal diabaikan (tanpa balasan), kecuali `VERIF` | Menghindari spam dan pemicu pemblokiran |
 | X-13 | Penyimpanan data: pesan masuk dan outbox terkirim dibersihkan setelah 30 hari | Minimalkan data |
 | X-14 | Kendaraan dengan jatuh tempo yang sudah lewat tidak dikirimi pengingat tambahan | Konsisten dengan D-14 |
+| X-20 | Anti-bot dan penghematan slot: **Cloudflare Turnstile** pada form daftar (lewat CAPTCHA protection Supabase Auth), *Confirm email* aktif, slot dihitung dari akun terverifikasi ditambah belum terverifikasi berumur < 24 jam, akun belum terverifikasi > 24 jam dihapus cron, penghitung kuota nyata di halaman depan (cache 60 detik) | Mencegah bot menghabiskan 30 slot; usulan 24 Okt 2026, mohon konfirmasi |
+| X-19 | Gaya visual disempurnakan menjadi **Soft Modern Minimalis**: tipografi besar (Plus Jakarta Sans untuk judul), grid bento, sudut membulat di halaman depan, satu gradien lembut di hero, mockup chat dari HTML/CSS. Tanpa glassmorphism, neumorphism, foto stok, atau carousel. Halaman depan di rute `/` menjelaskan kelebihan secara rinci | Turunan D-20 (bukan penggantinya); usulan 24 Okt 2026, mohon konfirmasi |
 | X-18 | Next.js 16: pakai konvensi **`proxy.ts`** (ekspor `proxy`), bukan `middleware.ts`. Proxy hanya untuk refresh sesi dan redirect; setiap server action/route handler data memeriksa sesi sendiri | `middleware.ts` sudah deprecated; usulan 17 Okt 2026 menanggapi catatan agent pada T3.1, mohon konfirmasi |
 | X-17 | Paket `shared` punya dua entry point: `@garage/shared` (aman untuk browser dan server, tanpa crypto) dan `@garage/shared/crypto` (khusus server, di web hanya lewat wrapper ber-`server-only`) | Komponen klien butuh `normalizePhone`, `normalizePlate`, `formatPlate`, `statusFor`; usulan 17 Okt 2026 menanggapi catatan agent pada T1.3/T1.8, mohon konfirmasi |
 | X-16 | Email pengingat berbentuk **satu email gabungan per penerima per hari** (daftar bernomor, sama untuk 1 atau banyak item), dengan footer sesuai `reason` (`wa_failed` atau `no_wa`). Item lintas garasi dikelompokkan per garasi (berlaku juga untuk pesan WA). Baris WA menyimpan `payload.email` siap pakai untuk fallback | Konsisten dengan pesan WA gabungan; usulan 17 Okt 2026 menanggapi catatan agent pada T1.7, mohon konfirmasi |
@@ -64,6 +68,7 @@ Agent boleh mengikutinya. Pemilik proyek boleh mengubahnya kapan saja (bagian 5)
 - Dilarang menyimpan foto STNK atau mencatat data sensitif (nomor WA, plat, nama pemilik, isi pesan) di log atau tabel tanpa enkripsi.
 - Dilarang mengekspos `SUPABASE_SERVICE_ROLE_KEY`, `ENC_KEY_*`, `HMAC_KEY`, `CRON_SECRET` ke browser atau repositori.
 - Dilarang membuat endpoint cron yang tidak idempoten atau tanpa autentikasi.
+- Dilarang menegakkan kuota pendaftaran hanya di UI atau server action; kuota wajib ditegakkan di database (D-25).
 - Dilarang membangun fitur yang masuk Non-Goals (PRD bagian 2): pelacakan km, verifikasi status ke Samsat, pembayaran, aplikasi native.
 - Dilarang menambah dependency, warna, atau font di luar ARCHITECTURE.md dan DESIGN.md.
 - Dilarang melewati RLS dengan service role di kode yang dijalankan atas nama pengguna.
@@ -76,7 +81,8 @@ Agent boleh mengikutinya. Pemilik proyek boleh mengubahnya kapan saja (bagian 5)
 | Q-02 | Apakah free tier worker yang dipilih benar-benar menyala terus (tidak tidur)? | Tugas T9.2 |
 | Q-03 | Apakah perlu domain sendiri untuk pengiriman email yang lebih terpercaya? | Setelah uji coba keluarga |
 | Q-04 | Daftar jenis dan interval servis bawaan per jenis kendaraan | Fase 10 (v1.1) |
-| Q-05 | Kapan pindah ke WhatsApp Cloud API atau VPS berbayar | Bila pengguna > 30 atau nomor bot kena pembatasan |
+| Q-05 | Kapan pindah ke WhatsApp Cloud API atau VPS berbayar | Bila pengguna > 20 atau nomor bot kena pembatasan |
+| Q-06 | Perlu daftar tunggu saat kuota penuh, dan bagaimana kebijakan akun yang lama tidak aktif (dihapus untuk membebaskan slot)? | Setelah uji coba |
 
 ## 5. Cara Mengubah Keputusan
 
@@ -93,3 +99,8 @@ Agent boleh mengikutinya. Pemilik proyek boleh mengubahnya kapan saja (bagian 5)
 | 17 Oktober 2026 | Versi 1.2: tambah X-16 (email gabungan banyak item); PRD bagian 8, ARCHITECTURE bagian 5 dan 9, TASKS T1.7 dan T6.1 disesuaikan |
 | 17 Oktober 2026 | Versi 1.3: tambah X-17 (entry point `@garage/shared/crypto` terpisah); ARCHITECTURE bagian 14 dan TASKS T1.8 disesuaikan |
 | 17 Oktober 2026 | Versi 1.4: tambah X-18 (`proxy.ts` pengganti `middleware.ts`); ARCHITECTURE bagian 3 dan TASKS T2.4, T3.1 disesuaikan |
+| 24 Oktober 2026 | Versi 1.5: tambah X-19 (gaya Soft Modern Minimalis, halaman depan) dan X-20 (pendaftaran `invite_only`), Q-06; PRD 6.1, 6.11, sitemap; DESIGN bagian 3, 10, 11; TASKS T3.6-T3.9 dan T4.6 |
+| 24 Oktober 2026 | Versi 1.6: X-20 dikonfirmasi dan naik menjadi D-24 (pendaftaran hanya lewat undangan); Q-06 ditutup |
+| 24 Oktober 2026 | Versi 1.7: batas pengguna diubah dari 30 menjadi 20 (D-08), tambah D-25 (kuota akun `MAX_USERS`); PRD bagian 2, 3, 6.1, 6.11; TASKS T4.6; ARCHITECTURE bagian 4 disesuaikan |
+| 24 Oktober 2026 | Versi 1.8: batas pengguna dikembalikan dari 20 ke 30 (D-08, D-25, X-10); PRD bagian 2, 3, 6.1, 6.11; ARCHITECTURE bagian 4; TASKS T4.6 disesuaikan |
+| 24 Oktober 2026 | Versi 1.9: pendaftaran terbuka untuk umum sampai 30 slot (D-08, D-24, D-25 diperbarui; tambah X-20 dan Q-06); PRD 6.1, 6.11, risiko; ARCHITECTURE bagian 4, 5, 9.1; DESIGN 10.3; TASKS T3.7 dan T4.6 |

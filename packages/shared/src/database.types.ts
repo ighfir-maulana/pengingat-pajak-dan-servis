@@ -35,6 +35,21 @@ export type Database = {
         }
         Relationships: []
       }
+      app_settings: {
+        Row: {
+          key: string
+          value: string
+        }
+        Insert: {
+          key: string
+          value: string
+        }
+        Update: {
+          key?: string
+          value?: string
+        }
+        Relationships: []
+      }
       baileys_auth: {
         Row: {
           data: Json
@@ -588,9 +603,21 @@ export type Database = {
       }
       is_garage_member: { Args: { gid: string }; Returns: boolean }
       is_garage_owner: { Args: { gid: string }; Returns: boolean }
+      signup_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          max: number
+          open: boolean
+          used: number
+        }[]
+      }
       transfer_ownership: {
         Args: { p_garage_id: string; p_new_owner: string }
         Returns: undefined
+      }
+      used_signup_slots: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
     }
     Enums: {

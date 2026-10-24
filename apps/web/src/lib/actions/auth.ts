@@ -5,11 +5,12 @@ import { redirect } from "next/navigation";
 import type { AuthResult, RegisterInput } from "@/lib/validators/auth";
 import { loginSchema, registerSchema } from "@/lib/validators/auth";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { getSignupStatusFresh } from "@/lib/signup-status.server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export async function registerAction(
-  input: RegisterInput & { next?: string },
+  input: RegisterInput & { next?: string; captchaToken?: string },
 ): Promise<AuthResult> {
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
@@ -20,15 +21,56 @@ export async function registerAction(
   }
 
   const { displayName, email, password } = parsed.data;
+  const admin = createAdminClient();
+
+  // Pemeriksaan awal kuota. Penegakan utama tetap trigger di database.
+  const status = await getSignupStatusFresh();
+  if (status && (!status.open || status.used >= status.max)) {
+    return {
+      ok: false,
+      error: status.open
+        ? "Kuota pengguna saat ini sudah penuh."
+        : "Pendaftaran ditutup sementara.",
+    };
+  }
+
+  if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !input.captchaToken) {
+    return { ok: false, error: "Selesaikan verifikasi captcha dulu." };
+  }
+
   const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { display_name: displayName } },
+    options: {
+      data: { display_name: displayName },
+      captchaToken: input.captchaToken,
+    },
   });
 
   if (error) {
+    if (
+      /SIGNUP_QUOTA_REACHED|database error (saving|creating) new user/i.test(
+        error.message,
+      )
+    ) {
+      const latest = await getSignupStatusFresh();
+      if (latest && (!latest.open || latest.used >= latest.max)) {
+        return {
+          ok: false,
+          error: latest.open
+            ? "Kuota pengguna saat ini sudah penuh."
+            : "Pendaftaran ditutup sementara.",
+        };
+      }
+    }
+    if (/captcha/i.test(error.message)) {
+      return {
+        ok: false,
+        error: "Verifikasi captcha gagal. Coba lagi.",
+      };
+    }
     if (/email address .* is invalid|email_address_invalid/i.test(error.message)) {
       return { ok: false, error: "Email tidak valid atau tidak didukung." };
     }
@@ -50,7 +92,6 @@ export async function registerAction(
 
   // Persetujuan privasi disimpan server-side (belum tentu ada sesi bila
   // konfirmasi email diaktifkan), jadi memakai client admin.
-  const admin = createAdminClient();
   const { error: consentError } = await admin.from("consents").upsert(
     { user_id: data.user.id, kind: "privacy_v1" },
     { onConflict: "user_id,kind" },
