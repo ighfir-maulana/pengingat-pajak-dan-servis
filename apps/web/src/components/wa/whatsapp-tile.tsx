@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 export interface WhatsAppTileProps {
   botText: string;
   userText?: string;
+  /** Balasan bot lanjutan (misalnya konfirmasi setelah "1 SUDAH"). */
+  confirmationText?: string;
   hint?: string;
   /** Slot untuk PlateBadge atau aksi tambahan. */
   children?: ReactNode;
@@ -17,6 +19,7 @@ export interface WhatsAppTileProps {
 export function WhatsAppTile({
   botText,
   userText,
+  confirmationText,
   hint,
   children,
   className,
@@ -45,6 +48,11 @@ export function WhatsAppTile({
         {userText ? (
           <p className="bg-status-aman text-status-aman-foreground border-status-aman-border body-md ml-auto max-w-[85%] rounded-2xl border px-3 py-2">
             {userText}
+          </p>
+        ) : null}
+        {confirmationText ? (
+          <p className="bg-muted text-foreground body-md max-w-[85%] rounded-2xl px-3 py-2 whitespace-pre-line">
+            {confirmationText}
           </p>
         ) : null}
         {hint ? (

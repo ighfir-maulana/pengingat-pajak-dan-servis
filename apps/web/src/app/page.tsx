@@ -162,12 +162,20 @@ export default async function Home() {
         Lewati ke konten
       </a>
 
-      <header className="bg-background sticky top-0 z-40 h-14 border-b">
-        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-          <Link href="/" className="truncate text-sm font-semibold">
+      <header className="bg-card sticky top-0 z-40 h-14 border-b">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-4 md:px-8 lg:px-12">
+          <Link
+            href="/"
+            className="text-primary truncate text-lg font-extrabold tracking-tight"
+          >
             GarasiKita
           </Link>
-          <Button asChild size="sm" variant={isLoggedIn ? 'default' : 'outline'}>
+          <Button
+            asChild
+            size="sm"
+            variant={isLoggedIn ? 'default' : 'outline'}
+            className="h-11 px-4"
+          >
             <Link href={isLoggedIn ? '/garages' : '/login'}>
               {isLoggedIn ? 'Buka garasi' : 'Masuk'}
             </Link>
@@ -176,30 +184,35 @@ export default async function Home() {
       </header>
 
       <main id="konten">
-        <section className="from-accent-soft to-background bg-linear-to-b">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2 lg:items-center">
+        <section className="bg-hero-bg text-hero-fg">
+          <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 md:px-8 md:py-24 lg:grid-cols-2 lg:items-center lg:px-12">
             <div className="space-y-6">
-              <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+              <h1 className="headline-xl text-balance">
                 Pajak dan servis kendaraan keluarga, tak lagi terlewat.
               </h1>
-              <p className="text-muted-foreground max-w-xl text-lg">
+              <p className="text-hero-muted body-lg max-w-xl">
                 Pengingat otomatis lewat WhatsApp untuk semua motor dan mobil di rumah. Balas satu
                 kata, selesai.
               </p>
 
-              <CtaButtons isLoggedIn={isLoggedIn} quotaOpen={quotaOpen} />
-
               {!isLoggedIn && !quotaOpen && signupStatus ? (
-                <p className="text-muted-foreground text-sm">
-                  {signupStatus.open
-                    ? 'Kuota penuh untuk saat ini.'
-                    : 'Pendaftaran ditutup sementara.'}
-                </p>
-              ) : null}
+                <div className="border-hero-muted/30 bg-hero-track max-w-sm rounded-xl border p-4">
+                  <p className="text-hero-fg body-sm font-semibold">
+                    {signupStatus.open
+                      ? 'Kuota penuh untuk saat ini.'
+                      : 'Pendaftaran ditutup sementara.'}
+                  </p>
+                  <Button asChild variant="inverse" className="mt-3">
+                    <Link href="/login">Masuk</Link>
+                  </Button>
+                </div>
+              ) : (
+                <CtaButtons isLoggedIn={isLoggedIn} quotaOpen={quotaOpen} tone="dark" />
+              )}
 
               {!isLoggedIn && showCounter && signupStatus ? (
                 <div className="max-w-sm space-y-1.5">
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-hero-muted body-sm">
                     {signupStatus.used} dari {signupStatus.max} tempat terisi
                   </p>
                   <div
@@ -208,10 +221,10 @@ export default async function Home() {
                     aria-valuemin={0}
                     aria-valuemax={signupStatus.max}
                     aria-valuenow={signupStatus.used}
-                    className="bg-muted h-1.5 w-full overflow-hidden rounded-full"
+                    className="bg-hero-track h-1.5 w-full overflow-hidden rounded-full"
                   >
                     <div
-                      className="bg-primary h-full rounded-full"
+                      className="bg-whatsapp-graphic h-full rounded-full"
                       style={{
                         width: `${Math.min(100, (signupStatus.used / signupStatus.max) * 100)}%`,
                       }}
@@ -220,7 +233,7 @@ export default async function Home() {
                 </div>
               ) : null}
 
-              <p className="text-muted-foreground max-w-xl text-sm">
+              <p className="text-hero-muted body-sm max-w-xl">
                 Tanggal diisi sendiri dan sistem tidak mengecek status ke Samsat. Bila WhatsApp
                 bermasalah, email menjadi cadangan.
               </p>
