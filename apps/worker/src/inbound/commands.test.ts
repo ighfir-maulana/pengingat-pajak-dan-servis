@@ -461,6 +461,25 @@ describe("executeCommand BATAL", () => {
     expect(replies[0]?.text).toContain("Tidak ada pengingat");
   });
 
+  it("tidak membatalkan pembayaran yang dicatat lewat web", async () => {
+    const { db, replies, deps } = setup();
+    db.tables.vehicles = [makeVehicle({ tax_1y_due: "2027-11-12" })];
+    db.tables.reminders = [makeReminder({ status: "done" })];
+    db.tables.tax_events = [
+      makeTaxEvent({
+        source: "web",
+        created_at: new Date(NOW.getTime() - 2 * 60_000).toISOString(),
+      }),
+    ];
+
+    const result = await run(deps, { kind: "batal", index: null });
+
+    expect(result).toBe("command:no_active");
+    expect(db.tables.vehicles[0]?.tax_1y_due).toBe("2027-11-12");
+    expect(db.tables.tax_events[0]?.undone_at).toBeNull();
+    expect(replies[0]?.text).toContain("Tidak ada pengingat");
+  });
+
   it("membatalkan pasangan STNK + pajak yang dibuat bersamaan", async () => {
     const { db, deps } = setup();
     const createdAt = new Date(

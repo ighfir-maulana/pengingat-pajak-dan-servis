@@ -351,6 +351,7 @@ async function executeBatal(
     .from("tax_events")
     .select("*")
     .eq("actor_user_id", input.profileId)
+    .eq("source", "wa")
     .is("undone_at", null)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -374,6 +375,7 @@ async function executeBatal(
     .select("*")
     .eq("vehicle_id", latest.vehicle_id)
     .eq("actor_user_id", input.profileId)
+    .eq("source", "wa")
     .eq("created_at", latest.created_at)
     .is("undone_at", null);
 
