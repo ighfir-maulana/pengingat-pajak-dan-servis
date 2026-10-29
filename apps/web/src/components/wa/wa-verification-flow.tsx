@@ -25,6 +25,23 @@ import { waPhoneSchema, type WaPhoneInput } from "@/lib/validators/wa";
 const POLL_INTERVAL_MS = 3000;
 const BOT_NUMBER = process.env.NEXT_PUBLIC_WA_BOT_NUMBER ?? "";
 
+// 6281234567890 -> "+62 812-3456-7890" agar nomor bot mudah dibaca.
+function formatBotNumber(raw: string): string {
+  if (!raw) {
+    return "";
+  }
+  const local = raw.startsWith("62") ? raw.slice(2) : raw;
+  const parts = [
+    local.slice(0, 3),
+    local.slice(3, 7),
+    local.slice(7, 11),
+    local.slice(11),
+  ].filter(Boolean);
+  return `+62 ${parts.join("-")}`;
+}
+
+const BOT_NUMBER_LABEL = formatBotNumber(BOT_NUMBER);
+
 type Step = "input" | "waiting" | "done";
 
 function StepItem({
@@ -216,7 +233,16 @@ export function WaVerificationFlow() {
             </div>
             <p className="text-muted-foreground text-sm">
               Kirim pesan <span className="font-mono">VERIF {code}</span> ke
-              nomor bot.
+              nomor bot
+              {BOT_NUMBER_LABEL ? (
+                <>
+                  {" "}
+                  <span className="text-foreground font-mono font-medium">
+                    {BOT_NUMBER_LABEL}
+                  </span>
+                </>
+              ) : null}
+              .
             </p>
             {expired ? (
               <div className="space-y-2">
