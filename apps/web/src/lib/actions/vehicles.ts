@@ -1,6 +1,6 @@
 "use server";
 
-import { normalizePlate, shiftDue } from "@garage/shared";
+import { applyPaidDue, normalizePlate } from "@garage/shared";
 import type { TablesUpdate } from "@garage/shared";
 
 import { blindIndex, encrypt } from "@/lib/crypto";
@@ -239,55 +239,32 @@ export async function markPaid(input: {
     return { ok: false, error: "Kendaraan ini tidak punya jatuh tempo STNK." };
   }
 
+  // Aturan PRD 6.6 di satu tempat bersama worker.
+  const shift = applyPaidDue({
+    kind: input.kind,
+    taxDue: vehicle.tax_1y_due,
+    stnkDue: stnk,
+  });
+
   const payload: TablesUpdate<"vehicles"> = {
     updated_at: new Date().toISOString(),
   };
-  const events: Array<{
-    vehicle_id: string;
-    kind: "tax_1y" | "stnk_5y";
-    old_due: string;
-    new_due: string;
-    source: "web";
-    actor_user_id: string;
-  }> = [];
-
-  if (input.kind === "tax_1y") {
-    const newDue = shiftDue(vehicle.tax_1y_due, "tax_1y");
-    payload.tax_1y_due = newDue;
-    events.push({
-      vehicle_id: input.vehicleId,
-      kind: "tax_1y",
-      old_due: vehicle.tax_1y_due,
-      new_due: newDue,
-      source: "web",
-      actor_user_id: user.id,
-    });
-  } else if (stnk) {
-    const newStnk = shiftDue(stnk, "stnk_5y");
-    payload.stnk_5y_due = newStnk;
-    events.push({
-      vehicle_id: input.vehicleId,
-      kind: "stnk_5y",
-      old_due: stnk,
-      new_due: newStnk,
-      source: "web",
-      actor_user_id: user.id,
-    });
-
-    // Tanggal STNK sama dengan pajak tahunan: pajak ikut bergeser +1 tahun.
-    if (stnk === vehicle.tax_1y_due) {
-      const newTax = shiftDue(vehicle.tax_1y_due, "tax_1y");
-      payload.tax_1y_due = newTax;
-      events.push({
-        vehicle_id: input.vehicleId,
-        kind: "tax_1y",
-        old_due: vehicle.tax_1y_due,
-        new_due: newTax,
-        source: "web",
-        actor_user_id: user.id,
-      });
+  for (const change of shift.changes) {
+    if (change.kind === "tax_1y") {
+      payload.tax_1y_due = change.newDue;
+    } else {
+      payload.stnk_5y_due = change.newDue;
     }
   }
+
+  const events = shift.changes.map((change) => ({
+    vehicle_id: input.vehicleId,
+    kind: change.kind,
+    old_due: change.oldDue,
+    new_due: change.newDue,
+    source: "web" as const,
+    actor_user_id: user.id,
+  }));
 
   const { data: updated, error } = await supabase
     .from("vehicles")

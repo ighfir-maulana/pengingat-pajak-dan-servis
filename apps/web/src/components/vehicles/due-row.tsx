@@ -15,7 +15,7 @@ export function DueRow({
   kind,
   due,
   days,
-  shiftsTax = false,
+  taxDue,
   inactive = false,
 }: {
   garageId: string;
@@ -23,7 +23,7 @@ export function DueRow({
   kind: DueKind;
   due: string;
   days: number;
-  shiftsTax?: boolean;
+  taxDue?: string;
   inactive?: boolean;
 }) {
   return (
@@ -39,7 +39,7 @@ export function DueRow({
           vehicleId={vehicleId}
           kind={kind}
           dueDate={due}
-          shiftsTax={shiftsTax}
+          taxDue={taxDue}
         />
       </div>
     </div>

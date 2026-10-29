@@ -25,18 +25,23 @@ export function MarkPaidButton({
   vehicleId,
   kind,
   dueDate,
-  shiftsTax = false,
+  taxDue,
 }: {
   garageId: string;
   vehicleId: string;
   kind: DueKind;
   dueDate: string;
-  shiftsTax?: boolean;
+  taxDue?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const nextDue = shiftDue(dueDate, kind);
+  // PRD 6.6: pajak ikut bergeser bila tanggalnya sama dengan STNK.
+  const nextTaxDue =
+    kind === "stnk_5y" && taxDue === dueDate
+      ? shiftDue(taxDue, "tax_1y")
+      : null;
 
   async function handleConfirm() {
     setBusy(true);
@@ -64,10 +69,9 @@ export function MarkPaidButton({
         <AlertDialogHeader>
           <AlertDialogTitle>Tandai sudah dibayar?</AlertDialogTitle>
           <AlertDialogDescription>
-            Jatuh tempo akan digeser ke {formatDateId(nextDue)}.
-            {shiftsTax
-              ? " Pajak tahunan juga ikut bergeser satu tahun."
-              : ""}
+            {nextTaxDue
+              ? `STNK digeser ke ${formatDateId(nextDue)}. Pajak tahunan yang tanggalnya sama ikut digeser ke ${formatDateId(nextTaxDue)}.`
+              : `Jatuh tempo akan digeser ke ${formatDateId(nextDue)}.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -39,6 +39,55 @@ export function shiftDue(due: string, kind: DueKind): string {
   return format(addYears(parseISO(due), years), "yyyy-MM-dd");
 }
 
+export interface DueShift {
+  kind: DueKind;
+  oldDue: string;
+  newDue: string;
+}
+
+export interface PaidDueShift {
+  taxDue: string;
+  stnkDue: string | null;
+  changes: DueShift[];
+}
+
+// Aturan geser setelah "sudah dibayar" (PRD 6.6): pajak tahunan +1 tahun,
+// STNK 5 tahunan +5 tahun, dan pajak ikut +1 tahun bila tanggal STNK sama.
+// Fungsi murni agar web dan worker memakai aturan yang sama.
+export function applyPaidDue(input: {
+  kind: DueKind;
+  taxDue: string;
+  stnkDue?: string | null;
+}): PaidDueShift {
+  const stnkDue = input.stnkDue ?? null;
+
+  if (input.kind === "tax_1y") {
+    const newTax = shiftDue(input.taxDue, "tax_1y");
+    return {
+      taxDue: newTax,
+      stnkDue,
+      changes: [{ kind: "tax_1y", oldDue: input.taxDue, newDue: newTax }],
+    };
+  }
+
+  if (stnkDue === null) {
+    return { taxDue: input.taxDue, stnkDue, changes: [] };
+  }
+
+  const newStnk = shiftDue(stnkDue, "stnk_5y");
+  const changes: DueShift[] = [
+    { kind: "stnk_5y", oldDue: stnkDue, newDue: newStnk },
+  ];
+
+  if (stnkDue === input.taxDue) {
+    const newTax = shiftDue(input.taxDue, "tax_1y");
+    changes.push({ kind: "tax_1y", oldDue: input.taxDue, newDue: newTax });
+    return { taxDue: newTax, stnkDue: newStnk, changes };
+  }
+
+  return { taxDue: input.taxDue, stnkDue: newStnk, changes };
+}
+
 // Tanggal tampilan `12 Nov 2026` di zona Asia/Jakarta (DESIGN.md bagian 8).
 export function formatDateId(iso: string): string {
   return formatInTimeZone(parseISO(iso), JAKARTA_TZ, "dd MMM yyyy", {

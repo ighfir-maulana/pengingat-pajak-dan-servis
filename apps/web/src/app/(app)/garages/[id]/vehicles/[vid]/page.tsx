@@ -157,7 +157,7 @@ export default async function VehicleDetailPage({
                 kind="stnk_5y"
                 due={vehicle.stnk_5y_due}
                 days={stnkDays}
-                shiftsTax={vehicle.stnk_5y_due === vehicle.tax_1y_due}
+                taxDue={vehicle.tax_1y_due}
                 inactive={inactive}
               />
             ) : (

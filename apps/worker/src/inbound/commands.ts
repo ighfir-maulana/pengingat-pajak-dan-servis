@@ -9,11 +9,11 @@ import type {
   TablesUpdate,
 } from "@garage/shared";
 import {
+  applyPaidDue,
   buildHelpReply,
   buildReply,
   buildStatusReply,
   OUTBOX_PAYLOAD_AAD,
-  shiftDue,
   todayJakarta,
 } from "@garage/shared";
 import { decrypt } from "@garage/shared/crypto";
@@ -250,52 +250,36 @@ async function executeSudah(
     return "command:no_active";
   }
 
+  // Aturan PRD 6.6 di satu tempat bersama web.
+  const shift = applyPaidDue({
+    kind: reminder.kind,
+    taxDue: vehicle.tax_1y_due,
+    stnkDue: vehicle.stnk_5y_due,
+  });
+  const primary = shift.changes.find((change) => change.kind === reminder.kind);
+  if (!primary) {
+    return "command:no_active";
+  }
+
   const updates: TablesUpdate<"vehicles"> = {
     updated_at: now.toISOString(),
   };
-  const events: TablesInsert<"tax_events">[] = [];
-  let replyDate: string;
-
-  if (reminder.kind === "tax_1y") {
-    const newDue = shiftDue(oldDue, "tax_1y");
-    updates.tax_1y_due = newDue;
-    events.push({
-      vehicle_id: vehicle.id,
-      kind: "tax_1y",
-      old_due: oldDue,
-      new_due: newDue,
-      source: "wa",
-      actor_user_id: input.profileId,
-    });
-    replyDate = newDue;
-  } else {
-    const newStnk = shiftDue(oldDue, "stnk_5y");
-    updates.stnk_5y_due = newStnk;
-    events.push({
-      vehicle_id: vehicle.id,
-      kind: "stnk_5y",
-      old_due: oldDue,
-      new_due: newStnk,
-      source: "wa",
-      actor_user_id: input.profileId,
-    });
-    replyDate = newStnk;
-
-    // PRD 6.6 / X-08: STNK yang tanggalnya sama dengan pajak ikut menggeser
-    // pajak tahunan +1 tahun.
-    if (vehicle.stnk_5y_due === vehicle.tax_1y_due) {
-      const newTax = shiftDue(vehicle.tax_1y_due, "tax_1y");
-      updates.tax_1y_due = newTax;
-      events.push({
-        vehicle_id: vehicle.id,
-        kind: "tax_1y",
-        old_due: vehicle.tax_1y_due,
-        new_due: newTax,
-        source: "wa",
-        actor_user_id: input.profileId,
-      });
+  for (const change of shift.changes) {
+    if (change.kind === "tax_1y") {
+      updates.tax_1y_due = change.newDue;
+    } else {
+      updates.stnk_5y_due = change.newDue;
     }
   }
+
+  const events: TablesInsert<"tax_events">[] = shift.changes.map((change) => ({
+    vehicle_id: vehicle.id,
+    kind: change.kind,
+    old_due: change.oldDue,
+    new_due: change.newDue,
+    source: "wa",
+    actor_user_id: input.profileId,
+  }));
 
   const { error: updateError } = await deps.supabase
     .from("vehicles")
@@ -327,7 +311,7 @@ async function executeSudah(
   await sendReply(
     deps,
     input.senderPhone,
-    buildReply("sudah", { label: vehicle.label, date: replyDate }),
+    buildReply("sudah", { label: vehicle.label, date: primary.newDue }),
   );
   return "command:sudah";
 }

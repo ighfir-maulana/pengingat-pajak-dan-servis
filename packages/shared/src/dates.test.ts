@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  applyPaidDue,
   daysUntil,
   formatDateId,
   formatShortDateId,
@@ -95,6 +96,81 @@ describe("shiftDue", () => {
 
   it("aman untuk 29 Feb pada +5 tahun (tahun tujuan non-kabisat)", () => {
     expect(shiftDue("2028-02-29", "stnk_5y")).toBe("2033-02-28");
+  });
+});
+
+describe("applyPaidDue", () => {
+  it("menggeser pajak tahunan saja", () => {
+    const result = applyPaidDue({
+      kind: "tax_1y",
+      taxDue: "2026-11-12",
+      stnkDue: "2028-03-03",
+    });
+
+    expect(result.taxDue).toBe("2027-11-12");
+    expect(result.stnkDue).toBe("2028-03-03");
+    expect(result.changes).toEqual([
+      { kind: "tax_1y", oldDue: "2026-11-12", newDue: "2027-11-12" },
+    ]);
+  });
+
+  it("menggeser STNK 5 tahunan tanpa menyentuh pajak bila tanggal berbeda", () => {
+    const result = applyPaidDue({
+      kind: "stnk_5y",
+      taxDue: "2026-11-12",
+      stnkDue: "2027-03-03",
+    });
+
+    expect(result.taxDue).toBe("2026-11-12");
+    expect(result.stnkDue).toBe("2032-03-03");
+    expect(result.changes).toEqual([
+      { kind: "stnk_5y", oldDue: "2027-03-03", newDue: "2032-03-03" },
+    ]);
+  });
+
+  it("ikut menggeser pajak +1 tahun bila tanggal STNK sama", () => {
+    const result = applyPaidDue({
+      kind: "stnk_5y",
+      taxDue: "2026-11-12",
+      stnkDue: "2026-11-12",
+    });
+
+    expect(result.taxDue).toBe("2027-11-12");
+    expect(result.stnkDue).toBe("2031-11-12");
+    expect(result.changes).toHaveLength(2);
+    expect(result.changes[0]).toMatchObject({
+      kind: "stnk_5y",
+      newDue: "2031-11-12",
+    });
+    expect(result.changes[1]).toMatchObject({
+      kind: "tax_1y",
+      newDue: "2027-11-12",
+    });
+  });
+
+  it("tidak mengubah apa pun bila STNK belum diisi", () => {
+    const result = applyPaidDue({
+      kind: "stnk_5y",
+      taxDue: "2026-11-12",
+      stnkDue: null,
+    });
+
+    expect(result).toEqual({
+      taxDue: "2026-11-12",
+      stnkDue: null,
+      changes: [],
+    });
+  });
+
+  it("memakai aturan kabisat saat STNK dan pajak sama-sama 29 Feb", () => {
+    const result = applyPaidDue({
+      kind: "stnk_5y",
+      taxDue: "2028-02-29",
+      stnkDue: "2028-02-29",
+    });
+
+    expect(result.stnkDue).toBe("2033-02-28");
+    expect(result.taxDue).toBe("2029-02-28");
   });
 });
 
