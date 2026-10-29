@@ -125,6 +125,48 @@ export async function removeMember(input: {
   return { ok: true };
 }
 
+// Owner menghapus garasi beserta seluruh isinya (PRD 6.3). RLS
+// garages_delete_owner menolak anggota biasa; pengecekan role di sini hanya
+// untuk pesan galat yang ramah.
+export async function deleteGarage(input: {
+  garageId: string;
+}): Promise<MemberActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
+  }
+
+  const { data: membership } = await supabase
+    .from("garage_members")
+    .select("role")
+    .eq("garage_id", input.garageId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!membership) {
+    return { ok: false, error: "Kamu bukan anggota garasi ini." };
+  }
+  if (membership.role !== "owner") {
+    return { ok: false, error: "Hanya Owner yang dapat menghapus garasi." };
+  }
+
+  const { data: deleted, error } = await supabase
+    .from("garages")
+    .delete()
+    .eq("id", input.garageId)
+    .select("id");
+
+  if (error || !deleted || deleted.length === 0) {
+    return { ok: false, error: "Gagal menghapus garasi. Coba lagi." };
+  }
+
+  return { ok: true };
+}
+
 // transfer_ownership() menukar role Owner lama menjadi Member.
 export async function transferOwnership(input: {
   garageId: string;

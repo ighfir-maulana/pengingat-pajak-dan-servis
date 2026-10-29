@@ -2,6 +2,7 @@ import { formatDateId } from "@garage/shared";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { DeleteGarageSection } from "@/components/garages/delete-garage-section";
 import { InvitesSection } from "@/components/garages/invites-section";
 import { MembersList } from "@/components/garages/members-list";
 import { createClient } from "@/lib/supabase/server";
@@ -68,6 +69,7 @@ export default async function GarageMembersPage({
       {isOwner ? (
         <InvitesSection garageId={id} invites={activeInvites} />
       ) : null}
+      {isOwner ? <DeleteGarageSection garageId={id} /> : null}
     </div>
   );
 }
