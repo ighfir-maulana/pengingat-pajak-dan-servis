@@ -76,6 +76,7 @@ class FakeDb {
       wa_message_id: values.wa_message_id ?? null,
       last_error: values.last_error ?? null,
       sent_at: values.sent_at ?? null,
+      claimed_at: values.claimed_at ?? null,
       created_at: values.created_at ?? this.clock().toISOString(),
     };
     this.rows.push(row);
@@ -145,21 +146,27 @@ class FakeDb {
 
   private updateBuilder<T extends { id: string }>(list: T[], values: object) {
     const filters: Array<
-      { kind: "eq"; column: string; value: unknown } | {
-        kind: "in";
-        column: string;
-        value: unknown[];
-      }
+      | { kind: "eq"; column: string; value: unknown }
+      | { kind: "in"; column: string; value: unknown[] }
+      | { kind: "lt"; column: string; value: unknown }
+      | { kind: "is"; column: string; value: unknown }
     > = [];
 
     const apply = () => {
       for (const item of list) {
         const record = item as unknown as Record<string, unknown>;
-        const match = filters.every((filter) =>
-          filter.kind === "eq"
-            ? record[filter.column] === filter.value
-            : filter.value.includes(record[filter.column]),
-        );
+        const match = filters.every((filter) => {
+          if (filter.kind === "eq") {
+            return record[filter.column] === filter.value;
+          }
+          if (filter.kind === "in") {
+            return filter.value.includes(record[filter.column]);
+          }
+          if (filter.kind === "is") {
+            return record[filter.column] === filter.value;
+          }
+          return String(record[filter.column] ?? "") < String(filter.value);
+        });
         if (match) {
           Object.assign(item, values);
         }
@@ -174,6 +181,14 @@ class FakeDb {
       },
       in(column: string, value: unknown[]) {
         filters.push({ kind: "in", column, value });
+        return builder;
+      },
+      lt(column: string, value: unknown) {
+        filters.push({ kind: "lt", column, value });
+        return builder;
+      },
+      is(column: string, value: unknown) {
+        filters.push({ kind: "is", column, value });
         return builder;
       },
       then(resolve: (result: { error: null }) => void) {
@@ -354,9 +369,37 @@ describe("createOutboxConsumer", () => {
     expect(row.attempt).toBe(0);
   });
 
-  it("memulihkan baris sending saat start", async () => {
+  it("memulihkan baris sending lama tanpa claimed_at", async () => {
     const { db, consumer } = setup();
     const row = db.addOutbox({ status: "sending", attempt: 1 });
+
+    await consumer.start();
+    await consumer.stop();
+
+    expect(row.status).toBe("pending");
+  });
+
+  it("tidak memulihkan klaim yang masih baru", async () => {
+    const { db, consumer } = setup();
+    const row = db.addOutbox({
+      status: "sending",
+      attempt: 1,
+      claimed_at: new Date("2026-10-23T00:55:00Z").toISOString(),
+    });
+
+    await consumer.start();
+    await consumer.stop();
+
+    expect(row.status).toBe("sending");
+  });
+
+  it("memulihkan klaim yang lebih dari 10 menit", async () => {
+    const { db, consumer } = setup();
+    const row = db.addOutbox({
+      status: "sending",
+      attempt: 1,
+      claimed_at: new Date("2026-10-23T00:45:00Z").toISOString(),
+    });
 
     await consumer.start();
     await consumer.stop();

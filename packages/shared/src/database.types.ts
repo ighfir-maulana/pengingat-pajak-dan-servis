@@ -248,6 +248,7 @@ export type Database = {
         Row: {
           attempt: number
           channel: string
+          claimed_at: string | null
           created_at: string
           dedupe_key: string
           id: string
@@ -263,6 +264,7 @@ export type Database = {
         Insert: {
           attempt?: number
           channel: string
+          claimed_at?: string | null
           created_at?: string
           dedupe_key: string
           id?: string
@@ -278,6 +280,7 @@ export type Database = {
         Update: {
           attempt?: number
           channel?: string
+          claimed_at?: string | null
           created_at?: string
           dedupe_key?: string
           id?: string
@@ -571,6 +574,7 @@ export type Database = {
         Returns: {
           attempt: number
           channel: string
+          claimed_at: string | null
           created_at: string
           dedupe_key: string
           id: string

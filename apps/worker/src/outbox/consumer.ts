@@ -36,6 +36,7 @@ export interface OutboxConsumer {
 }
 
 const DEFAULT_POLL_MS = 10_000;
+const STALE_CLAIM_MS = 10 * 60_000;
 
 function parsePayload(encrypted: string): OutboxPayload {
   const parsed = JSON.parse(
@@ -291,15 +292,30 @@ export function createOutboxConsumer(
   }
 
   async function recoverSending(): Promise<void> {
-    // Skema tidak menyimpan waktu klaim. Worker bersifat tunggal, jadi semua
-    // baris 'sending' saat start dianggap yatim dan dikembalikan ke pending.
-    const { error } = await deps.supabase
+    // Hanya baris 'sending' yang klaimnya lebih dari 10 menit yang dianggap
+    // yatim (ARCHITECTURE.md bagian 9.2). Baris tanpa claimed_at berasal dari
+    // sebelum kolom ini ada, jadi tetap dipulihkan.
+    const cutoff = new Date(now().getTime() - STALE_CLAIM_MS).toISOString();
+
+    const { error: staleError } = await deps.supabase
       .from("message_outbox")
       .update({ status: "pending" })
-      .eq("status", "sending");
+      .eq("status", "sending")
+      .lt("claimed_at", cutoff);
 
-    if (error) {
+    if (staleError) {
       logger.error("outbox: gagal memulihkan baris sending");
+      return;
+    }
+
+    const { error: legacyError } = await deps.supabase
+      .from("message_outbox")
+      .update({ status: "pending" })
+      .eq("status", "sending")
+      .is("claimed_at", null);
+
+    if (legacyError) {
+      logger.error("outbox: gagal memulihkan baris sending lama");
     }
   }
 
