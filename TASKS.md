@@ -158,7 +158,7 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - Selesai bila: aturan peran terpenuhi dan diuji.
 
 **T4.6 Pendaftaran terbuka dengan kuota 30 slot dan captcha**
-- Migrasi `0005_signup_quota.sql` (ikuti pola REVOKE dan GRANT di ARCHITECTURE.md bagian 6):
+- Migrasi `0007_signup_quota.sql` (ikuti pola REVOKE dan GRANT di ARCHITECTURE.md bagian 6):
   - Tabel `app_settings(key text primary key, value text not null)` berisi `max_users = '30'` dan `signup_open = 'true'`. RLS aktif tanpa kebijakan; GRANT hanya untuk `service_role`.
   - Fungsi `used_signup_slots() returns int` (security definer): jumlah baris `auth.users` dengan `email_confirmed_at` terisi, ditambah yang belum terverifikasi dan berumur kurang dari 24 jam.
   - Fungsi `signup_status() returns table(used int, max int, open boolean)` untuk halaman depan (execute hanya `service_role`).

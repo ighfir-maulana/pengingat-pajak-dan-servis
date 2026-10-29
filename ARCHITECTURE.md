@@ -289,7 +289,7 @@ grant execute on function claim_outbox(text) to service_role;
 ```
 
 Tabel v1.1 (`service_items`, `service_logs`) dibuat di migrasi terpisah saat fase v1.1.
-Tabel `app_settings` (`max_users`, `signup_open`) beserta fungsi `used_signup_slots()`, `signup_status()`, dan trigger `enforce_signup_quota` pada `auth.users` dibuat di migrasi `0005_signup_quota.sql` (TASKS T4.6). Kuota dibaca dari database, bukan dari variabel lingkungan.
+Tabel `app_settings` (`max_users`, `signup_open`) beserta fungsi `used_signup_slots()`, `signup_status()`, dan trigger `enforce_signup_quota` pada `auth.users` dibuat di migrasi `0007_signup_quota.sql` (TASKS T4.6). Kuota dibaca dari database, bukan dari variabel lingkungan.
 
 ## 6. Keamanan Data: GRANT + RLS (migrasi 0002 dan 0003)
 
