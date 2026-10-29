@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-import { Toaster } from "@/components/ui/sonner";
-
 // Font tunggal untuk seluruh antarmuka (DESIGN.md bagian 3).
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -24,10 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" className={jakarta.variable}>
-      <body className="antialiased">
-        {children}
-        <Toaster />
-      </body>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

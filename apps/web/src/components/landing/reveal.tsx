@@ -1,17 +1,20 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
 // Muncul sekali saat masuk viewport (DESIGN.md bagian 10.5). Konten tetap
-// terlihat tanpa JavaScript dan saat prefers-reduced-motion aktif.
+// terlihat tanpa JavaScript dan saat prefers-reduced-motion aktif. Animasi
+// diterapkan lewat atribut data + CSS agar tidak memicu render ulang React.
 export function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(true);
-  const [animate, setAnimate] = useState(false);
 
   useEffect(() => {
+    const element = ref.current;
+    if (!element) {
+      return;
+    }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
@@ -19,18 +22,12 @@ export function Reveal({ children, className }: { children: ReactNode; className
       return;
     }
 
-    const element = ref.current;
-    if (!element) {
-      return;
-    }
-
-    setAnimate(true);
-    setVisible(false);
+    element.dataset.reveal = 'hidden';
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setVisible(true);
+          element.dataset.reveal = 'shown';
           observer.disconnect();
         }
       },
@@ -38,18 +35,13 @@ export function Reveal({ children, className }: { children: ReactNode; className
     );
 
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, []);
 
   return (
-    <div
-      ref={ref}
-      className={cn(
-        'transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none',
-        animate && !visible ? 'translate-y-2 opacity-0' : 'translate-y-0 opacity-100',
-        className,
-      )}
-    >
+    <div ref={ref} className={cn('reveal', className)}>
       {children}
     </div>
   );

@@ -140,6 +140,24 @@
 }
 
 @layer utilities {
+  .reveal[data-reveal] {
+    transition:
+      opacity 300ms ease-out,
+      transform 300ms ease-out;
+  }
+  .reveal[data-reveal='hidden'] {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  .reveal[data-reveal='shown'] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal[data-reveal] {
+      transition: none;
+    }
+  }
   .headline-xl {
     font-size: 2.5rem;
     line-height: 3rem;

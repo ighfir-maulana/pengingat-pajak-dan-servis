@@ -18,7 +18,7 @@ import { ChatMockup } from '@/components/landing/chat-mockup';
 import { CtaButtons } from '@/components/landing/cta-buttons';
 import { Reveal } from '@/components/landing/reveal';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { getSignupStatusCached } from '@/lib/signup-status.server';
 import { createClient } from '@/lib/supabase/server';
 import { cn } from '@/lib/utils';
@@ -30,6 +30,16 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
+  // Ikon transparan agar peramban tidak meminta /favicon.ico (404). Tidak
+  // membuat logo atau elemen merek baru (DESIGN.md bagian 11).
+  icons: {
+    icon: [
+      {
+        url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E",
+        type: "image/svg+xml",
+      },
+    ],
+  },
   openGraph: {
     type: 'website',
     locale: 'id_ID',
@@ -178,25 +188,27 @@ export default async function Home() {
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-4 md:px-8 lg:px-12">
           <Link
             href="/"
-            className="text-primary truncate text-lg font-extrabold tracking-tight"
+            className="text-primary truncate rounded-sm text-lg font-extrabold tracking-tight focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             GarasiKita
           </Link>
-          <Button
-            asChild
-            size="sm"
-            variant={isLoggedIn ? 'default' : 'outline'}
-            className="h-11 px-4"
+          <Link
+            href={isLoggedIn ? '/garages' : '/login'}
+            className={cn(
+              buttonVariants({
+                variant: isLoggedIn ? 'default' : 'outline',
+                size: 'sm',
+              }),
+              'h-11 px-4',
+            )}
           >
-            <Link href={isLoggedIn ? '/garages' : '/login'}>
-              {isLoggedIn ? 'Buka garasi' : 'Masuk'}
-            </Link>
-          </Button>
+            {isLoggedIn ? 'Buka garasi' : 'Masuk'}
+          </Link>
         </div>
       </header>
 
       <main id="konten">
-        <section className="bg-hero-bg text-hero-fg">
+        <section className="bg-hero-bg text-hero-fg [&_a:focus-visible]:ring-white [&_a:focus-visible]:ring-offset-hero-bg">
           <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 md:px-8 md:py-24 lg:grid-cols-2 lg:items-center lg:px-12">
             <div className="space-y-6">
               <h1 className="headline-xl text-balance">
@@ -214,9 +226,15 @@ export default async function Home() {
                       ? 'Kuota penuh untuk saat ini.'
                       : 'Pendaftaran ditutup sementara.'}
                   </p>
-                  <Button asChild variant="inverse" className="mt-3">
-                    <Link href="/login">Masuk</Link>
-                  </Button>
+                  <Link
+                    href="/login"
+                    className={cn(
+                      buttonVariants({ variant: 'inverse' }),
+                      'mt-3 h-11',
+                    )}
+                  >
+                    Masuk
+                  </Link>
                 </div>
               ) : (
                 <CtaButtons isLoggedIn={isLoggedIn} quotaOpen={quotaOpen} tone="dark" />
@@ -368,7 +386,7 @@ export default async function Home() {
                   key={item.question}
                   className="group bg-card rounded-2xl border p-4 shadow-elev-1 md:p-5"
                 >
-                  <summary className="label-lg text-primary flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                  <summary className="label-lg text-primary flex cursor-pointer list-none items-center justify-between gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                     {item.question}
                     <ChevronDown
                       className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
@@ -403,7 +421,7 @@ export default async function Home() {
           <p className="text-muted-foreground">© 2026 GarasiKita</p>
           <Link
             href="/privacy"
-            className="text-muted-foreground underline-offset-4 hover:underline"
+            className="text-muted-foreground rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             Kebijakan Privasi
           </Link>

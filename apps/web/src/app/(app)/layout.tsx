@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { AccountMenu } from "@/components/app/account-menu";
 import { GarageSwitcher } from "@/components/app/garage-switcher";
+import { Toaster } from "@/components/ui/sonner";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({
@@ -52,6 +53,7 @@ export default async function AppLayout({
       <main className="mx-auto w-full max-w-7xl px-4 py-6 md:px-8 md:py-8 lg:px-12">
         {children}
       </main>
+      <Toaster />
     </div>
   );
 }
