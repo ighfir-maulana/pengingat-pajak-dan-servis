@@ -25,8 +25,6 @@
   --secondary-foreground: #0f172a;
   --accent: #f1f5f9;
   --accent-foreground: #0f172a;
-  /* Alias sementara untuk halaman depan lama; dihapus saat restyle T3.7/T3.8. */
-  --accent-soft: #f1f5f9;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --ring: #0f172a;
@@ -81,7 +79,6 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-accent-soft: var(--accent-soft);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-ring: var(--ring);

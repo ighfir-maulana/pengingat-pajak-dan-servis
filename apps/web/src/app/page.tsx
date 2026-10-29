@@ -53,10 +53,13 @@ const STEPS = [
 
 interface Feature {
   icon: LucideIcon;
-  title?: string;
+  title: string;
   description: string;
   wide?: boolean;
   soon?: boolean;
+  whatsapp?: boolean;
+  /** Urutan visual bento di desktop; urutan DOM tetap mengikuti PRD 6.11. */
+  order: string;
 }
 
 const FEATURES: Feature[] = [
@@ -66,45 +69,54 @@ const FEATURES: Feature[] = [
     description:
       'H-30, H-7, dan H-1 pukul 08:00 WIB. Semua kendaraanmu digabung dalam satu pesan, bukan banyak notifikasi.',
     wide: true,
+    order: 'lg:order-1',
   },
   {
     icon: MessageCircle,
     title: 'Balas langsung di WhatsApp',
-    description:
-      'Ketik SUDAH, TUNDA, BATAL, atau STATUS. Jatuh tempo berikutnya dihitung otomatis.',
+    description: 'Ketik SUDAH, TUNDA, BATAL, atau STATUS. Jatuh tempo berikutnya dihitung otomatis.',
     wide: true,
+    whatsapp: true,
+    order: 'lg:order-6',
   },
   {
     icon: Users,
     title: 'Garasi bersama keluarga',
     description: 'Owner dan Member, undang lewat link sekali pakai yang berlaku 48 jam.',
+    order: 'lg:order-2',
   },
   {
     icon: CalendarDays,
     title: 'Pajak tahunan dan 5 tahunan',
     description: 'Dua siklus dilacak terpisah untuk motor maupun mobil.',
+    order: 'lg:order-3',
   },
   {
     icon: Mail,
     title: 'Email cadangan',
     description: 'Bila WhatsApp bermasalah, pengingat tetap sampai lewat email.',
+    order: 'lg:order-4',
   },
   {
     icon: ShieldCheck,
     title: 'Privasi dijaga',
     description:
       'Nomor WhatsApp, plat, dan nama pemilik tersimpan terenkripsi; hanya anggota garasi yang melihat datanya.',
+    order: 'lg:order-5',
   },
   {
     icon: Smartphone,
     title: 'Tanpa aplikasi tambahan',
     description: 'Berjalan di browser dan WhatsApp yang sudah kamu pakai.',
+    order: 'lg:order-7',
   },
   {
     icon: Sparkles,
+    title: 'Foto STNK dan servis berkala',
     description:
       'Isi data dari foto STNK (selalu kamu konfirmasi dulu) dan pengingat servis berkala.',
     soon: true,
+    order: 'lg:order-8',
   },
 ];
 
@@ -246,13 +258,13 @@ export default async function Home() {
         </section>
 
         <Reveal>
-          <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Masalah</h2>
+          <section className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24 lg:px-12">
+            <h2 className="headline-lg text-primary">Masalah</h2>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {PROBLEMS.map((problem) => (
                 <div
                   key={problem}
-                  className="bg-card rounded-2xl border p-5 text-base leading-relaxed"
+                  className="bg-card body-lg rounded-2xl border p-4 shadow-elev-1 md:p-6"
                 >
                   {problem}
                 </div>
@@ -264,16 +276,22 @@ export default async function Home() {
         <Reveal>
           <section
             id="cara-kerja"
-            className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6 md:py-24"
+            className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 md:px-8 md:py-24 lg:px-12"
           >
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Cara kerja</h2>
-            <ol className="mt-8 grid list-none gap-6 md:grid-cols-3">
+            <h2 className="headline-lg text-primary">Cara kerja</h2>
+            <ol className="mt-8 grid list-none gap-4 md:grid-cols-3">
               {STEPS.map((step, index) => (
-                <li key={step} className="flex gap-3">
-                  <span className="bg-accent-soft flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+                <li
+                  key={step}
+                  className="bg-card rounded-2xl border p-4 shadow-elev-1 md:p-6"
+                >
+                  <span
+                    aria-hidden
+                    className="bg-muted text-primary label-md flex size-8 items-center justify-center rounded-full"
+                  >
                     {index + 1}
                   </span>
-                  <p className="text-sm leading-relaxed">{step}</p>
+                  <p className="body-lg text-muted-foreground mt-3">{step}</p>
                 </li>
               ))}
             </ol>
@@ -281,32 +299,39 @@ export default async function Home() {
         </Reveal>
 
         <Reveal>
-          <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Kelebihan</h2>
-            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <section className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24 lg:px-12">
+            <h2 className="headline-lg text-primary">Kelebihan</h2>
+            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((feature) => {
                 const Icon = feature.icon;
                 return (
-                  <div
-                    key={feature.title ?? 'soon'}
+                  <article
+                    key={feature.title}
                     className={cn(
-                      'bg-card rounded-2xl border p-5 transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0',
-                      feature.wide && 'md:col-span-2',
+                      'bg-card flex flex-col rounded-2xl border p-4 shadow-elev-1 transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:shadow-elev-2 md:p-6 motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+                      feature.wide && 'sm:col-span-2',
+                      feature.order,
                     )}
                   >
-                    <div className="bg-accent-soft flex size-10 items-center justify-center rounded-full">
-                      <Icon className="size-5" aria-hidden />
+                    <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-full">
+                      <Icon
+                        className={cn(
+                          'size-5',
+                          feature.whatsapp ? 'text-whatsapp-graphic' : 'text-primary',
+                        )}
+                        aria-hidden
+                      />
                     </div>
-                    {feature.soon ? (
-                      <Badge variant="secondary" className="mt-4">
-                        Segera hadir
-                      </Badge>
-                    ) : null}
-                    {feature.title ? (
-                      <h3 className="mt-4 text-base font-medium">{feature.title}</h3>
-                    ) : null}
-                    <p className="text-muted-foreground mt-1 text-sm">{feature.description}</p>
-                  </div>
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      <h3 className="headline-sm text-primary">{feature.title}</h3>
+                      {feature.soon ? (
+                        <Badge variant="secondary" className="label-md">
+                          Segera hadir
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <p className="body-md text-muted-foreground mt-1">{feature.description}</p>
+                  </article>
                 );
               })}
             </div>
@@ -314,40 +339,43 @@ export default async function Home() {
         </Reveal>
 
         <Reveal>
-          <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Privasi dan kendali
-            </h2>
-            <ul className="mt-8 grid list-none gap-4 md:grid-cols-3">
-              {PRIVACY_POINTS.map((point) => (
-                <li key={point} className="flex gap-3">
-                  <Check className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span className="text-sm leading-relaxed">{point}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="text-muted-foreground mt-6 text-sm">
-              Saat OCR aktif nanti, foto STNK tidak disimpan.
-            </p>
+          <section className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24 lg:px-12">
+            <h2 className="headline-lg text-primary">Privasi dan kendali</h2>
+            <div className="bg-card mt-8 rounded-2xl border p-4 shadow-elev-1 md:p-6">
+              <ul className="grid list-none gap-4 md:grid-cols-3">
+                {PRIVACY_POINTS.map((point) => (
+                  <li key={point} className="flex gap-3">
+                    <span className="bg-muted flex size-6 shrink-0 items-center justify-center rounded-full">
+                      <Check className="text-primary size-4" aria-hidden />
+                    </span>
+                    <span className="body-md">{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-muted-foreground body-sm mt-4">
+                Saat OCR aktif nanti, foto STNK tidak disimpan.
+              </p>
+            </div>
           </section>
         </Reveal>
 
         <Reveal>
-          <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6 md:py-24">
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">FAQ</h2>
+          <section className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24 lg:px-12">
+            <h2 className="headline-lg text-primary">FAQ</h2>
             <div className="mt-8 space-y-3">
               {FAQ.map((item) => (
-                <details key={item.question} className="group bg-card rounded-2xl border p-4">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                <details
+                  key={item.question}
+                  className="group bg-card rounded-2xl border p-4 shadow-elev-1 md:p-5"
+                >
+                  <summary className="label-lg text-primary flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
                     {item.question}
                     <ChevronDown
-                      className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180"
+                      className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
                       aria-hidden
                     />
                   </summary>
-                  <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                    {item.answer}
-                  </p>
+                  <p className="body-md text-muted-foreground mt-2">{item.answer}</p>
                 </details>
               ))}
             </div>
@@ -355,9 +383,9 @@ export default async function Home() {
         </Reveal>
 
         <Reveal>
-          <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-            <div className="bg-card rounded-2xl border p-8 text-center md:p-12">
-              <h2 className="mx-auto max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+          <section className="mx-auto max-w-7xl px-4 pb-16 md:px-8 md:pb-24 lg:px-12">
+            <div className="bg-card rounded-2xl border p-8 text-center shadow-elev-1 md:p-12">
+              <h2 className="headline-lg text-primary mx-auto max-w-2xl text-balance">
                 Pajak dan servis kendaraan keluarga, tak lagi terlewat.
               </h2>
               <CtaButtons
@@ -371,7 +399,7 @@ export default async function Home() {
       </main>
 
       <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm sm:flex-row sm:px-6">
+        <div className="body-sm mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 md:flex-row md:px-8 lg:px-12">
           <p className="text-muted-foreground">© 2026 GarasiKita</p>
           <Link
             href="/privacy"
