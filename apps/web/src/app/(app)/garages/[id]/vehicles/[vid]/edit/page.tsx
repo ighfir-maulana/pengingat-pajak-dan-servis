@@ -60,8 +60,8 @@ export default async function EditVehiclePage({
   return (
     <div className="max-w-md space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Ubah kendaraan</h2>
-        <Button asChild variant="ghost" size="sm">
+        <h2 className="headline-md text-primary">Ubah kendaraan</h2>
+        <Button asChild variant="ghost" size="sm" className="h-11">
           <Link href={`/garages/${id}/vehicles/${vid}`}>Batal</Link>
         </Button>
       </div>

@@ -37,8 +37,13 @@ export default async function NewVehiclePage({
   }
 
   return (
-    <div className="max-w-md space-y-4">
-      <h2 className="text-lg font-semibold">Tambah kendaraan</h2>
+    <div className="max-w-md space-y-5">
+      <div className="space-y-1">
+        <h2 className="headline-md text-primary">Tambah kendaraan</h2>
+        <p className="body-sm text-muted-foreground">
+          Tanggal ini dipakai untuk menghitung pengingat pajak dan STNK.
+        </p>
+      </div>
       <VehicleForm garageId={garage.id} />
     </div>
   );

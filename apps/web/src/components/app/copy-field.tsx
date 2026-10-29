@@ -38,6 +38,7 @@ export function CopyField({ value, label = "Link" }: { value: string; label?: st
         type="button"
         variant="outline"
         size="icon"
+        className="size-11"
         onClick={handleCopy}
         aria-label="Salin link"
       >

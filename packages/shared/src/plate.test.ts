@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPlate, normalizePlate } from "./plate";
+import { formatPlate, maskPlateInput, normalizePlate } from "./plate";
 
 describe("normalizePlate", () => {
   it("membiarkan plat valid apa adanya", () => {
@@ -83,5 +83,32 @@ describe("formatPlate", () => {
 
   it("memformat angka 1 digit dan huruf akhir 1", () => {
     expect(formatPlate("L1A")).toBe("L 1 A");
+  });
+});
+
+describe("maskPlateInput", () => {
+  it("mengelompokkan sambil mengetik", () => {
+    expect(maskPlateInput("B")).toBe("B");
+    expect(maskPlateInput("B1")).toBe("B 1");
+    expect(maskPlateInput("B123")).toBe("B 123");
+    expect(maskPlateInput("B1234X")).toBe("B 1234 X");
+    expect(maskPlateInput("B1234XYZ")).toBe("B 1234 XYZ");
+  });
+
+  it("menghapus karakter di luar huruf dan angka", () => {
+    expect(maskPlateInput("b 1234-xyz")).toBe("B 1234 XYZ");
+    expect(maskPlateInput("B.1234.XYZ")).toBe("B 1234 XYZ");
+  });
+
+  it("membatasi 2 huruf depan, 4 angka, dan 3 huruf akhir", () => {
+    expect(maskPlateInput("AB1234")).toBe("AB 1234");
+    expect(maskPlateInput("ABC1234")).toBe("AB 1234");
+    expect(maskPlateInput("B12345")).toBe("B 1234");
+    expect(maskPlateInput("B1234WXYZ")).toBe("B 1234 WXY");
+  });
+
+  it("mengembalikan string kosong untuk input kosong", () => {
+    expect(maskPlateInput("")).toBe("");
+    expect(maskPlateInput("   ")).toBe("");
   });
 });

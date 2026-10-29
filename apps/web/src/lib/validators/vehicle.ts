@@ -24,7 +24,10 @@ export const vehicleFormSchema = z.object({
     .string()
     .trim()
     .min(1, "Plat wajib diisi.")
-    .refine((value) => normalizePlate(value) !== null, "Plat tidak valid."),
+    .refine(
+      (value) => normalizePlate(value) !== null,
+      "Plat tidak valid. Contoh: B 1234 XYZ.",
+    ),
   ownerName: z
     .string()
     .trim()

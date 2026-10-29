@@ -1,7 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { formatPlate, normalizePlate, todayJakarta } from "@garage/shared";
+import {
+  formatPlate,
+  maskPlateInput,
+  normalizePlate,
+  todayJakarta,
+} from "@garage/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -11,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -26,6 +32,15 @@ import {
 } from "@/components/ui/select";
 import { createVehicle, updateVehicle } from "@/lib/actions/vehicles";
 import { vehicleFormSchema, type VehicleFormInput } from "@/lib/validators/vehicle";
+
+// Peringatan tanggal sudah lewat: informational, bukan galat (DESIGN.md 5.5).
+function PastDateNote() {
+  return (
+    <p className="bg-status-mendesak text-status-mendesak-foreground border-status-mendesak-border body-sm rounded-md border px-3 py-2">
+      Tanggal sudah lewat. Kamu tetap bisa menyimpan.
+    </p>
+  );
+}
 
 export function VehicleForm({
   garageId,
@@ -80,13 +95,13 @@ export function VehicleForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
         <FormField
           control={form.control}
           name="kind"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Jenis</FormLabel>
+              <FormLabel className="label-lg">Jenis</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
                   <SelectTrigger className="w-full">
@@ -98,7 +113,7 @@ export function VehicleForm({
                   <SelectItem value="mobil">Mobil</SelectItem>
                 </SelectContent>
               </Select>
-              <FormMessage />
+              <FormMessage className="body-sm" />
             </FormItem>
           )}
         />
@@ -108,11 +123,11 @@ export function VehicleForm({
           name="label"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Label</FormLabel>
+              <FormLabel className="label-lg">Label</FormLabel>
               <FormControl>
                 <Input placeholder="Beat Ibu" {...field} />
               </FormControl>
-              <FormMessage />
+              <FormMessage className="body-sm" />
             </FormItem>
           )}
         />
@@ -122,16 +137,29 @@ export function VehicleForm({
           name="plat"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Plat nomor</FormLabel>
+              <FormLabel className="label-lg">Plat nomor</FormLabel>
               <FormControl>
-                <Input placeholder="L 1234 AB" autoCapitalize="characters" {...field} />
+                <Input
+                  placeholder="B 1234 XYZ"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={11}
+                  value={field.value}
+                  onChange={(event) =>
+                    field.onChange(maskPlateInput(event.target.value))
+                  }
+                  onBlur={field.onBlur}
+                  name={field.name}
+                  ref={field.ref}
+                />
               </FormControl>
-              {normalizedPlate ? (
-                <p className="text-muted-foreground text-xs">
-                  Disimpan sebagai {formatPlate(normalizedPlate)}
-                </p>
-              ) : null}
-              <FormMessage />
+              <FormDescription className="body-sm">
+                {normalizedPlate
+                  ? `Disimpan sebagai ${formatPlate(normalizedPlate)}`
+                  : "Contoh: B 1234 XYZ"}
+              </FormDescription>
+              <FormMessage className="body-sm" />
             </FormItem>
           )}
         />
@@ -141,11 +169,11 @@ export function VehicleForm({
           name="ownerName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nama pemilik (opsional)</FormLabel>
+              <FormLabel className="label-lg">Nama pemilik (opsional)</FormLabel>
               <FormControl>
                 <Input placeholder="Nama di STNK" {...field} />
               </FormControl>
-              <FormMessage />
+              <FormMessage className="body-sm" />
             </FormItem>
           )}
         />
@@ -155,16 +183,12 @@ export function VehicleForm({
           name="taxDue"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Jatuh tempo pajak tahunan</FormLabel>
+              <FormLabel className="label-lg">Jatuh tempo pajak tahunan</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>
-              {taxDue && taxDue < today ? (
-                <p className="text-destructive text-xs">
-                  Tanggal sudah lewat. Kamu tetap bisa menyimpan.
-                </p>
-              ) : null}
-              <FormMessage />
+              {taxDue && taxDue < today ? <PastDateNote /> : null}
+              <FormMessage className="body-sm" />
             </FormItem>
           )}
         />
@@ -174,29 +198,27 @@ export function VehicleForm({
           name="stnkDue"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Jatuh tempo STNK 5 tahunan (opsional)</FormLabel>
+              <FormLabel className="label-lg">
+                Jatuh tempo STNK 5 tahunan (opsional)
+              </FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>
-              {stnkDue && stnkDue < today ? (
-                <p className="text-destructive text-xs">
-                  Tanggal sudah lewat. Kamu tetap bisa menyimpan.
-                </p>
-              ) : null}
-              <FormMessage />
+              {stnkDue && stnkDue < today ? <PastDateNote /> : null}
+              <FormMessage className="body-sm" />
             </FormItem>
           )}
         />
 
         {serverError ? (
-          <p className="text-destructive text-sm" role="alert">
+          <p className="text-destructive body-sm" role="alert">
             {serverError}
           </p>
         ) : null}
 
         <Button
           type="submit"
-          className="w-full sm:w-auto"
+          className="h-11 w-full sm:w-auto"
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting
