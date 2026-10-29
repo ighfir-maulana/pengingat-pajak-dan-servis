@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { WaVerificationFlow } from "@/components/wa/wa-verification-flow";
 
 export const metadata: Metadata = {
-  title: "Verifikasi WhatsApp · Garasi Keluarga",
+  title: "Verifikasi WhatsApp · GarasiKita",
 };
 
 export default function VerifyWaPage() {

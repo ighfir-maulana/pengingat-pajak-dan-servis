@@ -23,7 +23,7 @@ import { getSignupStatusCached } from '@/lib/signup-status.server';
 import { createClient } from '@/lib/supabase/server';
 import { cn } from '@/lib/utils';
 
-const TITLE = 'Garasi Keluarga — Pengingat pajak dan servis kendaraan';
+const TITLE = 'GarasiKita — Pengingat pajak dan servis kendaraan';
 const DESCRIPTION =
   'Pengingat otomatis lewat WhatsApp untuk semua motor dan mobil di rumah. Balas satu kata, selesai.';
 
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'id_ID',
-    siteName: 'Garasi Keluarga',
+    siteName: 'GarasiKita',
     title: TITLE,
     description: DESCRIPTION,
   },
@@ -165,7 +165,7 @@ export default async function Home() {
       <header className="bg-background sticky top-0 z-40 h-14 border-b">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <Link href="/" className="truncate text-sm font-semibold">
-            Garasi Keluarga
+            GarasiKita
           </Link>
           <Button asChild size="sm" variant={isLoggedIn ? 'default' : 'outline'}>
             <Link href={isLoggedIn ? '/garages' : '/login'}>
@@ -359,7 +359,7 @@ export default async function Home() {
 
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm sm:flex-row sm:px-6">
-          <p className="text-muted-foreground">© 2026 Garasi Keluarga</p>
+          <p className="text-muted-foreground">© 2026 GarasiKita</p>
           <Link
             href="/privacy"
             className="text-muted-foreground underline-offset-4 hover:underline"

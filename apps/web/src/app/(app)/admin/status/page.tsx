@@ -15,7 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Status sistem · Garasi Keluarga",
+  title: "Status sistem · GarasiKita",
 };
 
 const STATUSES = ["pending", "sending", "sent", "failed", "dead"] as const;

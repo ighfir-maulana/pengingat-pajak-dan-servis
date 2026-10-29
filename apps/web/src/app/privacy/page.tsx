@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Kebijakan Privasi · Garasi Keluarga",
+  title: "Kebijakan Privasi · GarasiKita",
 };
 
 function Section({

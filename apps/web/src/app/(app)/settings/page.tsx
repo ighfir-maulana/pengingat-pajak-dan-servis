@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Pengaturan · Garasi Keluarga" };
+export const metadata: Metadata = { title: "Pengaturan · GarasiKita" };
 
 export default async function SettingsPage() {
   const supabase = await createClient();

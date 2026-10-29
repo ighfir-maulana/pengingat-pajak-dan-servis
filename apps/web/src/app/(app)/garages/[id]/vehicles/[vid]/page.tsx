@@ -9,7 +9,7 @@ import { decrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Detail kendaraan · Garasi Keluarga",
+  title: "Detail kendaraan · GarasiKita",
 };
 
 export default async function VehicleDetailPage({

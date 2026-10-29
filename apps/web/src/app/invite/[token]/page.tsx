@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { acceptInviteAction } from "@/lib/actions/invites";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Undangan · Garasi Keluarga" };
+export const metadata: Metadata = { title: "Undangan · GarasiKita" };
 
 const ERROR_MESSAGES: Record<string, string> = {
   notfound: "Undangan tidak ditemukan.",

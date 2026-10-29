@@ -35,10 +35,13 @@ export default async function AppLayout({
   return (
     <div className="bg-background min-h-dvh">
       {/* Header sesuai DESIGN.md bagian 6.1: tinggi 56 px, garis bawah tipis. */}
-      <header className="bg-background sticky top-0 z-40 h-14 border-b">
-        <div className="mx-auto flex h-full max-w-3xl items-center justify-between gap-2 px-4 sm:px-6">
-          <Link href="/garages" className="truncate text-sm font-semibold">
-            Garasi Keluarga
+      <header className="bg-card sticky top-0 z-40 h-14 border-b">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-4 md:px-8 lg:px-12">
+          <Link
+            href="/garages"
+            className="text-primary truncate text-lg font-extrabold tracking-tight"
+          >
+            GarasiKita
           </Link>
           <div className="flex shrink-0 items-center gap-1">
             <GarageSwitcher garages={garages ?? []} />
@@ -46,7 +49,7 @@ export default async function AppLayout({
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 md:px-8 md:py-8 lg:px-12">
         {children}
       </main>
     </div>

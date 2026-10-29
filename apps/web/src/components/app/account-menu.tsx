@@ -23,10 +23,10 @@ export function AccountMenu({ displayName }: { displayName: string }) {
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-full bg-muted"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground size-8 rounded-full"
           aria-label="Menu akun"
         >
-          <span className="text-sm font-medium">{initial}</span>
+          <span className="text-xs font-semibold">{initial}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

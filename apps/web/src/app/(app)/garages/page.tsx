@@ -8,7 +8,7 @@ import { WaStatusBanner } from "@/components/app/wa-status-banner";
 import { CreateGarageButton } from "@/components/garages/create-garage-dialog";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Garasi · Garasi Keluarga" };
+export const metadata: Metadata = { title: "Garasi · GarasiKita" };
 
 export default async function GaragesPage() {
   const supabase = await createClient();

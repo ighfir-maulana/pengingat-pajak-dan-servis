@@ -6,7 +6,7 @@ import { InvitesSection } from "@/components/garages/invites-section";
 import { MembersList } from "@/components/garages/members-list";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Anggota · Garasi Keluarga" };
+export const metadata: Metadata = { title: "Anggota · GarasiKita" };
 
 export default async function GarageMembersPage({
   params,

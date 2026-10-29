@@ -13,7 +13,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Garasi Keluarga",
+  title: "GarasiKita",
   description: "Pengingat pajak & servis kendaraan",
 };
 

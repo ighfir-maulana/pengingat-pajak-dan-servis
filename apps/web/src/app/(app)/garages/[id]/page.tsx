@@ -16,7 +16,7 @@ import { VehicleCard } from "@/components/vehicles/vehicle-card";
 import { decrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Dasbor garasi · Garasi Keluarga" };
+export const metadata: Metadata = { title: "Dasbor garasi · GarasiKita" };
 
 export default async function GarageDashboardPage({
   params,

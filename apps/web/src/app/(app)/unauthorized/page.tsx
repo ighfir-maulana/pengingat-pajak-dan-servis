@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Tidak berwenang · Garasi Keluarga",
+  title: "Tidak berwenang · GarasiKita",
 };
 
 export default function UnauthorizedPage() {

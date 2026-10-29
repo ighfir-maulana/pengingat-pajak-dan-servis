@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { VehicleForm } from "@/components/vehicles/vehicle-form";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Tambah kendaraan · Garasi Keluarga" };
+export const metadata: Metadata = { title: "Tambah kendaraan · GarasiKita" };
 
 export default async function NewVehiclePage({
   params,

@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { LoginForm } from "@/components/auth/login-form";
 
-export const metadata: Metadata = { title: "Masuk · Garasi Keluarga" };
+export const metadata: Metadata = { title: "Masuk · GarasiKita" };
 
 export default async function LoginPage({
   searchParams,

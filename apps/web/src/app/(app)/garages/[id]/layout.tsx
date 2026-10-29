@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { QuickActionTray } from "@/components/app/quick-action-tray";
 import { GarageTabs } from "@/components/garages/garage-tabs";
 import { createClient } from "@/lib/supabase/server";
 
@@ -37,10 +38,11 @@ export default async function GarageLayout({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
       <h1 className="text-2xl font-semibold tracking-tight">{garage.name}</h1>
       <GarageTabs garageId={garage.id} />
       {children}
+      <QuickActionTray garageId={garage.id} />
     </div>
   );
 }

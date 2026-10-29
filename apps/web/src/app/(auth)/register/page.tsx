@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { RegisterForm } from "@/components/auth/register-form";
 
-export const metadata: Metadata = { title: "Daftar · Garasi Keluarga" };
+export const metadata: Metadata = { title: "Daftar · GarasiKita" };
 
 export default async function RegisterPage({
   searchParams,
