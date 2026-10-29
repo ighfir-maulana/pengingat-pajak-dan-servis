@@ -34,8 +34,8 @@ Tanda: **[MANUAL]** = langkah yang dilakukan manusia (kamu) di dashboard layanan
 - Selesai bila: `supabase/config.toml` ada dan `supabase link` berhasil.
 
 **T0.4 Scaffold aplikasi web**
-- Di `apps/web`: Next.js App Router + TypeScript + Tailwind. Inisialisasi shadcn/ui. Pasang font Inter via `next/font`. Terapkan token warna, radius, dan mode gelap dari DESIGN.md bagian 2-4 di `globals.css`. Atur `<html lang="id">`. Tambah komponen shadcn dasar: button, input, label, card, badge, dialog, alert-dialog, dropdown-menu, alert, skeleton, separator, form, select, sonner.
-- Selesai bila: `pnpm --filter web dev` menampilkan halaman beranda sederhana dengan tema yang benar di mode terang dan gelap.
+- Di `apps/web`: Next.js App Router + TypeScript + Tailwind. Inisialisasi shadcn/ui. Pasang font Plus Jakarta Sans (bobot 400, 600, 700, 800) via `next/font`. Terapkan token warna, tipografi, radius, dan elevasi dari DESIGN.md bagian 2-4 di `globals.css` (hanya mode terang, `color-scheme: light`). Atur `<html lang="id">`. Tambah komponen shadcn dasar: button, input, label, card, badge, dialog, alert-dialog, dropdown-menu, alert, skeleton, separator, form, select, sonner.
+- Selesai bila: `pnpm --filter web dev` menampilkan halaman beranda sederhana dengan font dan warna sesuai DESIGN.md.
 
 ## Fase 1: Pustaka Bersama (`packages/shared`)
 
@@ -107,7 +107,7 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - Selesai bila: alur daftar, login, logout berjalan; galat tampil ramah.
 
 **T3.3 Kerangka aplikasi**
-- Layout `(app)` dengan header sesuai DESIGN.md bagian 6.1 (pemilih garasi sementara berupa placeholder). Halaman `/garages` kosong dengan `EmptyState`.
+- Layout `(app)` dengan header dan `QuickActionTray` (hanya mobile) sesuai DESIGN.md bagian 5.7 dan 6.1 (pemilih garasi sementara berupa placeholder). Halaman `/garages` kosong dengan `EmptyState`.
 - Selesai bila: tampilan responsif di 360 px dan 1024 px.
 
 **T3.4 Verifikasi WA (web)**
@@ -120,12 +120,12 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - Selesai bila: perubahan tersimpan dan terlihat setelah muat ulang.
 
 **T3.6 Token dan font halaman depan**
-- Tambah font Plus Jakarta Sans (bobot 600 dan 700) via `next/font`, token `--accent-soft` (terang dan gelap), dan utilitas judul sesuai DESIGN.md bagian 3 dan 10.2. Terapkan font judul hanya pada `h1`/`h2` halaman depan dan judul halaman.
-- Selesai bila: build berhasil dan tampilan halaman aplikasi yang ada tidak berubah selain judul.
+- Lengkapi token tambahan DESIGN.md bagian 2 dan 10.2: `--whatsapp`, `--whatsapp-graphic`, `--warning`, `--hero-*`, serta utilitas tipografi bernama sama dengan token (`headline-xl` sampai `label-sm`, termasuk varian mobile). Buat komponen dasar `PlateBadge`, `StatusBadge`, dan `WhatsAppTile` (versi statis) sesuai DESIGN.md bagian 5.
+- Selesai bila: build berhasil; komponen dapat dirender dengan contoh data (plat, tiga status, pratinjau pesan); pasangan warna yang ditetapkan di DESIGN.md bagian 9 lolos pemeriksaan kontras.
 
 **T3.7 Kerangka halaman depan, hero, dan mockup chat**
 - Rute `/` sebagai server component: header lengket, tautan lewati-ke-konten, hero (salinan di PRD 6.11), komponen `ChatMockup` (DESIGN.md bagian 10.4). Pengguna yang login melihat "Buka garasi"; pengunjung melihat "Masuk" dan CTA dan penghitung kuota sesuai `signup_status()` (PRD 6.11; sebelum T4.6 selesai, pakai data contoh yang hanya aktif di development).
-- Selesai bila: tampilan sesuai wireframe di 360 px dan 1280 px, mode terang dan gelap, tanpa pustaka tambahan.
+- Selesai bila: tampilan sesuai wireframe di 360 px dan 1280 px, hanya mode terang, tanpa pustaka tambahan.
 
 **T3.8 Bagian isi halaman depan**
 - Bagian masalah, cara kerja, kelebihan (bento delapan kartu), privasi, FAQ (`<details>`), CTA penutup, dan footer. Salinan **persis** seperti PRD 6.11, termasuk label "Segera hadir" dan batasan yang wajib disebut. Dilarang menambah klaim di luar PRD 6.11.
@@ -172,11 +172,11 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 ## Fase 5: Kendaraan
 
 **T5.1 Form tambah kendaraan**
-- `/garages/[id]/vehicles/new`: jenis, label, plat (normalisasi, validasi), nama pemilik opsional, jatuh tempo pajak tahunan (wajib), STNK 5 tahunan (opsional). Server action mengenkripsi `plat`, `owner_name` dengan AAD kolom, menyimpan `plat_hash`; plat ganda dalam satu garasi ditolak dengan pesan ramah. Peringatan bila tanggal sudah lewat.
+- `/garages/[id]/vehicles/new`: jenis, label, plat (masker input satu kolom `B 1234 XYZ`, normalisasi, validasi; DESIGN.md bagian 5.5), nama pemilik opsional, jatuh tempo pajak tahunan (wajib), STNK 5 tahunan (opsional). Server action mengenkripsi `plat`, `owner_name` dengan AAD kolom, menyimpan `plat_hash`; plat ganda dalam satu garasi ditolak dengan pesan ramah. Peringatan bila tanggal sudah lewat.
 - Selesai bila: data di database terenkripsi; plat ganda ditolak.
 
 **T5.2 Daftar kendaraan di dasbor**
-- Dasbor menampilkan `VehicleCard` terurut jatuh tempo terdekat, `StatusBadge` sesuai `statusFor`, `EmptyState` bila kosong, `Skeleton` saat memuat (DESIGN.md bagian 6.2). Dekripsi di server.
+- Dasbor menampilkan `VehicleCard` (dengan `PlateBadge` dan garis aksen kiri untuk Mendesak/Terlambat) terurut jatuh tempo terdekat, `StatusBadge` sesuai `statusFor`, `AttentionSummary`, tata letak dua panel di desktop (daftar kendaraan; jadwal pengingat dan ringkasan anggota di kanan; DESIGN.md bagian 6.2), `EmptyState` bila kosong, `Skeleton` saat memuat (DESIGN.md bagian 6.2). Dekripsi di server.
 - Selesai bila: tampilan sesuai wireframe; urutan benar.
 
 **T5.3 Detail dan ubah kendaraan**

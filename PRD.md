@@ -159,7 +159,7 @@ Tujuan: menjelaskan manfaat produk secara rinci dan mengarahkan pengunjung ke Ma
 - Hanya fitur MVP yang dinyatakan tersedia. OCR STNK dan pengingat servis diberi label "Segera hadir".
 - Dilarang: klaim "tidak akan pernah terlewat", mengaku sebagai layanan resmi Samsat atau pemerintah, menyiratkan kemitraan resmi dengan WhatsApp, testimoni atau jumlah pengguna fiktif.
 - Wajib menyebut batasan: tanggal diisi pengguna dan sistem tidak mengecek status ke Samsat; pengiriman bergantung pada ketersediaan WhatsApp (ada email cadangan).
-- Jangan memakai logo atau warna merek WhatsApp; mockup chat bersifat generik.
+- Jangan memakai logo WhatsApp sebagai logo produk atau menyiratkan kemitraan resmi. Ikon WhatsApp hanya boleh dipakai pada tombol atau tautan yang membuka atau menghubungkan WhatsApp dan di kepala mockup chat (periksa pedoman merek WhatsApp terbaru); mockup chat tidak meniru tampilan aplikasi WhatsApp.
 
 **Perilaku:** pengguna yang sudah login melihat tombol utama "Buka garasi" (ke `/garages`). Pengunjung melihat "Masuk" dan status pendaftaran dari `signup_status()` (cache 60 detik): bila terbuka dan masih ada slot, CTA "Daftar gratis" disertai penghitung "{terisi} dari {maks} tempat terisi" (angka nyata); bila kuota penuh, CTA diganti teks "Kuota penuh untuk saat ini" dengan hanya tombol "Masuk"; bila pendaftaran ditutup (`signup_open` false), teks "Pendaftaran ditutup sementara".
 

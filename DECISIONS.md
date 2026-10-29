@@ -27,7 +27,7 @@ Versi 1.0 · 17 Oktober 2026 · Pendamping: PRD.md, ARCHITECTURE.md, DESIGN.md, 
 | D-17 | Stack: Next.js (TypeScript) di Vercel Free; Supabase (PostgreSQL, RLS, Email/Password Auth); Cloud Vision untuk OCR | Ditetapkan sejak awal |
 | D-18 | Garasi bersama dengan peran **Owner/Member** lewat link undangan | |
 | D-19 | Rilis bertahap: MVP lalu v1.1 (OCR STNK dan servis berkala) | Menurunkan risiko |
-| D-20 | Gaya visual: **minimalis, bersih, modern** | |
+| D-20 | Gaya visual: **GarasiKita Civic Mobility** (corporate modern civic-fintech dengan high-contrast automotive telematics; navy `#0F172A`, zamrud untuk WhatsApp dan kepatuhan, amber untuk tenggat, merah tua untuk terlambat; Plus Jakarta Sans). Spesifikasi dari pemilik proyek, dirinci di DESIGN.md versi 2.0. Menggantikan "minimalis, bersih, modern" dan Soft Modern Minimalis | Brief desain 29 Okt 2026 |
 | D-21 | OCR: form konfirmasi **selalu tampil**; foto STNK tidak disimpan | Akurasi dan privasi |
 | D-22 | Pesan keluar hanya ke nomor yang **sudah diverifikasi** lewat pesan masuk dari pengguna (opt-in) | Kepatuhan dan anti-ban |
 | D-23 | Dokumen dikerjakan dengan opencode memakai model DeepSeek V4 Pro; tugas dibuat kecil dan berurutan | Alur kerja pemilik proyek |
@@ -55,7 +55,7 @@ Agent boleh mengikutinya. Pemilik proyek boleh mengubahnya kapan saja (bagian 5)
 | X-13 | Penyimpanan data: pesan masuk dan outbox terkirim dibersihkan setelah 30 hari | Minimalkan data |
 | X-14 | Kendaraan dengan jatuh tempo yang sudah lewat tidak dikirimi pengingat tambahan | Konsisten dengan D-14 |
 | X-20 | Anti-bot dan penghematan slot: **Cloudflare Turnstile** pada form daftar (lewat CAPTCHA protection Supabase Auth), *Confirm email* aktif, slot dihitung dari akun terverifikasi ditambah belum terverifikasi berumur < 24 jam, akun belum terverifikasi > 24 jam dihapus cron, penghitung kuota nyata di halaman depan (cache 60 detik) | Mencegah bot menghabiskan 30 slot; usulan 24 Okt 2026, mohon konfirmasi |
-| X-19 | Gaya visual disempurnakan menjadi **Soft Modern Minimalis**: tipografi besar (Plus Jakarta Sans untuk judul), grid bento, sudut membulat di halaman depan, satu gradien lembut di hero, mockup chat dari HTML/CSS. Tanpa glassmorphism, neumorphism, foto stok, atau carousel. Halaman depan di rute `/` menjelaskan kelebihan secara rinci | Turunan D-20 (bukan penggantinya); usulan 24 Okt 2026, mohon konfirmasi |
+| X-19 | Penyesuaian brief desain demi kontras dan cakupan PRD (DESIGN.md bagian 12): tombol WhatsApp memakai `#047857` (bukan `#059669`) agar teks putih lolos kontras; empat status tetap (Mendesak memakai gaya amber plus garis kiri); hanya mode terang; masker plat satu input; elemen di luar PRD (avatar penugasan kendaraan, nominal Rp, km, tombol Test Notifikasi dan Kirim Notifikasi WA) tidak dibangun; palet prosa menjadi sumber kebenaran, bukan nilai Material di front matter | Usulan 29 Okt 2026, mohon konfirmasi |
 | X-18 | Next.js 16: pakai konvensi **`proxy.ts`** (ekspor `proxy`), bukan `middleware.ts`. Proxy hanya untuk refresh sesi dan redirect; setiap server action/route handler data memeriksa sesi sendiri | `middleware.ts` sudah deprecated; usulan 17 Okt 2026 menanggapi catatan agent pada T3.1, mohon konfirmasi |
 | X-17 | Paket `shared` punya dua entry point: `@garage/shared` (aman untuk browser dan server, tanpa crypto) dan `@garage/shared/crypto` (khusus server, di web hanya lewat wrapper ber-`server-only`) | Komponen klien butuh `normalizePhone`, `normalizePlate`, `formatPlate`, `statusFor`; usulan 17 Okt 2026 menanggapi catatan agent pada T1.3/T1.8, mohon konfirmasi |
 | X-16 | Email pengingat berbentuk **satu email gabungan per penerima per hari** (daftar bernomor, sama untuk 1 atau banyak item), dengan footer sesuai `reason` (`wa_failed` atau `no_wa`). Item lintas garasi dikelompokkan per garasi (berlaku juga untuk pesan WA). Baris WA menyimpan `payload.email` siap pakai untuk fallback | Konsisten dengan pesan WA gabungan; usulan 17 Okt 2026 menanggapi catatan agent pada T1.7, mohon konfirmasi |
@@ -81,8 +81,9 @@ Agent boleh mengikutinya. Pemilik proyek boleh mengubahnya kapan saja (bagian 5)
 | Q-02 | Apakah free tier worker yang dipilih benar-benar menyala terus (tidak tidur)? | Tugas T9.2 |
 | Q-03 | Apakah perlu domain sendiri untuk pengiriman email yang lebih terpercaya? | Setelah uji coba keluarga |
 | Q-04 | Daftar jenis dan interval servis bawaan per jenis kendaraan | Fase 10 (v1.1) |
-| Q-05 | Kapan pindah ke WhatsApp Cloud API atau VPS berbayar | Bila pengguna > 20 atau nomor bot kena pembatasan |
+| Q-05 | Kapan pindah ke WhatsApp Cloud API atau VPS berbayar | Bila pengguna > 30 atau nomor bot kena pembatasan |
 | Q-06 | Perlu daftar tunggu saat kuota penuh, dan bagaimana kebijakan akun yang lama tidak aktif (dihapus untuk membebaskan slot)? | Setelah uji coba |
+| Q-07 | Apakah fitur dari brief desain yang belum ada di PRD akan ditambahkan: tombol "Test Notifikasi" / "Kirim Notifikasi WA" (pesan sesuai permintaan: kuota dan risiko pemblokiran), penugasan anggota per kendaraan, nominal pajak (Rp)? | Setelah MVP |
 
 ## 5. Cara Mengubah Keputusan
 
@@ -104,3 +105,4 @@ Agent boleh mengikutinya. Pemilik proyek boleh mengubahnya kapan saja (bagian 5)
 | 24 Oktober 2026 | Versi 1.7: batas pengguna diubah dari 30 menjadi 20 (D-08), tambah D-25 (kuota akun `MAX_USERS`); PRD bagian 2, 3, 6.1, 6.11; TASKS T4.6; ARCHITECTURE bagian 4 disesuaikan |
 | 24 Oktober 2026 | Versi 1.8: batas pengguna dikembalikan dari 20 ke 30 (D-08, D-25, X-10); PRD bagian 2, 3, 6.1, 6.11; ARCHITECTURE bagian 4; TASKS T4.6 disesuaikan |
 | 24 Oktober 2026 | Versi 1.9: pendaftaran terbuka untuk umum sampai 30 slot (D-08, D-24, D-25 diperbarui; tambah X-20 dan Q-06); PRD 6.1, 6.11, risiko; ARCHITECTURE bagian 4, 5, 9.1; DESIGN 10.3; TASKS T3.7 dan T4.6 |
+| 29 Oktober 2026 | Versi 2.0: DESIGN.md ditulis ulang dari brief GarasiKita Civic Mobility (D-20 diganti, X-19 diganti dengan daftar penyesuaian, tambah Q-07); PRD 6.11 (aturan merek WhatsApp); TASKS T0.4, T3.3, T3.6, T3.7, T5.1, T5.2 disesuaikan |
