@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   computeDueReminders,
+  computeUpcomingReminders,
   type ReminderMember,
   type ReminderVehicle,
 } from "./reminders";
@@ -188,5 +189,79 @@ describe("computeDueReminders", () => {
       TODAY,
     );
     expect(result).toHaveLength(1);
+  });
+});
+
+describe("computeUpcomingReminders", () => {
+  const taxDue = (id: string, days: number) => ({
+    vehicle_id: id,
+    kind: "tax_1y" as const,
+    due_date: dueIn(days),
+  });
+
+  it("menampilkan H-30, H-7, dan H-1 untuk jatuh tempo 30 hari lagi", () => {
+    const result = computeUpcomingReminders([taxDue("veh-1", 30)], TODAY);
+    expect(result.map((r) => r.offset_days)).toEqual([30, 7, 1]);
+    expect(result.map((r) => r.remind_on)).toEqual([
+      dueIn(0),
+      dueIn(23),
+      dueIn(29),
+    ]);
+  });
+
+  it("melewati tanggal pengingat yang sudah lewat", () => {
+    const result = computeUpcomingReminders([taxDue("veh-1", 5)], TODAY);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ offset_days: 1, remind_on: dueIn(4) });
+  });
+
+  it("tidak menampilkan apa pun bila jatuh tempo hari ini", () => {
+    expect(computeUpcomingReminders([taxDue("veh-1", 0)], TODAY)).toEqual([]);
+  });
+
+  it("mengurutkan dari tanggal pengingat terdekat", () => {
+    const result = computeUpcomingReminders(
+      [taxDue("veh-jauh", 30), taxDue("veh-dekat", 20)],
+      TODAY,
+    );
+    expect(result.map((r) => [r.vehicle_id, r.offset_days, r.remind_on])).toEqual([
+      ["veh-jauh", 30, dueIn(0)],
+      ["veh-dekat", 7, dueIn(13)],
+      ["veh-dekat", 1, dueIn(19)],
+      ["veh-jauh", 7, dueIn(23)],
+      ["veh-jauh", 1, dueIn(29)],
+    ]);
+  });
+
+  it("membatasi jumlah baris", () => {
+    const result = computeUpcomingReminders(
+      [taxDue("veh-1", 40), taxDue("veh-2", 40), taxDue("veh-3", 40)],
+      TODAY,
+      4,
+    );
+    expect(result).toHaveLength(4);
+  });
+
+  it("memakai tanggal yang sama untuk STNK", () => {
+    const result = computeUpcomingReminders(
+      [{ vehicle_id: "veh-1", kind: "stnk_5y", due_date: dueIn(7) }],
+      TODAY,
+    );
+    expect(result).toEqual([
+      {
+        vehicle_id: "veh-1",
+        kind: "stnk_5y",
+        due_date: dueIn(7),
+        offset_days: 7,
+        remind_on: dueIn(0),
+      },
+      {
+        vehicle_id: "veh-1",
+        kind: "stnk_5y",
+        due_date: dueIn(7),
+        offset_days: 1,
+        remind_on: dueIn(6),
+      },
+    ]);
   });
 });

@@ -45,3 +45,10 @@ export function formatDateId(iso: string): string {
     locale: localeId,
   });
 }
+
+// Tanggal ringkas untuk jadwal pengingat: `08 Nov` (DESIGN.md bagian 6.2).
+export function formatShortDateId(iso: string): string {
+  return formatInTimeZone(parseISO(iso), JAKARTA_TZ, "dd MMM", {
+    locale: localeId,
+  });
+}

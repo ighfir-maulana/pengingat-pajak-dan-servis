@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { daysUntil, formatDateId, shiftDue, statusFor, todayJakarta } from "./dates";
+import {
+  daysUntil,
+  formatDateId,
+  formatShortDateId,
+  shiftDue,
+  statusFor,
+  todayJakarta,
+} from "./dates";
 
 describe("todayJakarta", () => {
   it("23:30 UTC sudah hari berikutnya di WIB", () => {
@@ -102,5 +109,15 @@ describe("formatDateId", () => {
 
   it("memakai zona Asia/Jakarta (dini hari UTC menjadi tanggal yang sama)", () => {
     expect(formatDateId("2026-11-12T23:30:00.000Z")).toBe("13 Nov 2026");
+  });
+});
+
+describe("formatShortDateId", () => {
+  it("memformat tanggal ringkas untuk jadwal", () => {
+    expect(formatShortDateId("2026-11-08")).toBe("08 Nov");
+  });
+
+  it("memakai nama bulan Indonesia", () => {
+    expect(formatShortDateId("2026-05-01")).toBe("01 Mei");
   });
 });

@@ -73,7 +73,7 @@ export function InvitesSection({
   }
 
   return (
-    <section className="space-y-3">
+    <section id="undang" className="scroll-mt-20 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Undang anggota</h2>
         <Button size="sm" onClick={handleCreate} disabled={creating}>

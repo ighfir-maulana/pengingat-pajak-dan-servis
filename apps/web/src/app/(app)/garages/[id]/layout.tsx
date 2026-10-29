@@ -39,7 +39,7 @@ export default async function GarageLayout({
 
   return (
     <div className="space-y-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
-      <h1 className="text-2xl font-semibold tracking-tight">{garage.name}</h1>
+      <h1 className="headline-lg md:headline-md text-primary">{garage.name}</h1>
       <GarageTabs garageId={garage.id} />
       {children}
       <QuickActionTray garageId={garage.id} />

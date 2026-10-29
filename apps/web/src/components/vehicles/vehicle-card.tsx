@@ -1,7 +1,9 @@
-import { formatDateId, type DueKind } from "@garage/shared";
+import { formatDateId } from "@garage/shared";
 import { Bike, Car } from "lucide-react";
 import Link from "next/link";
 
+import { cn } from "@/lib/utils";
+import { PlateBadge } from "@/components/vehicles/plate-badge";
 import { StatusBadge } from "@/components/vehicles/status-badge";
 
 export interface VehicleCardData {
@@ -10,18 +12,49 @@ export interface VehicleCardData {
   label: string;
   /** Plat yang sudah didekripsi dan diformat di server. */
   plate: string;
-  dueKind: DueKind;
-  dueDate: string;
-  days: number;
+  stnkDue: string | null;
+  taxDue: string;
+  taxDays: number;
+  stnkDays: number | null;
   active: boolean;
+  /** Aksen kiri sesuai urgensi jatuh tempo terdekat (DESIGN.md 5.3). */
+  accent: "mendesak" | "terlambat" | null;
 }
 
-const KIND_LABEL: Record<DueKind, string> = {
-  tax_1y: "Pajak tahunan",
-  stnk_5y: "STNK 5 tahunan",
-};
+const ACCENT_STYLES = {
+  mendesak: "border-l-2 border-l-status-mendesak-accent",
+  terlambat: "border-l-2 border-l-status-terlambat-accent",
+} as const;
 
-// Kartu kendaraan sesuai DESIGN.md bagian 6.2; seluruh kartu dapat diklik.
+function DueCell({
+  label,
+  due,
+  days,
+  inactive,
+}: {
+  label: string;
+  due: string | null;
+  days: number | null;
+  inactive: boolean;
+}) {
+  return (
+    <div>
+      <p className="label-md text-muted-foreground">{label}</p>
+      {due !== null && days !== null ? (
+        <>
+          <p className="body-md font-semibold">{formatDateId(due)}</p>
+          <div className="mt-1.5">
+            <StatusBadge days={days} inactive={inactive} />
+          </div>
+        </>
+      ) : (
+        <p className="body-md text-muted-foreground mt-0.5">Belum diisi</p>
+      )}
+    </div>
+  );
+}
+
+// Kartu kendaraan sesuai DESIGN.md bagian 5.3; seluruh kartu adalah satu tautan.
 export function VehicleCard({
   garageId,
   vehicle,
@@ -34,30 +67,44 @@ export function VehicleCard({
   return (
     <Link
       href={`/garages/${garageId}/vehicles/${vehicle.id}`}
-      className="bg-card hover:bg-accent/50 focus-visible:ring-ring/50 block rounded-lg border p-4 transition-colors focus-visible:ring-[3px] focus-visible:outline-none sm:p-5"
+      className={cn(
+        "bg-card shadow-elev-1 focus-visible:ring-ring focus-visible:ring-offset-background hover:border-primary/30 block rounded-2xl border p-4 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:p-6",
+        vehicle.accent ? ACCENT_STYLES[vehicle.accent] : null,
+      )}
     >
-      <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full"
-        >
-          <Icon className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{vehicle.label}</p>
-          <p className="text-muted-foreground font-mono text-xs">
-            {vehicle.plate}
-          </p>
-        </div>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm">
-          <span className="text-muted-foreground">
-            {KIND_LABEL[vehicle.dueKind]} ·{" "}
-          </span>
-          {formatDateId(vehicle.dueDate)}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <PlateBadge
+          plate={vehicle.plate}
+          stnkDue={vehicle.stnkDue}
+          className="order-1"
+        />
+        <p className="headline-sm order-3 w-full min-w-0 truncate sm:order-2 sm:w-auto sm:flex-1">
+          {vehicle.label}
         </p>
-        <StatusBadge days={vehicle.days} inactive={!vehicle.active} />
+        <span
+          className="text-muted-foreground order-2 ml-auto shrink-0 sm:order-3"
+          aria-hidden
+        >
+          <Icon className="size-5" />
+        </span>
+        <span className="sr-only">
+          {vehicle.kind === "motor" ? "Motor" : "Mobil"}
+        </span>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2">
+        <DueCell
+          label="Pajak tahunan"
+          due={vehicle.taxDue}
+          days={vehicle.taxDays}
+          inactive={!vehicle.active}
+        />
+        <DueCell
+          label="STNK 5 tahunan"
+          due={vehicle.stnkDue}
+          days={vehicle.stnkDays}
+          inactive={!vehicle.active}
+        />
       </div>
     </Link>
   );

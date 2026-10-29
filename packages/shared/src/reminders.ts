@@ -1,6 +1,10 @@
+import { format, parseISO, subDays } from "date-fns";
+
 import { daysUntil, type DueKind } from "./dates";
 
-const OFFSET_DAYS = [30, 7, 1] as const;
+// Offset pengingat yang dipakai worker dan tampilan "Jadwal pengingat"
+// (DESIGN.md bagian 6.2). Diekspor agar keduanya tidak pernah berbeda.
+export const REMINDER_OFFSETS = [30, 7, 1] as const;
 const CATCH_UP_DAYS = 3;
 
 export interface ReminderVehicle {
@@ -71,7 +75,7 @@ export function computeDueReminders(
         continue;
       }
 
-      for (const offset of OFFSET_DAYS) {
+      for (const offset of REMINDER_OFFSETS) {
         if (days > offset || days < offset - CATCH_UP_DAYS) {
           continue;
         }
@@ -95,4 +99,59 @@ export function computeDueReminders(
   }
 
   return reminders;
+}
+
+export interface UpcomingReminder {
+  vehicle_id: string;
+  kind: DueKind;
+  due_date: string;
+  offset_days: number;
+  /** Tanggal pengingat dikirim: `due_date - offset_days`. */
+  remind_on: string;
+}
+
+export interface ReminderDue {
+  vehicle_id: string;
+  kind: DueKind;
+  due_date: string;
+}
+
+// Jadwal pengingat untuk dasbor (DESIGN.md bagian 6.2): tanggal
+// `jatuh tempo - offset` yang belum lewat (termasuk hari ini), urut terdekat,
+// maksimal `limit` baris. Murni tanpa I/O agar mudah diuji.
+export function computeUpcomingReminders(
+  dues: readonly ReminderDue[],
+  today: string,
+  limit = 8,
+): UpcomingReminder[] {
+  const upcoming: UpcomingReminder[] = [];
+
+  for (const due of dues) {
+    for (const offset of REMINDER_OFFSETS) {
+      const remindOn = format(
+        subDays(parseISO(due.due_date), offset),
+        "yyyy-MM-dd",
+      );
+      if (remindOn < today) {
+        continue;
+      }
+      upcoming.push({
+        vehicle_id: due.vehicle_id,
+        kind: due.kind,
+        due_date: due.due_date,
+        offset_days: offset,
+        remind_on: remindOn,
+      });
+    }
+  }
+
+  upcoming.sort(
+    (a, b) =>
+      a.remind_on.localeCompare(b.remind_on) ||
+      a.due_date.localeCompare(b.due_date) ||
+      b.offset_days - a.offset_days ||
+      a.vehicle_id.localeCompare(b.vehicle_id),
+  );
+
+  return upcoming.slice(0, limit);
 }
