@@ -4,10 +4,13 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const STATUS_STYLES: Record<DueStatus, string> = {
-  aman: "bg-status-aman text-status-aman-foreground",
-  segera: "bg-status-segera text-status-segera-foreground",
-  mendesak: "bg-status-mendesak text-status-mendesak-foreground",
-  terlambat: "bg-status-terlambat text-status-terlambat-foreground",
+  aman: "bg-status-aman text-status-aman-foreground border-status-aman-border",
+  segera:
+    "bg-status-segera text-status-segera-foreground border-status-segera-border",
+  mendesak:
+    "bg-status-mendesak text-status-mendesak-foreground border-status-mendesak-border",
+  terlambat:
+    "bg-status-terlambat text-status-terlambat-foreground border-status-terlambat-border",
 };
 
 const STATUS_LABELS: Record<DueStatus, string> = {
@@ -24,7 +27,7 @@ function daysLabel(days: number): string {
   return `${Math.abs(days)} hari`;
 }
 
-// Badge status sesuai DESIGN.md bagian 2 dan 5.
+// Chip status sesuai DESIGN.md bagian 2 dan 5.4. Selalu memuat teks status.
 export function StatusBadge({
   days,
   inactive = false,
@@ -36,7 +39,7 @@ export function StatusBadge({
     return (
       <Badge
         variant="outline"
-        className="bg-muted text-muted-foreground shrink-0 border-transparent"
+        className="bg-status-nonaktif text-status-nonaktif-foreground border-status-nonaktif-border label-md"
       >
         Nonaktif
       </Badge>
@@ -47,7 +50,7 @@ export function StatusBadge({
   return (
     <Badge
       variant="outline"
-      className={cn("shrink-0 border-transparent", STATUS_STYLES[status])}
+      className={cn("label-md", STATUS_STYLES[status])}
     >
       {STATUS_LABELS[status]} · {daysLabel(days)}
     </Badge>

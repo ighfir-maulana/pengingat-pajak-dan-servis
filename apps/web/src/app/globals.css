@@ -56,8 +56,9 @@
   --status-terlambat-border: #fecaca;
   --status-terlambat-accent: #dc2626;
   --status-nonaktif: #f1f5f9;
-  --status-nonaktif-foreground: #64748b;
+  --status-nonaktif-foreground: #475569;
   --status-nonaktif-border: #e2e8f0;
+  --plate-tag: #94a3b8;
 }
 
 @theme inline {
@@ -112,6 +113,7 @@
   --color-status-nonaktif: var(--status-nonaktif);
   --color-status-nonaktif-foreground: var(--status-nonaktif-foreground);
   --color-status-nonaktif-border: var(--status-nonaktif-border);
+  --color-plate-tag: var(--plate-tag);
 
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;

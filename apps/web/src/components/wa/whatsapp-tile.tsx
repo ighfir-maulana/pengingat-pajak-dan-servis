@@ -1,0 +1,56 @@
+import { MessageCircle } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+export interface WhatsAppTileProps {
+  botText: string;
+  userText?: string;
+  hint?: string;
+  /** Slot untuk PlateBadge atau aksi tambahan. */
+  children?: ReactNode;
+  className?: string;
+}
+
+// Pratinjau pesan WhatsApp (DESIGN.md bagian 5.6). Versi statis: tidak
+// mengirim atau menyalin apa pun.
+export function WhatsAppTile({
+  botText,
+  userText,
+  hint,
+  children,
+  className,
+}: WhatsAppTileProps) {
+  return (
+    <div
+      className={cn(
+        "bg-card rounded-2xl border p-4 shadow-elev-2",
+        className,
+      )}
+    >
+      <div className="flex items-center gap-2">
+        <MessageCircle
+          className="text-whatsapp-graphic size-5"
+          aria-hidden
+        />
+        <p className="headline-sm text-primary">Pengingat WhatsApp</p>
+      </div>
+
+      {children ? <div className="mt-3">{children}</div> : null}
+
+      <div className="mt-3 space-y-2">
+        <p className="bg-muted text-foreground body-md max-w-[85%] rounded-2xl px-3 py-2 whitespace-pre-line">
+          {botText}
+        </p>
+        {userText ? (
+          <p className="bg-status-aman text-status-aman-foreground border-status-aman-border body-md ml-auto max-w-[85%] rounded-2xl border px-3 py-2">
+            {userText}
+          </p>
+        ) : null}
+        {hint ? (
+          <p className="text-muted-foreground body-sm">{hint}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
