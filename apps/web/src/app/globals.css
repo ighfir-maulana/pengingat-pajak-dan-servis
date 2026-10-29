@@ -1,112 +1,132 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Aplikasi hanya mode terang. Varian dark dipertahankan agar kelas `dark:`
+   lama tidak aktif berdasarkan preferensi sistem. */
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  color-scheme: light;
   --radius: 0.5rem;
 
-  --background: 0 0% 100%;
-  --foreground: 240 10% 4%;
-  --card: 0 0% 100%;
-  --card-foreground: 240 10% 4%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 4%;
-  --muted: 240 5% 96%;
-  --muted-foreground: 240 4% 40%;
-  --border: 240 6% 90%;
-  --input: 240 6% 90%;
-  --primary: 221 83% 53%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 240 5% 96%;
-  --secondary-foreground: 240 10% 4%;
-  --accent: 240 5% 96%;
-  --accent-foreground: 240 10% 4%;
-  --accent-soft: 221 90% 96%;
-  --destructive: 0 72% 46%;
-  --destructive-foreground: 0 0% 100%;
-  --ring: 221 83% 53%;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --primary: #0f172a;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  /* Alias sementara untuk halaman depan lama; dihapus saat restyle T3.7/T3.8. */
+  --accent-soft: #f1f5f9;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --ring: #0f172a;
 
-  --status-aman: 142 60% 94%;
-  --status-aman-foreground: 142 70% 24%;
-  --status-segera: 38 95% 93%;
-  --status-segera-foreground: 32 90% 28%;
-  --status-mendesak: 15 90% 94%;
-  --status-mendesak-foreground: 15 80% 32%;
-  --status-terlambat: 0 85% 94%;
-  --status-terlambat-foreground: 0 70% 34%;
-}
+  --whatsapp: #047857;
+  --whatsapp-hover: #065f46;
+  --whatsapp-graphic: #059669;
+  --warning: #d97706;
 
-.dark {
-  --background: 240 10% 4%;
-  --foreground: 0 0% 98%;
-  --card: 240 10% 6%;
-  --card-foreground: 0 0% 98%;
-  --popover: 240 10% 6%;
-  --popover-foreground: 0 0% 98%;
-  --muted: 240 4% 14%;
-  --muted-foreground: 240 5% 65%;
-  --border: 240 4% 18%;
-  --input: 240 4% 18%;
-  --primary: 217 91% 60%;
-  --primary-foreground: 240 10% 4%;
-  --secondary: 240 4% 14%;
-  --secondary-foreground: 0 0% 98%;
-  --accent: 240 4% 14%;
-  --accent-foreground: 0 0% 98%;
-  --accent-soft: 221 40% 14%;
-  --destructive: 0 72% 58%;
-  --destructive-foreground: 0 0% 100%;
-  --ring: 217 91% 60%;
+  --hero-bg: #0f172a;
+  --hero-fg: #ffffff;
+  --hero-muted: #cbd5e1;
+  --hero-track: #1e293b;
 
-  --status-aman: 142 40% 14%;
-  --status-aman-foreground: 142 60% 70%;
-  --status-segera: 38 50% 14%;
-  --status-segera-foreground: 38 90% 70%;
-  --status-mendesak: 15 50% 15%;
-  --status-mendesak-foreground: 15 90% 72%;
-  --status-terlambat: 0 50% 15%;
-  --status-terlambat-foreground: 0 85% 72%;
+  --status-aman: #ecfdf5;
+  --status-aman-foreground: #065f46;
+  --status-aman-border: #a7f3d0;
+  --status-segera: #fffbeb;
+  --status-segera-foreground: #92400e;
+  --status-segera-border: #fde68a;
+  --status-mendesak: #fffbeb;
+  --status-mendesak-foreground: #92400e;
+  --status-mendesak-border: #fde68a;
+  --status-mendesak-accent: #d97706;
+  --status-terlambat: #fef2f2;
+  --status-terlambat-foreground: #991b1b;
+  --status-terlambat-border: #fecaca;
+  --status-terlambat-accent: #dc2626;
+  --status-nonaktif: #f1f5f9;
+  --status-nonaktif-foreground: #64748b;
+  --status-nonaktif-border: #e2e8f0;
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-accent-soft: hsl(var(--accent-soft));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-ring: hsl(var(--ring));
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ring: var(--ring);
 
-  --color-status-aman: hsl(var(--status-aman));
-  --color-status-aman-foreground: hsl(var(--status-aman-foreground));
-  --color-status-segera: hsl(var(--status-segera));
-  --color-status-segera-foreground: hsl(var(--status-segera-foreground));
-  --color-status-mendesak: hsl(var(--status-mendesak));
-  --color-status-mendesak-foreground: hsl(var(--status-mendesak-foreground));
-  --color-status-terlambat: hsl(var(--status-terlambat));
-  --color-status-terlambat-foreground: hsl(var(--status-terlambat-foreground));
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-hover: var(--whatsapp-hover);
+  --color-whatsapp-graphic: var(--whatsapp-graphic);
+  --color-warning: var(--warning);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --color-hero-bg: var(--hero-bg);
+  --color-hero-fg: var(--hero-fg);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-track: var(--hero-track);
+
+  --color-status-aman: var(--status-aman);
+  --color-status-aman-foreground: var(--status-aman-foreground);
+  --color-status-aman-border: var(--status-aman-border);
+  --color-status-segera: var(--status-segera);
+  --color-status-segera-foreground: var(--status-segera-foreground);
+  --color-status-segera-border: var(--status-segera-border);
+  --color-status-mendesak: var(--status-mendesak);
+  --color-status-mendesak-foreground: var(--status-mendesak-foreground);
+  --color-status-mendesak-border: var(--status-mendesak-border);
+  --color-status-mendesak-accent: var(--status-mendesak-accent);
+  --color-status-terlambat: var(--status-terlambat);
+  --color-status-terlambat-foreground: var(--status-terlambat-foreground);
+  --color-status-terlambat-border: var(--status-terlambat-border);
+  --color-status-terlambat-accent: var(--status-terlambat-accent);
+  --color-status-nonaktif: var(--status-nonaktif);
+  --color-status-nonaktif-foreground: var(--status-nonaktif-foreground);
+  --color-status-nonaktif-border: var(--status-nonaktif-border);
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1rem;
+
+  --shadow-elev-1:
+    0 1px 3px 0 rgba(15, 23, 42, 0.05),
+    0 1px 2px -1px rgba(15, 23, 42, 0.05);
+  --shadow-elev-2:
+    0 10px 15px -3px rgba(15, 23, 42, 0.08),
+    0 4px 6px -4px rgba(15, 23, 42, 0.03);
+  --shadow-elev-3:
+    0 20px 25px -5px rgba(15, 23, 42, 0.12),
+    0 8px 10px -6px rgba(15, 23, 42, 0.04);
 }
 
 @layer base {
@@ -115,11 +135,82 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
   }
-  h1,
-  h2 {
-    font-family: var(--font-heading);
+}
+
+@layer utilities {
+  .headline-xl {
+    font-size: 2.5rem;
+    line-height: 3rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .headline-lg {
+    font-size: 2rem;
+    line-height: 2.5rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .headline-md {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .headline-sm {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+  .body-lg {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 400;
+  }
+  .body-md {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 400;
+  }
+  .body-sm {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 400;
+  }
+  .label-plate {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .label-lg {
+    font-size: 0.875rem;
+    line-height: 1.125rem;
+    font-weight: 600;
+  }
+  .label-md {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .label-sm {
+    font-size: 0.625rem;
+    line-height: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  @media (max-width: 767px) {
+    .headline-xl {
+      font-size: 1.875rem;
+      line-height: 2.375rem;
+    }
+    .headline-lg {
+      font-size: 1.5rem;
+      line-height: 2rem;
+    }
   }
 }
