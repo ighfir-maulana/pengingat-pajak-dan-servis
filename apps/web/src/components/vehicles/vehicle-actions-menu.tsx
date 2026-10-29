@@ -81,7 +81,12 @@ export function VehicleActionsMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Aksi kendaraan">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11"
+            aria-label="Aksi kendaraan"
+          >
             <MoreVertical className="size-4" />
           </Button>
         </DropdownMenuTrigger>

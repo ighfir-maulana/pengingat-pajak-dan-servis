@@ -56,7 +56,7 @@ export function MarkPaidButton({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="secondary" size="sm" disabled={busy}>
+        <Button variant="outline" size="sm" className="h-11" disabled={busy}>
           Tandai sudah dibayar
         </Button>
       </AlertDialogTrigger>

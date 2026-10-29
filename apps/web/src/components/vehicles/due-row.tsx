@@ -8,7 +8,7 @@ const KIND_LABEL: Record<DueKind, string> = {
   stnk_5y: "STNK 5 tahunan",
 };
 
-// Baris jatuh tempo sesuai DESIGN.md bagian 5 dan 6.3.
+// Baris jatuh tempo sesuai DESIGN.md bagian 5.8 dan 6.3.
 export function DueRow({
   garageId,
   vehicleId,
@@ -27,11 +27,11 @@ export function DueRow({
   inactive?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-      <p className="text-sm">
-        <span className="font-medium">{KIND_LABEL[kind]}</span>
-        <span className="text-muted-foreground"> · {formatDateId(due)}</span>
-      </p>
+    <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+      <div className="min-w-0">
+        <p className="body-md font-semibold">{KIND_LABEL[kind]}</p>
+        <p className="body-sm text-muted-foreground">{formatDateId(due)}</p>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge days={days} inactive={inactive} />
         <MarkPaidButton
