@@ -47,7 +47,7 @@ Sumber kebenaran warna adalah **nilai hex di bagian ini** (diambil dari bagian p
 | Segera | 8-30 | `#FFFBEB` | `#92400E` | `#FDE68A` | - |
 | Mendesak | 0-7 | `#FFFBEB` | `#92400E` | `#FDE68A` | garis kiri 2 px `#D97706` |
 | Terlambat | < 0 | `#FEF2F2` | `#991B1B` | `#FECACA` | garis kiri 2 px `#DC2626` |
-| Nonaktif | - | `#F1F5F9` | `#64748B` | `#E2E8F0` | - |
+| Nonaktif | - | `#F1F5F9` | `#627189` | `#E2E8F0` | - |
 
 Palet latar gelap untuk halaman depan (hero): `--hero-bg #0F172A`, `--hero-fg #FFFFFF`, `--hero-muted #CBD5E1`, `--hero-track #1E293B`. Tidak ada gradien.
 
