@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { WaVerificationFlow } from "@/components/wa/wa-verification-flow";
 
@@ -18,6 +19,12 @@ export default function VerifyWaPage() {
         </p>
       </div>
       <WaVerificationFlow />
+      <Link
+        href="/garages"
+        className="text-muted-foreground hover:text-foreground mx-auto block w-fit text-sm underline-offset-4 hover:underline"
+      >
+        Lewati untuk sekarang
+      </Link>
     </div>
   );
 }

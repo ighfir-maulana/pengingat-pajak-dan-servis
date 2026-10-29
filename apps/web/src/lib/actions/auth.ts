@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { AuthResult, RegisterInput } from "@/lib/validators/auth";
 import { loginSchema, registerSchema } from "@/lib/validators/auth";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { safeNextPath } from "@/lib/safe-next";
 import { getSignupStatusFresh } from "@/lib/signup-status.server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -106,9 +107,7 @@ export async function registerAction(
 
   // Bila konfirmasi email nonaktif, Supabase langsung memberi sesi.
   if (data.session) {
-    const target =
-      input.next && input.next.startsWith("/") ? input.next : "/garages";
-    redirect(target);
+    redirect(safeNextPath(input.next) ?? "/verify-wa");
   }
 
   return {
@@ -148,7 +147,7 @@ export async function loginAction(input: {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
   });
@@ -163,9 +162,20 @@ export async function loginAction(input: {
     return { ok: false, error: "Email atau password salah." };
   }
 
-  const next = input.next;
-  const target = next && next.startsWith("/") ? next : "/garages";
-  redirect(target);
+  // Tujuan eksplisit (mis. link undangan) diprioritaskan.
+  const next = safeNextPath(input.next);
+  if (next) {
+    redirect(next);
+  }
+
+  // PRD 6.1: pengguna tanpa nomor WA terverifikasi diarahkan ke /verify-wa.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("wa_verified_at")
+    .eq("id", data.user.id)
+    .maybeSingle();
+
+  redirect(profile?.wa_verified_at ? "/garages" : "/verify-wa");
 }
 
 export async function logoutAction(): Promise<void> {
