@@ -78,4 +78,9 @@ describe("consumeRateLimit", () => {
     expect(RATE_LIMITS.waCode.limit).toBe(5);
     expect(RATE_LIMITS.waCode.windowSeconds).toBe(3600);
   });
+
+  it("batas login per IP lebih longgar daripada per email", () => {
+    expect(RATE_LIMITS.loginIp.limit).toBeGreaterThan(RATE_LIMITS.login.limit);
+    expect(RATE_LIMITS.loginIp.windowSeconds).toBe(900);
+  });
 });

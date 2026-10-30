@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import type { AuthResult, RegisterInput } from "@/lib/validators/auth";
@@ -9,6 +10,13 @@ import { safeNextPath } from "@/lib/safe-next";
 import { getSignupStatusFresh } from "@/lib/signup-status.server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+
+async function requestIp(): Promise<string | null> {
+  const store = await headers();
+  const forwarded = store.get("x-forwarded-for");
+  const first = forwarded?.split(",")[0]?.trim();
+  return first || store.get("x-real-ip") || null;
+}
 
 export async function registerAction(
   input: RegisterInput & { next?: string; captchaToken?: string },
@@ -99,6 +107,12 @@ export async function registerAction(
   );
 
   if (consentError) {
+    // Jangan tinggalkan akun tanpa persetujuan privasi. Hanya hapus bila
+    // pengguna benar-benar baru: signUp untuk email yang sudah terdaftar
+    // mengembalikan objek user dengan identities kosong.
+    if (data.user.identities && data.user.identities.length > 0) {
+      await admin.auth.admin.deleteUser(data.user.id);
+    }
     return {
       ok: false,
       error: "Pendaftaran berhasil, tetapi gagal menyimpan persetujuan. Coba lagi.",
@@ -144,6 +158,20 @@ export async function loginAction(input: {
       ok: false,
       error: "Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.",
     };
+  }
+
+  // Lapisan kedua per IP. Bergantung pada proxy tepercaya (Vercel) yang
+  // menimpa X-Forwarded-For; bila header tidak ada, pemeriksaan dilewati.
+  const ip = await requestIp();
+  if (ip) {
+    const ipAllowed = await consumeRateLimit(admin, "loginIp", ip);
+    if (!ipAllowed) {
+      return {
+        ok: false,
+        error:
+          "Terlalu banyak percobaan masuk dari jaringan ini. Coba lagi dalam 15 menit.",
+      };
+    }
   }
 
   const supabase = await createClient();

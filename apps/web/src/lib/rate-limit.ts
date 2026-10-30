@@ -4,6 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // Batas laju aplikasi (T8.1).
 export const RATE_LIMITS = {
   login: { limit: 10, windowSeconds: 15 * 60 },
+  // Batas per alamat IP: melindungi dari percobaan banyak email dari satu
+  // jaringan. Nilainya lebih longgar agar pengguna di balik NAT tidak terkunci.
+  loginIp: { limit: 30, windowSeconds: 15 * 60 },
   waCode: { limit: 5, windowSeconds: 60 * 60 },
   invite: { limit: 10, windowSeconds: 60 * 60 },
 } as const;

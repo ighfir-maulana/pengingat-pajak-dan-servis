@@ -45,10 +45,12 @@ export function TurnstileWidget({
     const key = siteKey;
 
     let cancelled = false;
+    let pollTimer: ReturnType<typeof setInterval> | undefined;
+    let attempts = 0;
 
-    function render() {
+    function render(): boolean {
       if (cancelled || !container.current || !window.turnstile) {
-        return;
+        return false;
       }
       widgetId.current = window.turnstile.render(container.current, {
         sitekey: key,
@@ -58,6 +60,28 @@ export function TurnstileWidget({
         "expired-callback": () => onToken(null),
         "error-callback": () => onToken(null),
       });
+      return true;
+    }
+
+    // Script bisa sudah selesai dimuat sebelum efek ini berjalan (mis. widget
+    // dipasang ulang), sehingga event "load" tidak akan pernah terpicu lagi.
+    function waitForApi() {
+      if (render()) {
+        return;
+      }
+      pollTimer = setInterval(() => {
+        attempts += 1;
+        if (render()) {
+          if (pollTimer) clearInterval(pollTimer);
+          pollTimer = undefined;
+          return;
+        }
+        // Berhenti mencoba setelah ~10 detik bila script gagal dimuat.
+        if (attempts >= 100 && pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = undefined;
+        }
+      }, 100);
     }
 
     if (window.turnstile) {
@@ -67,20 +91,24 @@ export function TurnstileWidget({
         "script[data-turnstile]",
       );
       if (existing) {
-        existing.addEventListener("load", render, { once: true });
+        existing.addEventListener("load", waitForApi, { once: true });
       } else {
         const script = document.createElement("script");
         script.src = SCRIPT_URL;
         script.async = true;
         script.defer = true;
         script.dataset.turnstile = "true";
-        script.addEventListener("load", render, { once: true });
+        script.addEventListener("load", waitForApi, { once: true });
         document.head.appendChild(script);
       }
+      waitForApi();
     }
 
     return () => {
       cancelled = true;
+      if (pollTimer) {
+        clearInterval(pollTimer);
+      }
       if (widgetId.current && window.turnstile) {
         window.turnstile.remove(widgetId.current);
         widgetId.current = null;
