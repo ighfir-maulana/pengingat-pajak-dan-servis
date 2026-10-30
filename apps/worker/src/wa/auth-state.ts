@@ -70,7 +70,16 @@ export async function useSupabaseAuthState(
   async function writeCreds(): Promise<void> {
     const { error } = await supabase
       .from(TABLE)
-      .upsert({ id: CREDS_ID, data: toStorage(creds) }, { onConflict: "id" });
+      .upsert(
+        {
+          id: CREDS_ID,
+          data: toStorage(creds),
+          // Diperbarui setiap tulis agar housekeeping tidak menghapus sesi
+          // yang masih aktif (ARCHITECTURE.md bagian 12).
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" },
+      );
     if (error) {
       throw new Error(`auth state: ${error.message}`);
     }
@@ -160,8 +169,9 @@ export async function useSupabaseAuthState(
   }
 
   async function set(dataSet: SignalDataSet): Promise<void> {
-    const upserts: Array<{ id: string; data: Json }> = [];
+    const upserts: Array<{ id: string; data: Json; updated_at: string }> = [];
     const deletes: string[] = [];
+    const updatedAt = new Date().toISOString();
 
     for (const type of Object.keys(dataSet) as Array<
       keyof SignalDataTypeMap
@@ -175,7 +185,11 @@ export async function useSupabaseAuthState(
         if (value === null || value === undefined) {
           deletes.push(idInDb);
         } else {
-          upserts.push({ id: idInDb, data: toStorage(value) });
+          upserts.push({
+            id: idInDb,
+            data: toStorage(value),
+            updated_at: updatedAt,
+          });
         }
       }
     }

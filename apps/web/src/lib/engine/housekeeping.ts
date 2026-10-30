@@ -11,6 +11,7 @@ export interface HousekeepingResult {
   outboxDeleted: number;
   inboundDeleted: number;
   verificationsDeleted: number;
+  baileysDeleted: number;
   unverifiedDeleted: number;
 }
 
@@ -30,7 +31,9 @@ export async function runHousekeeping(
   const { data: outbox, error: outboxError } = await admin
     .from("message_outbox")
     .delete()
-    .in("status", ["sent", "dead"])
+    // `failed` juga final: baris email fallback sudah dibuat saat status ini
+    // tercapai (ARCHITECTURE.md bagian 9.2), jadi tidak akan diklaim lagi.
+    .in("status", ["sent", "failed", "dead"])
     .lt("created_at", retentionCutoff)
     .select("id");
   if (outboxError) {
@@ -55,6 +58,18 @@ export async function runHousekeeping(
     throw verificationError;
   }
 
+  // ARCHITECTURE.md bagian 12 (risiko ukuran tabel): kunci Baileys lama
+  // dibersihkan. `creds` tidak pernah dihapus karena berisi sesi utama.
+  const { data: authKeys, error: authError } = await admin
+    .from("baileys_auth")
+    .delete()
+    .neq("id", "creds")
+    .lt("updated_at", retentionCutoff)
+    .select("id");
+  if (authError) {
+    throw authError;
+  }
+
   // Akun belum terverifikasi > 24 jam tidak boleh menghabiskan slot kuota.
   const unverifiedDeleted = await deleteUnverifiedUsers(admin, now);
 
@@ -62,6 +77,7 @@ export async function runHousekeeping(
     outboxDeleted: outbox?.length ?? 0,
     inboundDeleted: inbound?.length ?? 0,
     verificationsDeleted: verifications?.length ?? 0,
+    baileysDeleted: authKeys?.length ?? 0,
     unverifiedDeleted,
   };
 }

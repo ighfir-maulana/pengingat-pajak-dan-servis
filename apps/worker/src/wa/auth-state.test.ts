@@ -7,6 +7,7 @@ import { useSupabaseAuthState } from "./auth-state";
 interface FakeRow {
   id: string;
   data: unknown;
+  updated_at?: string;
 }
 
 // Client Supabase palsu: cukup meniru metode yang dipakai auth state.
@@ -108,6 +109,7 @@ describe("useSupabaseAuthState", () => {
 
     expect(fake.upserts).toHaveLength(1);
     expect(fake.upserts[0][0]?.id).toBe("creds");
+    expect(typeof fake.upserts[0][0]?.updated_at).toBe("string");
   });
 
   it("menggabungkan beberapa saveCreds menjadi satu penulisan", async () => {
@@ -171,6 +173,9 @@ describe("useSupabaseAuthState", () => {
       "pre-key:1",
       "pre-key:2",
     ]);
+    expect(
+      fake.upserts[0].every((row) => typeof row.updated_at === "string"),
+    ).toBe(true);
     expect(fake.deletes).toEqual([["session:3", "session:4"]]);
   });
 
