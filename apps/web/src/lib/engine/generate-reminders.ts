@@ -126,7 +126,11 @@ export async function generateReminders(options: {
     admin
       .from("reminders")
       .select("id, user_id, vehicle_id, kind, offset_days, due_date, status")
-      .eq("status", "pending"),
+      .eq("status", "pending")
+      // Pengingat hanya dibuat untuk jatuh tempo yang belum lewat. Baris
+      // pending yang tertinggal dari jadwal lama tidak boleh dikirim lagi
+      // setelah kanal penerima kembali tersedia.
+      .gte("due_date", today),
     admin
       .from("reminders")
       .select("id, user_id, vehicle_id, kind, offset_days, due_date, status")
