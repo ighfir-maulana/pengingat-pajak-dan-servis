@@ -87,9 +87,10 @@ pnpm --filter worker dev
 
 Cron yang sama menghapus otomatis:
 
-- `message_outbox` berstatus `sent`/`dead` lebih dari 30 hari,
+- `message_outbox` berstatus `sent`/`failed`/`dead` lebih dari 30 hari,
 - `inbound_messages` lebih dari 30 hari,
 - `wa_verifications` yang kedaluwarsa lebih dari 1 hari,
+- kunci `baileys_auth` selain `creds` yang tidak diperbarui lebih dari 30 hari,
 - akun `auth.users` yang belum terverifikasi email lebih dari 24 jam.
 
 ## Pendaftaran terbuka, kuota, dan captcha

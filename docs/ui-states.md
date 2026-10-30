@@ -30,7 +30,7 @@ Acuan: `DESIGN.md` bagian 7. Legenda: ✅ ada, — tidak berlaku, catatan di akh
 | `/settings` | Skeleton grup | — | Field + galat inline; error boundary | Layout `(app)` → login | Toast nama/preferensi; hapus akun → `/login?deleted=1` |
 | `/invite/[token]` | Skeleton undangan | — | Kartu galat khusus (dipakai/dicabut/kedaluwarsa/tidak ditemukan) | — (publik; tawarkan masuk/daftar) | Redirect ke garasi |
 | `/privacy` | — (statis) | — | — | — | — |
-| `/admin/status` | Belum ada — tugas T8.4 | — | — | Akan dibatasi `ADMIN_EMAIL` (T8.4) | — |
+| `/admin/status` | Skeleton grup `(app)` | — | `/health` worker tidak terbaca → label "Tidak diketahui"; galat query dilempar ke boundary | Bukan `ADMIN_EMAIL` → `/unauthorized` | — (halaman baca-saja, diperbarui tiap muat) |
 
 ## Catatan
 
@@ -41,7 +41,8 @@ Acuan: `DESIGN.md` bagian 7. Legenda: ✅ ada, — tidak berlaku, catatan di akh
   `/unauthorized` ketika baris tidak terlihat, agar tidak membocorkan keberadaan data.
 - Kendaraan yang benar-benar tidak ada (mis. sudah dihapus) memakai 404.
 - Form yang sukses melakukan redirect tetap menampilkan toast sebelum navigasi (bila memungkinkan).
-- `/admin/status` belum dibuat; keadaan memuat/galat/tidak berwenangnya diselesaikan pada T8.4.
+- `/admin/status` hanya membaca status worker (`WORKER_HEALTH_URL`); kegagalan jaringan
+  ditampilkan sebagai "Tidak diketahui" tanpa membocorkan detail.
 
 ## Cara memeriksa manual
 
