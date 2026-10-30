@@ -397,7 +397,7 @@ export type Database = {
           id: string
           kind: string
           new_due: string
-          old_due: string
+          old_due: string | null
           source: string
           undone_at: string | null
           vehicle_id: string
@@ -408,7 +408,7 @@ export type Database = {
           id?: string
           kind: string
           new_due: string
-          old_due: string
+          old_due: string | null
           source: string
           undone_at?: string | null
           vehicle_id: string
@@ -419,7 +419,7 @@ export type Database = {
           id?: string
           kind?: string
           new_due?: string
-          old_due?: string
+          old_due?: string | null
           source?: string
           undone_at?: string | null
           vehicle_id?: string
@@ -607,6 +607,16 @@ export type Database = {
       }
       is_garage_member: { Args: { gid: string }; Returns: boolean }
       is_garage_owner: { Args: { gid: string }; Returns: boolean }
+      mark_vehicle_paid: {
+        Args: {
+          p_events: Json
+          p_garage_id: string
+          p_stnk_5y_due: string | null
+          p_tax_1y_due: string | null
+          p_vehicle_id: string
+        }
+        Returns: number
+      }
       signup_status: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -618,6 +628,21 @@ export type Database = {
       transfer_ownership: {
         Args: { p_garage_id: string; p_new_owner: string }
         Returns: undefined
+      }
+      update_vehicle_with_events: {
+        Args: {
+          p_events: Json
+          p_garage_id: string
+          p_kind: string
+          p_label: string
+          p_owner_name_enc: string | null
+          p_plat_enc: string | null
+          p_plat_hash: string | null
+          p_stnk_5y_due: string | null
+          p_tax_1y_due: string
+          p_vehicle_id: string
+        }
+        Returns: number
       }
       used_signup_slots: {
         Args: Record<PropertyKey, never>

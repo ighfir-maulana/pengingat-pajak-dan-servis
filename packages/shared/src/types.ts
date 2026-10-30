@@ -86,7 +86,7 @@ export interface TaxEvent {
   id: string;
   vehicle_id: string;
   kind: TaxEventKind;
-  old_due: string;
+  old_due: string | null;
   new_due: string;
   source: TaxEventSource;
   actor_user_id: string | null;

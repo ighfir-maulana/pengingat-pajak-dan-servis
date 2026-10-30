@@ -193,8 +193,10 @@ export default async function VehicleDetailPage({
                     {KIND_LABEL[event.kind]}
                   </p>
                   <p className="body-sm text-muted-foreground">
-                    {formatDateId(event.old_due)} →{" "}
-                    {formatDateId(event.new_due)}
+                    {event.old_due
+                      ? formatDateId(event.old_due)
+                      : "Belum ada tanggal"}{" "}
+                    → {formatDateId(event.new_due)}
                   </p>
                   <p className="body-sm text-muted-foreground">
                     {formatDateId(event.created_at)} ·{" "}

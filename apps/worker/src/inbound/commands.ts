@@ -299,6 +299,9 @@ async function executeSudah(
   }
 
   for (const event of events) {
+    if (!event.old_due) {
+      continue;
+    }
     await deps.supabase
       .from("reminders")
       .update({ status: "done" })
@@ -398,7 +401,10 @@ async function executeBatal(
   };
   for (const event of events) {
     if (event.kind === "tax_1y") {
-      updates.tax_1y_due = event.old_due;
+      // Event dari WhatsApp selalu punya tanggal lama.
+      if (event.old_due) {
+        updates.tax_1y_due = event.old_due;
+      }
     } else if (event.kind === "stnk_5y") {
       updates.stnk_5y_due = event.old_due;
     }
@@ -422,6 +428,9 @@ async function executeBatal(
     );
 
   for (const event of events) {
+    if (!event.old_due) {
+      continue;
+    }
     await deps.supabase
       .from("reminders")
       .update({ status: "sent" })
@@ -436,7 +445,11 @@ async function executeBatal(
   await sendReply(
     deps,
     input.senderPhone,
-    buildReply("batal", { label: vehicle.label, date: primary.old_due }),
+    // Event WhatsApp selalu punya old_due; fallback hanya untuk tipe.
+    buildReply("batal", {
+      label: vehicle.label,
+      date: primary.old_due ?? primary.new_due,
+    }),
   );
   return "command:batal";
 }

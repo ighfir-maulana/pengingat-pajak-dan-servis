@@ -1,7 +1,6 @@
 "use server";
 
 import { applyPaidDue, normalizePlate } from "@garage/shared";
-import type { TablesUpdate } from "@garage/shared";
 
 import { blindIndex, encrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
@@ -119,49 +118,15 @@ export async function updateVehicle(
 
   const ownerName = parsed.data.ownerName.trim();
   const newStnk = parsed.data.stnkDue || null;
-
-  const payload: TablesUpdate<"vehicles"> = {
-    kind: parsed.data.kind,
-    label: parsed.data.label,
-    owner_name_enc: ownerName
-      ? encrypt(ownerName, "vehicles.owner_name")
-      : null,
-    tax_1y_due: parsed.data.taxDue,
-    stnk_5y_due: newStnk,
-    updated_at: new Date().toISOString(),
-  };
-
-  // Plat hanya dienkripsi ulang bila blind index berubah.
-  if (blindIndex(normalized, "plat") !== existing.plat_hash) {
-    payload.plat_enc = encrypt(normalized, "vehicles.plat");
-    payload.plat_hash = blindIndex(normalized, "plat");
-  }
-
-  const { data: updated, error } = await supabase
-    .from("vehicles")
-    .update(payload)
-    .eq("id", input.vehicleId)
-    .eq("garage_id", input.garageId)
-    .select("id");
-
-  if (error) {
-    if (error.code === "23505") {
-      return { ok: false, error: "Plat ini sudah terdaftar di garasi ini." };
-    }
-    return { ok: false, error: "Gagal menyimpan perubahan. Coba lagi." };
-  }
-
-  if (!updated || updated.length === 0) {
-    return { ok: false, error: "Kendaraan tidak ditemukan." };
-  }
+  const newHash = blindIndex(normalized, "plat");
+  const platChanged = newHash !== existing.plat_hash;
 
   const events: Array<{
     vehicle_id: string;
     kind: "tax_1y" | "stnk_5y";
-    old_due: string;
+    old_due: string | null;
     new_due: string;
     source: "web";
-    actor_user_id: string;
   }> = [];
 
   if (parsed.data.taxDue !== existing.tax_1y_due) {
@@ -171,37 +136,48 @@ export async function updateVehicle(
       old_due: existing.tax_1y_due,
       new_due: parsed.data.taxDue,
       source: "web",
-      actor_user_id: user.id,
     });
   }
 
-  // Hanya perubahan antar tanggal yang bisa dicatat (old_due wajib).
-  if (
-    existing.stnk_5y_due &&
-    newStnk &&
-    newStnk !== existing.stnk_5y_due
-  ) {
+  // Termasuk saat tanggal STNK baru diisi pertama kali (old_due kosong).
+  if (newStnk && newStnk !== existing.stnk_5y_due) {
     events.push({
       vehicle_id: input.vehicleId,
       kind: "stnk_5y",
       old_due: existing.stnk_5y_due,
       new_due: newStnk,
       source: "web",
-      actor_user_id: user.id,
     });
   }
 
-  if (events.length > 0) {
-    const { error: eventError } = await supabase
-      .from("tax_events")
-      .insert(events);
+  // Kendaraan dan riwayat ditulis dalam satu transaksi oleh fungsi database.
+  const { data: affected, error } = await supabase.rpc(
+    "update_vehicle_with_events",
+    {
+      p_vehicle_id: input.vehicleId,
+      p_garage_id: input.garageId,
+      p_kind: parsed.data.kind,
+      p_label: parsed.data.label,
+      p_owner_name_enc: ownerName
+        ? encrypt(ownerName, "vehicles.owner_name")
+        : null,
+      p_tax_1y_due: parsed.data.taxDue,
+      p_stnk_5y_due: newStnk,
+      p_plat_enc: platChanged ? encrypt(normalized, "vehicles.plat") : null,
+      p_plat_hash: platChanged ? newHash : null,
+      p_events: events,
+    },
+  );
 
-    if (eventError) {
-      return {
-        ok: false,
-        error: "Perubahan tersimpan, tetapi riwayat gagal dicatat.",
-      };
+  if (error) {
+    if (error.code === "23505") {
+      return { ok: false, error: "Plat ini sudah terdaftar di garasi ini." };
     }
+    return { ok: false, error: "Gagal menyimpan perubahan. Coba lagi." };
+  }
+
+  if (!affected) {
+    return { ok: false, error: "Kendaraan tidak ditemukan." };
   }
 
   return { ok: true };
@@ -246,16 +222,10 @@ export async function markPaid(input: {
     stnkDue: stnk,
   });
 
-  const payload: TablesUpdate<"vehicles"> = {
-    updated_at: new Date().toISOString(),
-  };
-  for (const change of shift.changes) {
-    if (change.kind === "tax_1y") {
-      payload.tax_1y_due = change.newDue;
-    } else {
-      payload.stnk_5y_due = change.newDue;
-    }
-  }
+  const taxDue =
+    shift.changes.find((change) => change.kind === "tax_1y")?.newDue ?? null;
+  const stnkDue =
+    shift.changes.find((change) => change.kind === "stnk_5y")?.newDue ?? null;
 
   const events = shift.changes.map((change) => ({
     vehicle_id: input.vehicleId,
@@ -263,29 +233,19 @@ export async function markPaid(input: {
     old_due: change.oldDue,
     new_due: change.newDue,
     source: "web" as const,
-    actor_user_id: user.id,
   }));
 
-  const { data: updated, error } = await supabase
-    .from("vehicles")
-    .update(payload)
-    .eq("id", input.vehicleId)
-    .eq("garage_id", input.garageId)
-    .select("id");
+  // Tanggal dan riwayat ditulis dalam satu transaksi oleh fungsi database.
+  const { data: affected, error } = await supabase.rpc("mark_vehicle_paid", {
+    p_vehicle_id: input.vehicleId,
+    p_garage_id: input.garageId,
+    p_tax_1y_due: taxDue,
+    p_stnk_5y_due: stnkDue,
+    p_events: events,
+  });
 
-  if (error || !updated || updated.length === 0) {
+  if (error || !affected) {
     return { ok: false, error: "Gagal memperbarui jatuh tempo. Coba lagi." };
-  }
-
-  const { error: eventError } = await supabase
-    .from("tax_events")
-    .insert(events);
-
-  if (eventError) {
-    return {
-      ok: false,
-      error: "Jatuh tempo diperbarui, tetapi riwayat gagal dicatat.",
-    };
   }
 
   return { ok: true };
