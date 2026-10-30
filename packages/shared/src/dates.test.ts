@@ -186,6 +186,12 @@ describe("formatDateId", () => {
   it("memakai zona Asia/Jakarta (dini hari UTC menjadi tanggal yang sama)", () => {
     expect(formatDateId("2026-11-12T23:30:00.000Z")).toBe("13 Nov 2026");
   });
+
+  it("tanggal kalender tidak bergeser oleh zona waktu mesin", () => {
+    expect(formatDateId("2026-11-12")).toBe("12 Nov 2026");
+    expect(formatDateId("2026-01-01")).toBe("01 Jan 2026");
+    expect(formatDateId("2026-12-31")).toBe("31 Des 2026");
+  });
 });
 
 describe("formatShortDateId", () => {

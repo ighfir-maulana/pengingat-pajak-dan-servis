@@ -88,16 +88,30 @@ export function applyPaidDue(input: {
   return { taxDue: input.taxDue, stnkDue: newStnk, changes };
 }
 
-// Tanggal tampilan `12 Nov 2026` di zona Asia/Jakarta (DESIGN.md bagian 8).
-export function formatDateId(iso: string): string {
-  return formatInTimeZone(parseISO(iso), JAKARTA_TZ, "dd MMM yyyy", {
+// Tanggal kalender (`YYYY-MM-DD`) tidak punya zona waktu. Format di UTC agar
+// hasilnya sama di mesin mana pun; timestamp tetap ditampilkan di WIB.
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function formatDue(iso: string, pattern: string): string {
+  if (DATE_ONLY_PATTERN.test(iso)) {
+    return formatInTimeZone(
+      new Date(`${iso}T00:00:00Z`),
+      "UTC",
+      pattern,
+      { locale: localeId },
+    );
+  }
+  return formatInTimeZone(parseISO(iso), JAKARTA_TZ, pattern, {
     locale: localeId,
   });
 }
 
+// Tanggal tampilan `12 Nov 2026` di zona Asia/Jakarta (DESIGN.md bagian 8).
+export function formatDateId(iso: string): string {
+  return formatDue(iso, "dd MMM yyyy");
+}
+
 // Tanggal ringkas untuk jadwal pengingat: `08 Nov` (DESIGN.md bagian 6.2).
 export function formatShortDateId(iso: string): string {
-  return formatInTimeZone(parseISO(iso), JAKARTA_TZ, "dd MMM", {
-    locale: localeId,
-  });
+  return formatDue(iso, "dd MMM");
 }
