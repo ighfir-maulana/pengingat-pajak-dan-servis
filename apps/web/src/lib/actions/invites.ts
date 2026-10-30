@@ -94,15 +94,23 @@ export async function revokeInvite(input: {
     return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
   }
 
-  const { error } = await supabase
+  const { data: revoked, error } = await supabase
     .from("invites")
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", input.inviteId)
     .is("used_at", null)
-    .is("revoked_at", null);
+    .is("revoked_at", null)
+    .select("id");
 
   if (error) {
     return { ok: false, error: "Gagal mencabut undangan. Coba lagi." };
+  }
+
+  if (!revoked || revoked.length === 0) {
+    return {
+      ok: false,
+      error: "Undangan tidak ditemukan atau sudah tidak aktif.",
+    };
   }
 
   return { ok: true };

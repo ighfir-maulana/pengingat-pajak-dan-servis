@@ -33,12 +33,13 @@ export async function updateProfile(
     return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("profiles")
     .update({ display_name: parsed.data.displayName })
-    .eq("id", user.id);
+    .eq("id", user.id)
+    .select("id");
 
-  if (error) {
+  if (error || !updated || updated.length === 0) {
     return { ok: false, error: "Gagal menyimpan nama. Coba lagi." };
   }
 
@@ -57,12 +58,13 @@ export async function updateEmailReminders(input: {
     return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("profiles")
     .update({ email_reminders: input.enabled })
-    .eq("id", user.id);
+    .eq("id", user.id)
+    .select("id");
 
-  if (error) {
+  if (error || !updated || updated.length === 0) {
     return { ok: false, error: "Gagal menyimpan preferensi. Coba lagi." };
   }
 
