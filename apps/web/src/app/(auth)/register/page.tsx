@@ -17,8 +17,14 @@ export default async function RegisterPage({
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
       <div className="space-y-6">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Daftar</h1>
-          <p className="text-sm text-muted-foreground">
+          <p
+            className="text-xs font-bold uppercase tracking-wider"
+            style={{ color: "#006c4a" }}
+          >
+            Daftar
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900">Daftar</h1>
+          <p className="text-sm text-slate-600">
             Sudah punya akun?{" "}
             <Link
               href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}

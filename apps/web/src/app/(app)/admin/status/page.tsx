@@ -175,10 +175,16 @@ export default async function AdminStatusPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <p
+            className="text-xs font-bold uppercase tracking-wider"
+            style={{ color: "#006c4a" }}
+          >
+            Status Sistem
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900">
             Status sistem
           </h1>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-slate-600">
             Ringkasan antrean pesan dan koneksi WhatsApp.
           </p>
         </div>

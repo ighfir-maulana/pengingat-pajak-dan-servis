@@ -27,11 +27,17 @@ export default function PrivacyPage() {
       <div className="space-y-2">
         <Link
           href="/"
-          className="text-muted-foreground text-sm underline-offset-4 hover:underline"
+          className="text-sm text-slate-500 underline-offset-4 hover:underline"
         >
           ← Kembali
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <p
+          className="text-xs font-bold uppercase tracking-wider"
+          style={{ color: "#006c4a" }}
+        >
+          Kebijakan
+        </p>
+        <h1 className="text-2xl font-bold text-slate-900">
           Kebijakan Privasi
         </h1>
         <p className="text-muted-foreground text-sm">
