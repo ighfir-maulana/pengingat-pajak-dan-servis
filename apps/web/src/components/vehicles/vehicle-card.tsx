@@ -68,7 +68,7 @@ export function VehicleCard({
     <Link
       href={`/garages/${garageId}/vehicles/${vehicle.id}`}
       className={cn(
-        "bg-card shadow-elev-1 focus-visible:ring-ring focus-visible:ring-offset-background hover:border-primary/30 block rounded-2xl border p-4 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:p-6",
+        "bg-card shadow-elev-1 focus-visible:ring-ring focus-visible:ring-offset-background hover:border-[#006c4a]/40 block rounded-2xl border p-4 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:p-6",
         vehicle.accent ? ACCENT_STYLES[vehicle.accent] : null,
       )}
     >

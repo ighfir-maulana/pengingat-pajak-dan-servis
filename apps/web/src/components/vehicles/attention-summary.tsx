@@ -41,7 +41,7 @@ export function AttentionSummary({ counts }: { counts: AttentionCounts }) {
       <p
         className={cn(
           badgeVariants({ variant: "outline" }),
-          "bg-status-aman text-status-aman-foreground border-status-aman-border label-md gap-1.5 px-3 py-1",
+          "bg-[#ecfdf5] text-[#065f46] border-[#a7f3d0] label-md gap-1.5 px-3 py-1",
         )}
       >
         <CheckCircle2 className="size-3.5" aria-hidden />
