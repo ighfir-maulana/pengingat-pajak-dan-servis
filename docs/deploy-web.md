@@ -26,30 +26,29 @@ proyek; verifikasi dilakukan setelah deploy.
 
 ## 3. Environment Variables (wajib, Production)
 
-Isi di **Settings → Environment Variables** (atau saat import). Salin dari
-`apps/web/.env.local` (jangan commit file ini). Daftar lengkap sesuai
-`apps/web/.env.example`:
+Isi di **Settings → Environment Variables**. Nilai diambil dari `.env.local` Anda
+(yang sudah berisi kunci produksi/dev). Daftar lengkap sesuai `apps/web/.env.example`:
 
-| Variabel | Sumber / keterangan |
+| Variabel | Contoh / sumber |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | URL project Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public key |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://hzaabcvwcjknucvwvjhc.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public key (Project Settings → API) |
 | `SUPABASE_SERVICE_ROLE_KEY` | service role key (RAHASIA) |
 | `ENC_KEY_V1` | base64 32 byte (sama dengan dev) |
 | `ENC_KEY_CURRENT` | `v1` |
 | `HMAC_KEY` | base64 32 byte (sama dengan dev) |
-| `CRON_SECRET` | token acak kuat (sama dengan yang dipakai cron-job.org) |
+| `CRON_SECRET` | token kuat (sama dengan yang dipakai cron-job.org nanti) |
 | `APP_URL` | URL produksi Vercel (mis. `https://garasikita.vercel.app`) |
-| `NEXT_PUBLIC_WA_BOT_NUMBER` | nomor bot WA (format 62...) |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | site key Cloudflare Turnstile |
-| `WORKER_HEALTH_URL` | URL health worker (mis. `https://worker.example.com/health`) |
-| `ADMIN_EMAIL` | email penerima alert admin |
+| `NEXT_PUBLIC_WA_BOT_NUMBER` | nomor bot WA, format `62...` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | site key Cloudflare Turnstile (opsional, kosongkan bila captcha belum aktif) |
+| `WORKER_HEALTH_URL` | URL health worker (opsional sampai worker deploy; default `http://localhost:8080/health`) |
+| `ADMIN_EMAIL` | email admin (akses `/admin/status`) |
 
-> Catatan: `NEXT_PUBLIC_*` diekspos ke browser — aman untuk anon key, Turnstile
-> site key, URL, dan nomor bot. Jangan pernah menambahkan `SUPABASE_SERVICE_ROLE_KEY`,
-> `ENC_KEY_*`, `HMAC_KEY`, atau `CRON_SECRET` dengan prefix `NEXT_PUBLIC_`.
+> `NEXT_PUBLIC_*` diekspos ke browser — aman untuk anon key, Turnstile site key, URL,
+> dan nomor bot. Jangan pernah menambahkan `SUPABASE_SERVICE_ROLE_KEY`, `ENC_KEY_*`,
+> `HMAC_KEY`, atau `CRON_SECRET` dengan prefix `NEXT_PUBLIC_`.
 
-Terapkan ke **Production** (dan **Preview** bila perlu). Klik **Save**.
+Terapkan ke **Production** (dan Preview bila perlu). Klik **Save**.
 
 ## 4. Konfigurasi Supabase untuk produksi
 
@@ -90,21 +89,35 @@ Data API di Table Editor.
 ## 7. Preview deployments
 
 Setiap PR membuat preview deployment. Pastikan env `NEXT_PUBLIC_*` juga tersedia di
-Preview (Vercel → Environment Variables → centang Preview). Untuk env rahasia, cukup
-Production; preview memakai kunci dev bila perlu.
+Preview (Vercel → Environment Variables → centang Preview).
 
-## 8. Troubleshooting
+## 8. Status progres saat ini (per 1 Nov 2026)
+
+Sudah selesai:
+- Kode web: lint/typecheck/test/build hijau.
+- Migrasi `0001`–`0009` sudah di-push ke remote Supabase (`hzaabcvwcjknucvwvjhc`).
+- P3 audit selesai (8 commit).
+- Redesign visual landing + dasbor + halaman app (aksen emerald).
+- `docs/deploy-web.md` (file ini) dan `docs/dev.md` tersedia.
+
+Belum:
+- `apps/worker/Dockerfile` (T9.2) — buat sebelum deploy worker.
+- Langkah manual: Supabase Confirm email + CAPTCHA, Turnstile site key, deploy
+  web/worker, cron-job.org, SMTP Brevo, uji coba keluarga (T9.3–T9.5).
+
+## 9. Troubleshooting
 
 - **Build gagal "Cannot find module @garage/shared"**: pastikan Root Directory =
   `apps/web` dan Install Command default (workspace). Jangan ubah ke `npm install`.
 - **Middleware/proxy error**: cek `NEXT_PUBLIC_SUPABASE_URL` dan anon key terisi.
-- **Login gagal "Server belum dikonfigurasi"**: `CRON_SECRET` kosong (hanya
-  memengaruhi cron, bukan login) — cek `SUPABASE_SERVICE_ROLE_KEY` dan kunci
-  enkripsi.
+- **Login gagal**: cek `SUPABASE_SERVICE_ROLE_KEY` dan kunci enkripsi (`ENC_KEY_V1`,
+  `HMAC_KEY`) terisi dan cocok dengan dev.
+- **Cron manual 401**: `CRON_SECRET` di Vercel harus sama dengan yang dikirim
+  di header `Authorization: Bearer ...`.
 - **Captcha tidak muncul**: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` kosong atau domain
   belum ditambahkan di dashboard Cloudflare Turnstile.
 - **Worker health tidak terbaca di `/admin/status`**: cek `WORKER_HEALTH_URL` dan
-  CORS/akses jaringan dari Vercel ke worker.
+  akses jaringan dari Vercel ke worker (isi setelah worker deploy).
+- **`/api/health` 500**: kemungkinan env wajib kosong; cek log Vercel.
 
-Setelah web berjalan, lanjut ke `T9.2` (Dockerfile & deploy worker) dan `T9.3`
-(cron-job.org).
+Setelah web berjalan, lanjut ke T9.2 (Dockerfile & deploy worker) dan T9.3 (cron-job.org).
