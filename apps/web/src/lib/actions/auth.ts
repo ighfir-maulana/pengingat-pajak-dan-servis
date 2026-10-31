@@ -115,7 +115,7 @@ export async function registerAction(
     }
     return {
       ok: false,
-      error: "Pendaftaran berhasil, tetapi gagal menyimpan persetujuan. Coba lagi.",
+      error: `Pendaftaran berhasil, tetapi gagal menyimpan persetujuan: ${consentError.message}. Coba lagi.`,
     };
   }
 
