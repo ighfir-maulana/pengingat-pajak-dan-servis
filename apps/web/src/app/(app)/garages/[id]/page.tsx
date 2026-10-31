@@ -1,4 +1,4 @@
-import {
+﻿import {
   computeUpcomingReminders,
   daysUntil,
   formatPlate,
@@ -27,7 +27,9 @@ import {
 import { decrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Dasbor garasi · GarasiKita" };
+export const metadata: Metadata = { title: "Dasbor garasi Â· GarasiKita" };
+
+const EMERALD = '#006c4a';
 
 export default async function GarageDashboardPage({
   params,
@@ -84,7 +86,7 @@ export default async function GarageDashboardPage({
         ? daysUntil(row.stnk_5y_due, today)
         : null;
 
-      let plate = "—";
+      let plate = "â€”";
       try {
         plate = formatPlate(decrypt(row.plat_enc, "vehicles.plat"));
       } catch {
@@ -160,7 +162,7 @@ export default async function GarageDashboardPage({
   ).map((reminder) => ({
     id: `${reminder.vehicle_id}|${reminder.kind}|${reminder.offset_days}|${reminder.remind_on}`,
     remindOn: reminder.remind_on,
-    plate: plateById.get(reminder.vehicle_id) ?? "—",
+    plate: plateById.get(reminder.vehicle_id) ?? "â€”",
     kind: reminder.kind,
     offsetDays: reminder.offset_days,
   }));
@@ -174,10 +176,8 @@ export default async function GarageDashboardPage({
           title="Belum ada kendaraan"
           description="Tambahkan kendaraan pertama untuk mulai diingatkan."
           action={
-            <Button asChild className="h-11">
-              <Link href={`/garages/${id}/vehicles/new`}>
-                Tambah kendaraan
-              </Link>
+            <Button asChild className="h-11" style={{ background: EMERALD }}>
+              <Link href={`/garages/${id}/vehicles/new`}>Tambah kendaraan</Link>
             </Button>
           }
         />
@@ -190,11 +190,24 @@ export default async function GarageDashboardPage({
       {waVerified ? null : <WaStatusBanner />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <p
+            className="text-xs font-bold uppercase tracking-wider"
+            style={{ color: EMERALD }}
+          >
+            Dasbor Garasi
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Armada Kendaraan
+          </h1>
+        </div>
         <AttentionSummary counts={counts} />
-        <Button asChild className="hidden h-11 md:inline-flex">
-          <Link href={`/garages/${id}/vehicles/new`}>
-            Tambah kendaraan
-          </Link>
+        <Button
+          asChild
+          className="hidden h-11 md:inline-flex"
+          style={{ background: EMERALD }}
+        >
+          <Link href={`/garages/${id}/vehicles/new`}>Tambah kendaraan</Link>
         </Button>
       </div>
 
