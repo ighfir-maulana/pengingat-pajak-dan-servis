@@ -39,8 +39,14 @@ export default async function NewVehiclePage({
   return (
     <div className="max-w-md space-y-5">
       <div className="space-y-1">
-        <h2 className="headline-md text-primary">Tambah kendaraan</h2>
-        <p className="body-sm text-muted-foreground">
+        <p
+          className="text-xs font-bold uppercase tracking-wider"
+          style={{ color: "#006c4a" }}
+        >
+          Tambah Kendaraan
+        </p>
+        <h2 className="text-xl font-bold text-slate-900">Tambah kendaraan</h2>
+        <p className="text-sm text-slate-600">
           Tanggal ini dipakai untuk menghitung pengingat pajak dan STNK.
         </p>
       </div>
