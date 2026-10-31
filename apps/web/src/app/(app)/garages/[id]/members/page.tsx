@@ -60,6 +60,18 @@ export default async function GarageMembersPage({
 
   return (
     <div className="space-y-6">
+      <div className="space-y-1">
+        <p
+          className="text-xs font-bold uppercase tracking-wider"
+          style={{ color: "#006c4a" }}
+        >
+          Anggota Garasi
+        </p>
+        <h2 className="text-xl font-bold text-slate-900">Anggota &amp; Undangan</h2>
+        <p className="text-sm text-slate-600">
+          Kelola anggota garasi dan undangan yang aktif.
+        </p>
+      </div>
       <MembersList
         garageId={id}
         members={members}
