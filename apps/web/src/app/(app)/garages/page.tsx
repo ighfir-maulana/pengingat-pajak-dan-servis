@@ -8,6 +8,8 @@ import { WaStatusBanner } from "@/components/app/wa-status-banner";
 import { CreateGarageButton } from "@/components/garages/create-garage-dialog";
 import { createClient } from "@/lib/supabase/server";
 
+const EMERALD = "#006c4a";
+
 export const metadata: Metadata = { title: "Garasi · GarasiKita" };
 
 export default async function GaragesPage() {
@@ -39,7 +41,6 @@ export default async function GaragesPage() {
     throw new Error("gagal memuat garasi");
   }
 
-  // Satu garasi: langsung ke dasbornya (TASKS.md T4.1).
   if (garages && garages.length === 1) {
     redirect(`/garages/${garages[0].id}`);
   }
@@ -58,20 +59,57 @@ export default async function GaragesPage() {
           action={<CreateGarageButton />}
         />
       ) : (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Garasi</h1>
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p
+                className="text-xs font-bold uppercase tracking-wider"
+                style={{ color: EMERALD }}
+              >
+                Manajemen Garasi
+              </p>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                Garasi Anda
+              </h1>
+              <p className="text-sm text-slate-600">
+                {list.length} garasi terdaftar. Pilih garasi untuk melihat dasbornya.
+              </p>
+            </div>
             <CreateGarageButton />
           </div>
-          <ul className="space-y-2">
+
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((garage) => (
               <li key={garage.id}>
                 <Link
                   href={`/garages/${garage.id}`}
-                  className="bg-card hover:bg-accent flex items-center justify-between gap-2 rounded-lg border px-4 py-3 transition-colors"
+                  className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
                 >
-                  <span className="truncate font-medium">{garage.name}</span>
-                  <ChevronRight className="text-muted-foreground size-4 shrink-0" />
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
+                      style={{ background: EMERALD }}
+                    >
+                      <House className="size-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {garage.name}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Dibuat{" "}
+                        {new Date(garage.created_at).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden
+                  />
                 </Link>
               </li>
             ))}
