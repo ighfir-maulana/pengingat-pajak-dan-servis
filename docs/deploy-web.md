@@ -60,12 +60,42 @@ Di dashboard Supabase (**Authentication → URL Configuration**):
 Di **Authentication → Providers → Email**:
 - Aktifkan **Confirm email** (disarankan).
 
-Di **Authentication → CAPTCHA**: aktifkan dan isi secret key Turnstile (server side);
-site key-nya dipakai di `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
+## 4. Konfigurasi Supabase untuk produksi
 
-Di **Project Settings → API**: pastikan *Default privileges for new entities* (Data API)
-tetap **OFF** (keputusan X-15). Jalankan Security Advisor dan cek badge eksposur
-Data API di Table Editor.
+Di dashboard Supabase (**Authentication → URL Configuration**):
+- **Site URL**: URL produksi Vercel (`https://garasikita.vercel.app`).
+- **Redirect URLs**: tambahkan `https://garasikita.vercel.app/**`.
+
+Di **Authentication → Providers → Email**: aktifkan **Confirm email** (disarankan).
+
+Di **Authentication → CAPTCHA**: aktifkan dan isi **Secret Key** Turnstile (server side);
+site key-nya dipakai di `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (web env).
+
+### Data API & hak akses (keputusan X-15)
+
+1. Buka **Integrations → Data API** (bukan Project Settings → API).
+2. Bagian **Default privileges for new entities**: pastikan **OFF** (tidak dicentang).
+   - Ini mencegah tabel/fungsi baru otomatis terbuka ke `anon`/`authenticated`.
+   - Akses per tabel sudah diatur eksplisit oleh migrasi (`0002_rls.sql`, `0004_*.sql`).
+3. Di **Integrations → Data API → Exposed tables/functions**: pastikan hanya tabel
+   yang memang perlu diakses client (`profiles`, `garages`, `garage_members`,
+   `invites`, `vehicles`) yang tercentang; tabel mesin pengingat
+   (`wa_verifications`, `reminders`, `message_outbox`, `inbound_messages`,
+   `baileys_auth`, `wa_identities`) **tidak** dicentang.
+
+### Security Advisor & badge eksposur
+
+1. Buka **Database → Advisors → Security Advisor** (atau `/advisors/security`).
+   - Klik **Rerun** setelah migrasi.
+   - Pastikan tidak ada ERROR `rls_disabled_in_public` atau `sensitive_columns_exposed`
+     untuk tabel Anda. WARN/INFO boleh ditinjau.
+2. Buka **Table Editor**: tiap tabel menampilkan badge `RLS enabled` / `RLS disabled`
+   dan badge eksposur Data API. Pastikan:
+   - Semua tabel `public` menampilkan `RLS enabled`.
+   - Tabel mesin pengingat tidak menampilkan badge "Exposed" (tidak terbuka ke client).
+3. (Opsional, verifikasi dari terminal) jalankan `supabase db advisors` atau cek
+   `GET {SUPABASE_URL}/rest/v1/<tabel> ` dengan anon key tanpa login → harus
+   menghasilkan `permission denied`, bukan daftar baris.
 
 ## 5. Deploy
 
