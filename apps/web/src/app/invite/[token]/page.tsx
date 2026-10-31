@@ -37,10 +37,16 @@ export default async function InvitePage({
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
         <div className="space-y-4">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <p
+              className="text-xs font-bold uppercase tracking-wider"
+              style={{ color: "#006c4a" }}
+            >
+              Undangan Garasi
+            </p>
+            <h1 className="text-2xl font-bold text-slate-900">
               Undangan garasi
             </h1>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-slate-600">
               Masuk atau daftar untuk menerima undangan ini.
             </p>
           </div>
@@ -67,10 +73,16 @@ export default async function InvitePage({
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
         <div className="space-y-4">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <p
+              className="text-xs font-bold uppercase tracking-wider"
+              style={{ color: "#006c4a" }}
+            >
+              Undangan Tidak Valid
+            </p>
+            <h1 className="text-2xl font-bold text-slate-900">
               Undangan tidak bisa dipakai
             </h1>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-slate-600">
               {ERROR_MESSAGES[errorCode] ?? ERROR_MESSAGES.unknown}
             </p>
           </div>
@@ -86,10 +98,16 @@ export default async function InvitePage({
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
       <div className="space-y-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <p
+            className="text-xs font-bold uppercase tracking-wider"
+            style={{ color: "#006c4a" }}
+          >
+            Undangan Garasi
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900">
             Undangan garasi
           </h1>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-slate-600">
             Terima undangan untuk bergabung sebagai Member.
           </p>
         </div>
