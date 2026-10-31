@@ -46,8 +46,16 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Pengaturan</h1>
-        <p className="text-muted-foreground text-sm">
+        <p
+          className="text-xs font-bold uppercase tracking-wider"
+          style={{ color: "#006c4a" }}
+        >
+          Pengaturan Akun
+        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          Pengaturan
+        </h1>
+        <p className="text-sm text-slate-600">
           Kelola profil dan pengingat kamu.
         </p>
       </div>
@@ -78,6 +86,7 @@ export default async function SettingsPage() {
             asChild
             variant={waVerified ? "outline" : "default"}
             size="sm"
+            style={waVerified ? undefined : { background: "#006c4a" }}
           >
             <Link href="/verify-wa">
               {waVerified ? "Ubah nomor" : "Verifikasi sekarang"}
