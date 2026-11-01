@@ -101,12 +101,35 @@ export async function registerAction(
 
   // Persetujuan privasi disimpan server-side (belum tentu ada sesi bila
   // konfirmasi email diaktifkan), jadi memakai client admin.
+  const { data: existingProfile } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("id", data.user.id)
+    .maybeSingle();
+  console.log(
+    JSON.stringify({
+      diag: "register",
+      userId: data.user.id,
+      profileExists: !!existingProfile,
+      identities: data.user.identities?.length ?? 0,
+    }),
+  );
+
   const { error: consentError } = await admin.from("consents").upsert(
     { user_id: data.user.id, kind: "privacy_v1" },
     { onConflict: "user_id,kind" },
   );
 
   if (consentError) {
+    console.log(
+      JSON.stringify({
+        diag: "consent-error",
+        code: consentError.code,
+        message: consentError.message,
+        details: consentError.details,
+        hint: consentError.hint,
+      }),
+    );
     // Jangan tinggalkan akun tanpa persetujuan privasi. Hanya hapus bila
     // pengguna benar-benar baru: signUp untuk email yang sudah terdaftar
     // mengembalikan objek user dengan identities kosong.
