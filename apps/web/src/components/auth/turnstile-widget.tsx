@@ -9,12 +9,16 @@ interface TurnstileApi {
       sitekey: string;
       theme?: "auto" | "light" | "dark";
       language?: string;
+      execution?: "render" | "execute";
+      appearance?: "always" | "execute" | "interaction-only";
       callback: (token: string) => void;
       "expired-callback"?: () => void;
       "error-callback"?: () => void;
     },
   ) => string;
   remove: (widgetId: string) => void;
+  execute: (widgetId: string) => void;
+  reset: (widgetId: string) => void;
 }
 
 declare global {
@@ -27,12 +31,17 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const SCRIPT_URL =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
-// Widget Cloudflare Turnstile (T4.6). Bila site key belum diisi, widget tidak
-// dirender; server action tetap memeriksa token bila key tersedia.
+// Widget Cloudflare Turnstile. Bila `manual` true, tantangan hanya dijalankan
+// saat `executeRef.current()` dipanggil (pada submit form), bukan saat halaman
+// dimuat. Bila site key belum diisi, widget tidak dirender.
 export function TurnstileWidget({
   onToken,
+  manual = false,
+  executeRef,
 }: {
   onToken: (token: string | null) => void;
+  manual?: boolean;
+  executeRef?: React.MutableRefObject<(() => void) | null>;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
@@ -56,15 +65,22 @@ export function TurnstileWidget({
         sitekey: key,
         theme: "auto",
         language: "id",
+        execution: manual ? "execute" : "render",
+        appearance: manual ? "interaction-only" : "always",
         callback: (token) => onToken(token),
         "expired-callback": () => onToken(null),
         "error-callback": () => onToken(null),
       });
+      if (executeRef) {
+        executeRef.current = () => {
+          if (widgetId.current && window.turnstile) {
+            window.turnstile.execute(widgetId.current);
+          }
+        };
+      }
       return true;
     }
 
-    // Script bisa sudah selesai dimuat sebelum efek ini berjalan (mis. widget
-    // dipasang ulang), sehingga event "load" tidak akan pernah terpicu lagi.
     function waitForApi() {
       if (render()) {
         return;
@@ -76,7 +92,6 @@ export function TurnstileWidget({
           pollTimer = undefined;
           return;
         }
-        // Berhenti mencoba setelah ~10 detik bila script gagal dimuat.
         if (attempts >= 100 && pollTimer) {
           clearInterval(pollTimer);
           pollTimer = undefined;
@@ -109,16 +124,19 @@ export function TurnstileWidget({
       if (pollTimer) {
         clearInterval(pollTimer);
       }
+      if (executeRef) {
+        executeRef.current = null;
+      }
       if (widgetId.current && window.turnstile) {
         window.turnstile.remove(widgetId.current);
         widgetId.current = null;
       }
     };
-  }, [onToken, siteKey]);
+  }, [onToken, siteKey, manual, executeRef]);
 
   if (!siteKey) {
     return null;
   }
 
-  return <div ref={container} />;
+  return <div ref={container} className={manual ? "hidden" : undefined} />;
 }
