@@ -99,6 +99,27 @@ export async function registerAction(
     return { ok: false, error: "Pendaftaran gagal. Coba lagi sebentar." };
   }
 
+  // Supabase mengembalikan user palsu (identities kosong) bila email sudah
+  // terdaftar, untuk mencegah enumerasi. Pastikan user benar-benar ada.
+  const { data: realUser, error: realUserError } =
+    await admin.auth.admin.getUserById(data.user.id);
+  if (realUserError || !realUser?.user) {
+    return {
+      ok: false,
+      error: "Email ini sudah terdaftar. Silakan masuk.",
+    };
+  }
+
+  // Pastikan profile ada (trigger handle_new_user terkadang tidak jalan,
+  // mis. pada project yang migrasinya belum lengkap). Upsert aman.
+  await admin.from("profiles").upsert(
+    {
+      id: data.user.id,
+      display_name: displayName,
+    },
+    { onConflict: "id" },
+  );
+
   // Persetujuan privasi disimpan server-side (belum tentu ada sesi bila
   // konfirmasi email diaktifkan), jadi memakai client admin.
   const { data: existingProfile } = await admin
@@ -130,12 +151,8 @@ export async function registerAction(
         hint: consentError.hint,
       }),
     );
-    // Jangan tinggalkan akun tanpa persetujuan privasi. Hanya hapus bila
-    // pengguna benar-benar baru: signUp untuk email yang sudah terdaftar
-    // mengembalikan objek user dengan identities kosong.
-    if (data.user.identities && data.user.identities.length > 0) {
-      await admin.auth.admin.deleteUser(data.user.id);
-    }
+    // Jangan tinggalkan akun tanpa persetujuan privasi.
+    await admin.auth.admin.deleteUser(data.user.id).catch(() => {});
     return {
       ok: false,
       error: `Pendaftaran berhasil, tetapi gagal menyimpan persetujuan: ${consentError.message}. Coba lagi.`,
