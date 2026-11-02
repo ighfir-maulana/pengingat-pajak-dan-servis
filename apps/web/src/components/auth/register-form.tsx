@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -171,7 +172,15 @@ export function RegisterForm({ next }: { next?: string }) {
               </FormControl>
               <div className="space-y-1">
                 <FormLabel className="text-sm font-normal">
-                  Saya menyetujui kebijakan privasi.
+                  Saya menyetujui{" "}
+                  <Link
+                    href="/privacy"
+                    className="text-primary underline-offset-4 hover:underline"
+                    target="_blank"
+                  >
+                    kebijakan privasi
+                  </Link>
+                  .
                 </FormLabel>
                 <FormMessage />
               </div>
