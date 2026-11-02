@@ -16,6 +16,12 @@ export default async function RegisterPage({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
       <div className="space-y-6">
+        <Link
+          href="/"
+          className="text-muted-foreground inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
+        >
+          ← Kembali ke beranda
+        </Link>
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-slate-900">Daftar</h1>
           <p className="text-sm text-slate-600">

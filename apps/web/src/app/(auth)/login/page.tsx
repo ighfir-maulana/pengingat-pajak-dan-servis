@@ -22,6 +22,12 @@ export default async function LoginPage({
             Akun kamu sudah dihapus.
           </p>
         ) : null}
+        <Link
+          href="/"
+          className="text-muted-foreground inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
+        >
+          ← Kembali ke beranda
+        </Link>
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-slate-900">Masuk</h1>
           <p className="text-sm text-slate-600">
