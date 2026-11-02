@@ -1,10 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-
-import { Eye, EyeOff } from "lucide-react";
 import {
   Form,
   FormControl,
@@ -87,6 +87,14 @@ export function LoginForm({ next }: { next?: string }) {
             </FormItem>
           )}
         />
+        <div className="text-right">
+          <Link
+            href="/forgot-password"
+            className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+          >
+            Lupa password?
+          </Link>
+        </div>
         {serverError ? (
           <p className="text-sm text-destructive" role="alert">
             {serverError}

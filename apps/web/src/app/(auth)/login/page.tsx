@@ -23,12 +23,6 @@ export default async function LoginPage({
           </p>
         ) : null}
         <div className="space-y-1">
-          <p
-            className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: "#006c4a" }}
-          >
-            Masuk
-          </p>
           <h1 className="text-2xl font-bold text-slate-900">Masuk</h1>
           <p className="text-sm text-slate-600">
             Belum punya akun?{" "}

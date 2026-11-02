@@ -257,16 +257,40 @@ export default async function Home() {
               </Link>
             ))}
           </nav>
-          <Link
-            href={isLoggedIn ? '/garages' : '/login'}
-            className={cn(
-              buttonVariants({ variant: isLoggedIn ? 'default' : 'outline', size: 'sm' }),
-              'h-10 px-4',
-            )}
-            style={isLoggedIn ? { background: EMERALD } : undefined}
-          >
-            {isLoggedIn ? 'Buka garasi' : 'Masuk'}
-          </Link>
+          {isLoggedIn ? (
+            <Link
+              href="/garages"
+              className={cn(
+                buttonVariants({ variant: 'default', size: 'sm' }),
+                'h-10 px-4',
+              )}
+              style={{ background: EMERALD }}
+            >
+              Buka garasi
+            </Link>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'sm' }),
+                  'h-10 px-4',
+                )}
+              >
+                Masuk
+              </Link>
+              <Link
+                href="/register"
+                className={cn(
+                  buttonVariants({ variant: 'default', size: 'sm' }),
+                  'h-10 px-4 text-white',
+                )}
+                style={{ background: EMERALD }}
+              >
+                Daftar
+              </Link>
+            </div>
+          )}
         </div>
       </header>
 

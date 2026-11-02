@@ -122,40 +122,17 @@ export async function registerAction(
 
   // Persetujuan privasi disimpan server-side (belum tentu ada sesi bila
   // konfirmasi email diaktifkan), jadi memakai client admin.
-  const { data: existingProfile } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("id", data.user.id)
-    .maybeSingle();
-  console.log(
-    JSON.stringify({
-      diag: "register",
-      userId: data.user.id,
-      profileExists: !!existingProfile,
-      identities: data.user.identities?.length ?? 0,
-    }),
-  );
-
   const { error: consentError } = await admin.from("consents").upsert(
     { user_id: data.user.id, kind: "privacy_v1" },
     { onConflict: "user_id,kind" },
   );
 
   if (consentError) {
-    console.log(
-      JSON.stringify({
-        diag: "consent-error",
-        code: consentError.code,
-        message: consentError.message,
-        details: consentError.details,
-        hint: consentError.hint,
-      }),
-    );
     // Jangan tinggalkan akun tanpa persetujuan privasi.
     await admin.auth.admin.deleteUser(data.user.id).catch(() => {});
     return {
       ok: false,
-      error: `Pendaftaran berhasil, tetapi gagal menyimpan persetujuan: ${consentError.message}. Coba lagi.`,
+      error: "Pendaftaran berhasil, tetapi gagal menyimpan persetujuan. Coba lagi.",
     };
   }
 
@@ -168,6 +145,33 @@ export async function registerAction(
     ok: true,
     message: "Pendaftaran berhasil. Cek email untuk konfirmasi, lalu masuk.",
   };
+}
+
+export async function requestPasswordReset(
+  email: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parsed = loginSchema.pick({ email: true }).safeParse({ email });
+  if (!parsed.success) {
+    return { ok: false, error: "Email tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const appUrl =
+    process.env.APP_URL?.replace(/\/$/, "") ??
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ??
+    "";
+  const redirectTo = appUrl ? `${appUrl}/reset-password` : undefined;
+
+  const { error } = await supabase.auth.resetPasswordForEmail(
+    parsed.data.email,
+    redirectTo ? { redirectTo } : undefined,
+  );
+
+  if (error) {
+    return { ok: false, error: "Gagal mengirim email reset. Coba lagi." };
+  }
+
+  return { ok: true };
 }
 
 export async function loginAction(input: {
