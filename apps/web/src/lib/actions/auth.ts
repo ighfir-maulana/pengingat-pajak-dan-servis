@@ -149,6 +149,7 @@ export async function registerAction(
 
 export async function requestPasswordReset(
   email: string,
+  captchaToken?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = loginSchema.pick({ email: true }).safeParse({ email });
   if (!parsed.success) {
@@ -164,7 +165,10 @@ export async function requestPasswordReset(
 
   const { error } = await supabase.auth.resetPasswordForEmail(
     parsed.data.email,
-    redirectTo ? { redirectTo } : undefined,
+    {
+      redirectTo,
+      captchaToken,
+    } as Parameters<typeof supabase.auth.resetPasswordForEmail>[1],
   );
 
   if (error) {
