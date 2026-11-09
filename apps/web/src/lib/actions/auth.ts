@@ -168,7 +168,7 @@ export async function requestPasswordReset(
   );
 
   if (error) {
-    return { ok: false, error: "Gagal mengirim email reset. Coba lagi." };
+    return { ok: false, error: `Gagal mengirim email reset: ${error.message}. Coba lagi.` };
   }
 
   return { ok: true };
