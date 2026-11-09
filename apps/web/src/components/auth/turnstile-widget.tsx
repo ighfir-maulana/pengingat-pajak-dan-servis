@@ -66,7 +66,7 @@ export function TurnstileWidget({
         theme: "auto",
         language: "id",
         execution: manual ? "execute" : "render",
-        appearance: manual ? "interaction-only" : "always",
+        appearance: manual ? "always" : "always",
         callback: (token) => onToken(token),
         "expired-callback": () => onToken(null),
         "error-callback": () => onToken(null),
@@ -138,5 +138,5 @@ export function TurnstileWidget({
     return null;
   }
 
-  return <div ref={container} className={manual ? "hidden" : undefined} />;
+  return <div ref={container} />;
 }
