@@ -77,7 +77,7 @@ export async function registerAction(
     if (/captcha/i.test(error.message)) {
       return {
         ok: false,
-        error: "Verifikasi captcha gagal. Coba lagi.",
+        error: `Verifikasi captcha gagal: ${error.message}. Coba lagi.`,
       };
     }
     if (/email address .* is invalid|email_address_invalid/i.test(error.message)) {
