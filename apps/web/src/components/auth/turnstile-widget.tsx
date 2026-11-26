@@ -9,16 +9,12 @@ interface TurnstileApi {
       sitekey: string;
       theme?: "auto" | "light" | "dark";
       language?: string;
-      execution?: "render" | "execute";
-      appearance?: "always" | "execute" | "interaction-only";
       callback: (token: string) => void;
       "expired-callback"?: () => void;
       "error-callback"?: () => void;
     },
   ) => string;
   remove: (widgetId: string) => void;
-  execute: (widgetId: string) => void;
-  reset: (widgetId: string) => void;
 }
 
 declare global {
@@ -31,17 +27,12 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const SCRIPT_URL =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
-// Widget Cloudflare Turnstile. Bila `manual` true, tantangan hanya dijalankan
-// saat `executeRef.current()` dipanggil (pada submit form), bukan saat halaman
-// dimuat. Bila site key belum diisi, widget tidak dirender.
+// Widget Cloudflare Turnstile. Dijalankan sekali saat halaman dimuat (managed
+// mode). Bila site key belum diisi, widget tidak dirender.
 export function TurnstileWidget({
   onToken,
-  manual = false,
-  executeRef,
 }: {
   onToken: (token: string | null) => void;
-  manual?: boolean;
-  executeRef?: React.MutableRefObject<(() => void) | null>;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
@@ -65,19 +56,10 @@ export function TurnstileWidget({
         sitekey: key,
         theme: "auto",
         language: "id",
-        execution: manual ? "execute" : "render",
-        appearance: manual ? "always" : "always",
         callback: (token) => onToken(token),
         "expired-callback": () => onToken(null),
         "error-callback": () => onToken(null),
       });
-      if (executeRef) {
-        executeRef.current = () => {
-          if (widgetId.current && window.turnstile) {
-            window.turnstile.execute(widgetId.current);
-          }
-        };
-      }
       return true;
     }
 
@@ -124,15 +106,12 @@ export function TurnstileWidget({
       if (pollTimer) {
         clearInterval(pollTimer);
       }
-      if (executeRef) {
-        executeRef.current = null;
-      }
       if (widgetId.current && window.turnstile) {
         window.turnstile.remove(widgetId.current);
         widgetId.current = null;
       }
     };
-  }, [onToken, siteKey, manual, executeRef]);
+  }, [onToken, siteKey]);
 
   if (!siteKey) {
     return null;

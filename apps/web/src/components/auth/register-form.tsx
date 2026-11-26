@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -26,8 +26,6 @@ export function RegisterForm({ next }: { next?: string }) {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [widgetKey, setWidgetKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
-  const executeRef = useRef<(() => void) | null>(null);
-  const tokenResolver = useRef<((token: string | null) => void) | null>(null);
   const captchaRequired = Boolean(
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   );
@@ -41,44 +39,17 @@ export function RegisterForm({ next }: { next?: string }) {
     },
   });
 
-  function handleToken(token: string | null) {
-    setCaptchaToken(token);
-    if (tokenResolver.current) {
-      tokenResolver.current(token);
-      tokenResolver.current = null;
-    }
-  }
-
   async function onSubmit(values: RegisterInput) {
     setServerError(null);
     setServerMessage(null);
-    let token = captchaToken;
-    if (captchaRequired && !token) {
-      token = await new Promise<string | null>((resolve) => {
-        tokenResolver.current = resolve;
-        executeRef.current?.();
-        setTimeout(() => {
-          if (tokenResolver.current) {
-            tokenResolver.current(null);
-            tokenResolver.current = null;
-          }
-        }, 10000);
-      });
-      setCaptchaToken(token);
-    }
-    if (captchaRequired && !token) {
-      setServerError("Verifikasi keamanan gagal. Coba lagi.");
-      setWidgetKey((key) => key + 1);
-      return;
-    }
     const result = await registerAction({
       ...values,
       next,
-      captchaToken: token ?? undefined,
+      captchaToken: captchaToken ?? undefined,
     });
     if (!result.ok) {
       setServerError(result.error);
-      // Token Turnstile sekali pakai: reset widget setelah gagal.
+      // Token Turnstile sekali pakai: render ulang widget setelah gagal.
       setCaptchaToken(null);
       setWidgetKey((key) => key + 1);
       return;
@@ -192,9 +163,7 @@ export function RegisterForm({ next }: { next?: string }) {
             <p className="text-sm font-medium">Verifikasi keamanan</p>
             <TurnstileWidget
               key={widgetKey}
-              onToken={handleToken}
-              manual
-              executeRef={executeRef}
+              onToken={setCaptchaToken}
             />
           </div>
         ) : null}
