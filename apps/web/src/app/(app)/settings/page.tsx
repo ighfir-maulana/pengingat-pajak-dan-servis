@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { DeleteAccountCard } from "@/components/app/delete-account-card";
+import { ChangeEmailForm } from "@/components/app/change-email-form";
+import { ChangePasswordForm } from "@/components/app/change-password-form";
 import { EmailRemindersToggle } from "@/components/app/email-reminders-toggle";
 import { ProfileForm } from "@/components/app/profile-form";
 import { Button } from "@/components/ui/button";
@@ -56,7 +58,7 @@ export default async function SettingsPage() {
           Pengaturan
         </h1>
         <p className="text-sm text-slate-600">
-          Kelola profil dan pengingat kamu.
+          Kelola profil, keamanan akun, dan pengingat kamu.
         </p>
       </div>
 
@@ -67,6 +69,31 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <ProfileForm displayName={profile.display_name} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Email</CardTitle>
+          <CardDescription>
+            Email dipakai untuk masuk dan menerima pengingat.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChangeEmailForm currentEmail={user.email ?? "—"} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Password</CardTitle>
+          <CardDescription>
+            Gunakan minimal 8 karakter dan jangan pakai password yang sama di
+            layanan lain.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChangePasswordForm />
         </CardContent>
       </Card>
 

@@ -6,11 +6,13 @@ import {
   todayJakarta,
   type ReminderDue,
 } from "@garage/shared";
-import { Bike, Car } from "lucide-react";
+import { Bike, Car, Pencil } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { DueRow } from "@/components/vehicles/due-row";
 import { PlateBadge } from "@/components/vehicles/plate-badge";
 import { VehicleActionsMenu } from "@/components/vehicles/vehicle-actions-menu";
@@ -135,13 +137,22 @@ export default async function VehicleDetailPage({
           </div>
         </div>
 
-        <VehicleActionsMenu
-          garageId={id}
-          vehicleId={vid}
-          label={vehicle.label}
-          active={vehicle.active}
-          isOwner={isOwner}
-        />
+        <div className="flex shrink-0 items-center gap-1">
+          <Button asChild variant="outline" size="sm" className="h-10">
+            <Link href={`/garages/${id}/vehicles/${vid}/edit`}>
+              <Pencil className="size-4" aria-hidden />
+              <span className="hidden sm:inline">Ubah</span>
+              <span className="sr-only sm:hidden">Ubah kendaraan</span>
+            </Link>
+          </Button>
+          <VehicleActionsMenu
+            garageId={id}
+            vehicleId={vid}
+            label={vehicle.label}
+            active={vehicle.active}
+            isOwner={isOwner}
+          />
+        </div>
       </header>
 
       <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
