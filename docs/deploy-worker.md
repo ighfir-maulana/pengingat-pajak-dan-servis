@@ -1,10 +1,16 @@
 # Deploy Worker (T9.2)
 
 Panduan langkah demi langkah untuk menjalankan worker WhatsApp di produksi
-(Koyeb atau Render) memakai `apps/worker/Dockerfile`.
+memakai `apps/worker/Dockerfile`.
 
 Worker adalah satu-satunya proses yang mengirim pesan WhatsApp dan menerima
 balasan (ARCHITECTURE.md bagian 1). Web tidak boleh dijadikan pengirim pesan.
+
+> **Catatan Koyeb (2026):** setelah bergabung dengan Mistral AI, Koyeb beralih
+> ke infrastruktur AI/agentic dan **menghentikan paket Free/Starter** untuk
+> deployment aplikasi. Koyeb kini hanya untuk pelanggan Pro/Scale/Enterprise
+> atau akses skala besar. Panduan ini karena itu memakai Render (free) atau
+> Fly.io/VPS (berbayar murah) sebagai jalur utama.
 
 ## 1. Prasyarat
 
@@ -46,7 +52,7 @@ Isi di dashboard platform (bukan di image). Jangan commit nilai asli.
 | `HMAC_KEY` | base64 32 byte, sama dengan web |
 | `APP_URL` | `https://garasikita.vercel.app` |
 | `ADMIN_EMAIL` | email penerima alert worker |
-| `PORT` | `8080` (Koyeb/Render biasanya mengisi otomatis) |
+| `PORT` | `8080` (sebagian platform mengisi otomatis) |
 | `SMTP_HOST` | `smtp-relay.brevo.com` |
 | `SMTP_PORT` | `587` |
 | `SMTP_USER` | login SMTP Brevo |
@@ -59,25 +65,25 @@ Isi di dashboard platform (bukan di image). Jangan commit nilai asli.
 `NODE_ENV=production` sudah di-set di image. Jangan menimpanya dengan nilai lain
 di platform, kecuali Anda memang ingin melewati validasi SMTP (tidak disarankan).
 
-## 4. Deploy ke Koyeb
+## 4. Pilihan hosting
 
-1. Buka <https://app.koyeb.com> → **Create Service** → **GitHub**.
-2. Pilih repo ini.
-3. Isi:
-   - **Builder**: Dockerfile.
-   - **Dockerfile location**: `apps/worker/Dockerfile`.
-   - **Build context / Work directory**: kosongkan (akar repo).
-   - **Instance**: Free / Nano.
-   - **Port**: `8080` (HTTP).
-   - **Health check path**: `/health` (opsional; lihat catatan di bagian 2).
-   - **Scaling**: min `1`, max `1` (jangan lebih dari satu worker; dua worker
-     akan berebut pesan dan memicu balasan ganda).
-4. Tambahkan **Environment Variables** dari tabel bagian 3.
-5. Deploy dan tunggu status **Healthy** (boleh tetap *Starting* selama WhatsApp
-   belum login; lihat log).
-6. Buka URL publik worker + `/health`.
+Worker butuh proses yang **hidup terus** dan koneksi **WebSocket keluar** ke
+WhatsApp. Platform serverless (Vercel, Cloud Run, Lambda) tidak cocok.
 
-## 5. Deploy ke Render
+| Platform | Biaya | Kelebihan | Kekurangan |
+|---|---|---|---|
+| **Render** (Web Service, Docker) | Free (750 jam/bulan) | Tanpa kartu, setup cepat | Tidur setelah 15 menit idle; cold start ±50 detik; reconnect WhatsApp setiap bangun |
+| **Fly.io** | ±US$2–3/bulan (kartu wajib) | Selalu hidup, WebSocket stabil, region Singapura | Perlu CLI dan kartu |
+| **Railway** | ±US$5/bulan (Hobby) | Selalu hidup, Docker mudah | Lebih mahal dari Fly untuk 1 proses kecil |
+| **Oracle Cloud Always Free** | Rp0 (kartu verifikasi) | VM ARM selalu hidup, resource besar | Setup manual (SSH, Docker, firewall) |
+| **VPS murah** (Hetzner/Contabo/IDCloudHost) | ±Rp20–60 ribu/bulan | Kendali penuh, selalu hidup | Perlu perawatan OS |
+| **Perangkat sendiri** (PC/Raspberry Pi) | Rp0 | Tanpa biaya bulanan | Butuh listrik+internet stabil; akses publik lewat Cloudflare Tunnel |
+| **Koyeb** | Berbayar (Pro/Scale) | Setup mudah | Free/Starter sudah dihentikan |
+
+Rekomendasi: **Render free** untuk uji coba keluarga (T9.5), lalu pindah ke
+**Fly.io** atau **Oracle Always Free** bila ingin selalu hidup tanpa tidur.
+
+## 5. Deploy ke Render (free)
 
 1. Buka <https://dashboard.render.com> → **New → Web Service**.
 2. Pilih repo ini.
@@ -85,18 +91,93 @@ di platform, kecuali Anda memang ingin melewati validasi SMTP (tidak disarankan)
    - **Runtime**: Docker.
    - **Dockerfile Path**: `./apps/worker/Dockerfile`.
    - **Docker Context**: `.` (akar repo).
-   - **Health Check Path**: `/health` (opsional).
+   - **Health Check Path**: kosongkan (lihat catatan bagian 2).
    - **Instance Type**: Free.
 4. Tambahkan **Environment Variables** dari tabel bagian 3.
 5. Deploy. Catat URL `https://<nama>.onrender.com`.
+6. Login WhatsApp (bagian 9).
 
-> Free tier Render/Koyeb dapat tidur saat idle. cron-job.org memanggil
-> `/health` tiap 5 menit (T9.3) untuk menjaganya tetap hidup dan mengirim email
-> bila gagal.
+Free tier tidur setelah 15 menit tanpa trafik masuk. cron-job.org memanggil
+`/health` tiap 5 menit (T9.3) untuk menjaganya bangun. Bila tetap tidur,
+worker akan reconnect otomatis saat dibangunkan karena sesi tersimpan di
+Supabase.
 
-## 6. Login WhatsApp pertama kali
+## 6. Deploy ke Fly.io (selalu hidup, murah)
 
-1. Buka **Logs** service di dashboard platform.
+1. Pasang `flyctl`: <https://fly.io/docs/flyctl/install/> lalu `fly auth signup`
+   (kartu wajib, ada kuota kecil gratis untuk percobaan).
+2. Dari **akar repo**:
+   ```bash
+   fly launch --no-deploy --dockerfile apps/worker/Dockerfile --name garasikita-worker --region sin
+   ```
+3. Periksa `fly.toml` yang dibuat. Pastikan:
+   ```toml
+   [http_service]
+     internal_port = 8080
+     force_https = true
+     auto_stop_machines = false
+     auto_start_machines = false
+     min_machines_running = 1
+
+   [[vm]]
+     size = "shared-cpu-1x"
+     memory = "256mb"
+   ```
+   `auto_stop_machines = false` penting agar WhatsApp tidak putus setiap idle.
+4. Isi secrets (jangan lewat `fly.toml`):
+   ```bash
+   fly secrets set SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
+     ENC_KEY_V1=... ENC_KEY_CURRENT=v1 HMAC_KEY=... \
+     APP_URL=https://garasikita.vercel.app ADMIN_EMAIL=... \
+     SMTP_HOST=smtp-relay.brevo.com SMTP_PORT=587 \
+     SMTP_USER=... SMTP_PASS=... EMAIL_FROM=...
+   ```
+5. Deploy:
+   ```bash
+   fly deploy
+   ```
+6. Cek `https://garasikita-worker.fly.dev/health`, lalu login WhatsApp
+   (bagian 9). Log: `fly logs`.
+
+> Satu mesin saja. Jangan menaikkan jumlah mesin; dua worker akan berebut
+> pesan dan memicu balasan ganda.
+
+## 7. Deploy ke Oracle Cloud Always Free / VPS
+
+Ringkas untuk VPS (Oracle, Hetzner, Contabo, IDCloudHost):
+
+1. Buat VM Ubuntu 22.04/24.04, buka port `8080` (atau pakai reverse proxy).
+2. Pasang Docker:
+   ```bash
+   curl -fsSL https://get.docker.com | sh
+   ```
+3. Clone repo, lalu build dari akar repo:
+   ```bash
+   git clone <repo> && cd <repo>
+   docker build -f apps/worker/Dockerfile -t garage-worker .
+   ```
+4. Jalankan dengan env file (jangan commit `.env`):
+   ```bash
+   docker run -d --name garage-worker --restart unless-stopped \
+     --env-file /etc/garasikita-worker.env -p 8080:8080 garage-worker
+   ```
+5. Log untuk QR: `docker logs -f garage-worker`.
+6. Pasang firewall hanya untuk port yang perlu; jangan buka port database.
+
+Untuk perangkat sendiri, gunakan Cloudflare Tunnel gratis agar `/health`
+punya URL HTTPS yang bisa dipanggil cron-job.org.
+
+## 8. Koyeb (opsional, berbayar)
+
+Jika Anda memakai Koyeb Pro/Scale: **Create Service → GitHub**, builder
+Dockerfile, path `apps/worker/Dockerfile`, build context akar repo, port HTTP
+`8080`, scaling min=max=1, lalu isi env dari tabel bagian 3. Jangan pasang
+health check platform (lihat catatan bagian 2).
+
+## 9. Login WhatsApp pertama kali
+
+1. Buka **Logs** service di dashboard platform (Render: **Logs**; Fly:
+   `fly logs`; VPS: `docker logs -f garage-worker`).
 2. Cari kode QR yang dicetak worker (teks, bukan gambar).
 3. Di ponsel nomor bot: **WhatsApp → Perangkat tertaut → Tautkan perangkat**,
    lalu pindai QR. QR berlaku sekitar 20 detik; bila kedaluwarsa, restart
@@ -110,7 +191,7 @@ di platform, kecuali Anda memang ingin melewati validasi SMTP (tidak disarankan)
 Sesi WhatsApp disimpan di tabel `baileys_auth` (Supabase), jadi tidak perlu
 volume persisten. Worker yang di-restart tetap terhubung tanpa memindai ulang.
 
-## 7. Verifikasi
+## 10. Verifikasi
 
 - `/health` → `200`, `wa: "open"`, `oldestPendingSec` kecil.
 - `/admin/status` di web menampilkan worker terjangkau (isi `WORKER_HEALTH_URL`
@@ -118,7 +199,7 @@ volume persisten. Worker yang di-restart tetap terhubung tanpa memindai ulang.
 - Kirim satu pesan uji dari cron harian atau tunggu pengingat berikutnya.
 - Balas `BANTUAN` dari nomor terverifikasi; worker harus membalas.
 
-## 8. Troubleshooting
+## 11. Troubleshooting
 
 | Gejala | Penyebab | Solusi |
 |---|---|---|
@@ -126,6 +207,7 @@ volume persisten. Worker yang di-restart tetap terhubung tanpa memindai ulang.
 | `wa: "closed"` terus | QR belum dipindai atau kedaluwarsa | Restart service, pindai QR baru |
 | `loggedOut` di log | Sesi WhatsApp dicabut | Login ulang manual (QR/pairing code) |
 | Worker restart berulang | Platform health check `/health` | Hapus health check platform; pakai cron-job.org |
+| Worker sering reconnect | Free tier tidur (Render) | Tambah ping cron-job.org, atau pindah ke Fly.io/VPS |
 | Pesan tidak terkirim | `DAILY_SEND_CAP` habis atau koneksi tertutup | Cek `/health` dan `/admin/status` |
 | Dua balasan untuk satu pesan | Lebih dari satu instance worker | Set scaling min=max=1 |
 | Data tidak terbaca | `ENC_KEY_*`/`HMAC_KEY` beda dengan web | Samakan nilainya, restart worker |

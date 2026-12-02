@@ -6,7 +6,8 @@
 #   docker build -f apps/worker/Dockerfile -t garage-worker .
 #   docker run --rm --env-file apps/worker/.env -p 8080:8080 garage-worker
 #
-# Di Koyeb/Render: build context = akar repo, Dockerfile = apps/worker/Dockerfile.
+# Di Render/Fly.io/VPS: build context = akar repo, Dockerfile = apps/worker/Dockerfile.
+# Koyeb kini berbayar (paket Free/Starter dihentikan) — lihat docs/deploy-worker.md.
 
 FROM node:22-slim AS base
 ENV PNPM_HOME=/pnpm
