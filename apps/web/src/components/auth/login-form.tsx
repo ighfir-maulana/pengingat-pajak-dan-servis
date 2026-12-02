@@ -15,12 +15,18 @@ import {
 } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { loginAction } from "@/lib/actions/auth";
 import { loginSchema, type LoginInput } from "@/lib/validators/auth";
 
 export function LoginForm({ next }: { next?: string }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [widgetKey, setWidgetKey] = useState(0);
+  const captchaRequired = Boolean(
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+  );
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
@@ -28,9 +34,16 @@ export function LoginForm({ next }: { next?: string }) {
 
   async function onSubmit(values: LoginInput) {
     setServerError(null);
-    const result = await loginAction({ ...values, next });
+    const result = await loginAction({
+      ...values,
+      next,
+      captchaToken: captchaToken ?? undefined,
+    });
     if (!result.ok) {
       setServerError(result.error);
+      // Token Turnstile sekali pakai: render ulang widget setelah gagal.
+      setCaptchaToken(null);
+      setWidgetKey((key) => key + 1);
     }
   }
 
@@ -95,6 +108,12 @@ export function LoginForm({ next }: { next?: string }) {
             Lupa password?
           </Link>
         </div>
+        {captchaRequired ? (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">Verifikasi keamanan</p>
+            <TurnstileWidget key={widgetKey} onToken={setCaptchaToken} />
+          </div>
+        ) : null}
         {serverError ? (
           <p className="text-sm text-destructive" role="alert">
             {serverError}

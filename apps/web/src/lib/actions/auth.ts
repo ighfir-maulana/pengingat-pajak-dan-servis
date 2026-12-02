@@ -77,7 +77,7 @@ export async function registerAction(
     if (/captcha/i.test(error.message)) {
       return {
         ok: false,
-        error: `Verifikasi captcha gagal: ${error.message}. Coba lagi.`,
+        error: "Verifikasi captcha gagal. Selesaikan verifikasi lalu coba lagi.",
       };
     }
     if (/email address .* is invalid|email_address_invalid/i.test(error.message)) {
@@ -172,7 +172,19 @@ export async function requestPasswordReset(
   );
 
   if (error) {
-    return { ok: false, error: `Gagal mengirim email reset: ${error.message}. Coba lagi.` };
+    if (/captcha/i.test(error.message)) {
+      return {
+        ok: false,
+        error: "Verifikasi captcha gagal. Selesaikan verifikasi lalu coba lagi.",
+      };
+    }
+    if (/rate limit|too many/i.test(error.message)) {
+      return {
+        ok: false,
+        error: "Terlalu banyak permintaan email. Coba lagi beberapa saat.",
+      };
+    }
+    return { ok: false, error: "Gagal mengirim email reset. Coba lagi." };
   }
 
   return { ok: true };
@@ -182,6 +194,7 @@ export async function loginAction(input: {
   email: string;
   password: string;
   next?: string;
+  captchaToken?: string;
 }): Promise<AuthResult> {
   const parsed = loginSchema.safeParse({
     email: input.email,
@@ -193,6 +206,10 @@ export async function loginAction(input: {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Data tidak valid.",
     };
+  }
+
+  if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !input.captchaToken) {
+    return { ok: false, error: "Selesaikan verifikasi captcha dulu." };
   }
 
   const admin = createAdminClient();
@@ -226,16 +243,32 @@ export async function loginAction(input: {
   const { data, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
+    options: { captchaToken: input.captchaToken },
   });
 
   if (error) {
+    if (/captcha/i.test(error.message)) {
+      return {
+        ok: false,
+        error: "Verifikasi keamanan gagal. Selesaikan verifikasi lalu coba lagi.",
+      };
+    }
     if (/email not confirmed/i.test(error.message)) {
       return {
         ok: false,
         error: "Email belum dikonfirmasi. Cek kotak masuk lalu coba lagi.",
       };
     }
-    return { ok: false, error: "Email atau password salah." };
+    if (/rate limit|too many/i.test(error.message)) {
+      return {
+        ok: false,
+        error: "Terlalu banyak percobaan masuk. Coba lagi nanti.",
+      };
+    }
+    if (/invalid login credentials|invalid credentials/i.test(error.message)) {
+      return { ok: false, error: "Email atau password salah." };
+    }
+    return { ok: false, error: "Gagal masuk. Coba lagi sebentar." };
   }
 
   // Tujuan eksplisit (mis. link undangan) diprioritaskan.

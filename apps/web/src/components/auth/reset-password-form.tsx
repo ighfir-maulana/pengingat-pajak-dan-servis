@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 
+const INVALID_LINK = "Link reset tidak valid atau sudah kedaluwarsa.";
+
 export function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -18,22 +20,79 @@ export function ResetPasswordForm() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    const supabase = createClient();
+    let cancelled = false;
+
+    // Link recovery bisa tiba dalam beberapa bentuk:
+    // - ?code=... (PKCE)
+    // - ?token_hash=...&type=recovery (template email kustom)
+    // - #access_token=...&refresh_token=...&type=recovery (implicit)
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const code = searchParams.get("code");
-    if (!code) {
-      setError("Link reset tidak valid atau sudah kedaluwarsa.");
+    const tokenHash = searchParams.get("token_hash");
+    const accessToken = hash.get("access_token");
+    const refreshToken = hash.get("refresh_token");
+    const linkError =
+      searchParams.get("error_code") ??
+      searchParams.get("error") ??
+      hash.get("error_code") ??
+      hash.get("error");
+
+    function fail() {
+      if (!cancelled) {
+        setError(INVALID_LINK);
+      }
+    }
+
+    function succeed() {
+      if (cancelled) {
+        return;
+      }
+      // Jangan biarkan token tersimpan di riwayat/URL browser.
+      if (window.location.hash || window.location.search) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+      setReady(true);
+    }
+
+    if (linkError) {
+      fail();
       return;
     }
-    const supabase = createClient();
+
+    if (tokenHash) {
+      supabase.auth
+        .verifyOtp({ type: "recovery", token_hash: tokenHash })
+        .then(({ error }) => (error ? fail() : succeed()))
+        .catch(fail);
+      return;
+    }
+
+    if (code) {
+      supabase.auth
+        .exchangeCodeForSession(code)
+        .then(({ error }) => (error ? fail() : succeed()))
+        .catch(fail);
+      return;
+    }
+
+    if (accessToken && refreshToken) {
+      supabase.auth
+        .setSession({ access_token: accessToken, refresh_token: refreshToken })
+        .then(({ error }) => (error ? fail() : succeed()))
+        .catch(fail);
+      return;
+    }
+
+    // Bila tidak ada parameter, mungkin sesi recovery sudah aktif (cookie).
     supabase.auth
-      .exchangeCodeForSession(code)
-      .then(({ error }) => {
-        if (error) {
-          setError("Link reset tidak valid atau sudah kedaluwarsa.");
-        } else {
-          setReady(true);
-        }
-      })
-      .catch(() => setError("Link reset tidak valid atau sudah kedaluwarsa."));
+      .getSession()
+      .then(({ data }) => (data.session ? succeed() : fail()))
+      .catch(fail);
+
+    return () => {
+      cancelled = true;
+    };
   }, [searchParams]);
 
   async function onSubmit(event: React.FormEvent) {
@@ -53,6 +112,10 @@ export function ResetPasswordForm() {
     const { error } = await supabase.auth.updateUser({ password });
     setSubmitting(false);
     if (error) {
+      if (/session|jwt|expired|not authenticated/i.test(error.message)) {
+        setError("Sesi reset sudah berakhir. Minta link baru.");
+        return;
+      }
       setError("Gagal mengubah password. Coba lagi.");
       return;
     }
