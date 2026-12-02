@@ -144,28 +144,27 @@ Supabase.
 
 ## 7. Deploy ke Oracle Cloud Always Free / VPS
 
-Ringkas untuk VPS (Oracle, Hetzner, Contabo, IDCloudHost):
+**Oracle Cloud Always Free** punya panduan langkah demi langkah tersendiri:
+[`docs/deploy-worker-oracle.md`](./deploy-worker-oracle.md) — mencakup
+pembuatan VM Ampere, dua lapis firewall Oracle (Security List + iptables),
+Docker, login WhatsApp, update, HTTPS opsional, dan risiko reklamasi instance
+idle.
 
-1. Buat VM Ubuntu 22.04/24.04, buka port `8080` (atau pakai reverse proxy).
-2. Pasang Docker:
-   ```bash
-   curl -fsSL https://get.docker.com | sh
-   ```
-3. Clone repo, lalu build dari akar repo:
-   ```bash
-   git clone <repo> && cd <repo>
-   docker build -f apps/worker/Dockerfile -t garage-worker .
-   ```
-4. Jalankan dengan env file (jangan commit `.env`):
-   ```bash
-   docker run -d --name garage-worker --restart unless-stopped \
-     --env-file /etc/garasikita-worker.env -p 8080:8080 garage-worker
-   ```
-5. Log untuk QR: `docker logs -f garage-worker`.
-6. Pasang firewall hanya untuk port yang perlu; jangan buka port database.
+Untuk VPS lain (Hetzner, Contabo, IDCloudHost) langkahnya sama dengan bagian
+"Pasang Docker" dan "Build dan jalankan" di panduan Oracle:
 
-Untuk perangkat sendiri, gunakan Cloudflare Tunnel gratis agar `/health`
-punya URL HTTPS yang bisa dipanggil cron-job.org.
+```bash
+curl -fsSL https://get.docker.com | sh
+git clone <repo> && cd <repo>
+docker build -f apps/worker/Dockerfile -t garage-worker .
+docker run -d --name garage-worker --restart unless-stopped \
+  --env-file /etc/garasikita-worker.env -p 8080:8080 garage-worker
+```
+
+Buka hanya port yang diperlukan (idealnya di belakang reverse proxy HTTPS),
+jangan pernah membuka port database. Untuk perangkat sendiri, gunakan
+Cloudflare Tunnel gratis agar `/health` punya URL HTTPS yang bisa dipanggil
+cron-job.org.
 
 ## 8. Koyeb (opsional, berbayar)
 
