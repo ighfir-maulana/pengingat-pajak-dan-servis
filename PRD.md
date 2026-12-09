@@ -168,12 +168,9 @@ Tujuan: menjelaskan manfaat produk secara rinci dan mengarahkan pengunjung ke Ma
 1. **Hero**
    - Judul: "Pajak dan servis kendaraan keluarga, tak lagi terlewat."
    - Subjudul: "Pengingat otomatis lewat WhatsApp untuk semua motor dan mobil di rumah. Balas satu kata, selesai."
-   - CTA primer sesuai mode; CTA sekunder "Lihat cara kerjanya" (gulir ke bagian 3).
+   - CTA primer sesuai mode; CTA sekunder "Lihat cara kerjanya" (gulir ke bagian Cara kerja).
    - Visual: mockup chat berisi pesan pengingat, balasan "1 SUDAH", dan konfirmasi bot (teks dari bagian 8).
-2. **Masalah** (tiga kartu singkat)
-   - "Tanggal tersebar di STNK dan ingatan masing-masing."
-   - "Baru sadar setelah lewat, lalu berisiko kena denda."
-   - "Semua mengira orang lain yang mengurus."
+2. **Strip angka** (tiga angka): "3 pengingat sebelum jatuh tempo", "2 jenis: pajak dan STNK", "1 garasi untuk seluruh keluarga". Bagian "Masalah" dihapus (DESIGN.md versi 3.0).
 3. **Cara kerja** (tiga langkah bernomor)
    - "Buat garasi dan tambahkan kendaraan."
    - "Undang keluarga lewat satu link."
