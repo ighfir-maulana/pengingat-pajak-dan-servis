@@ -90,13 +90,19 @@ describe("buildReminderMessage", () => {
   });
   it("snapshot banyak item satu garasi", () => {
     expect(
-      buildReminderMessage({ recipientName: "Budi", items: manyItemsSameGarage }),
+      buildReminderMessage({
+        recipientName: "Budi",
+        items: manyItemsSameGarage,
+      }),
     ).toMatchSnapshot();
   });
 
   it("snapshot banyak item lintas garasi (dikelompokkan)", () => {
     expect(
-      buildReminderMessage({ recipientName: "Budi", items: manyItemsMultiGarage }),
+      buildReminderMessage({
+        recipientName: "Budi",
+        items: manyItemsMultiGarage,
+      }),
     ).toMatchSnapshot();
   });
 
@@ -250,9 +256,9 @@ describe("buildReply", () => {
   });
 
   it("BATAL menyebut tanggal lama", () => {
-    expect(
-      buildReply("batal", { label: "Beat Ibu", date: "2026-11-12" }),
-    ).toBe("Pembatalan berhasil. Jatuh tempo Beat Ibu kembali ke 12 Nov 2026.");
+    expect(buildReply("batal", { label: "Beat Ibu", date: "2026-11-12" })).toBe(
+      "Pembatalan berhasil. Jatuh tempo Beat Ibu kembali ke 12 Nov 2026.",
+    );
   });
 
   it("STOP", () => {
@@ -360,7 +366,10 @@ describe("pengingat servis", () => {
   };
 
   it("pesan WA khusus servis memakai kata servis dan diservis", () => {
-    const text = buildReminderMessage({ recipientName: "Ani", items: [service] });
+    const text = buildReminderMessage({
+      recipientName: "Ani",
+      items: [service],
+    });
     expect(text).toContain("pengingat servis kendaraan garasi Rumah");
     expect(text).toContain("ganti oli mesin jatuh tempo 24 Des 2026 (H-14)");
     expect(text).toContain("bila sudah diservis");
@@ -371,7 +380,12 @@ describe("pengingat servis", () => {
       recipientName: "Ani",
       items: [
         service,
-        { ...service, kind: "tax_1y", serviceName: undefined, dueDate: "2026-12-30" },
+        {
+          ...service,
+          kind: "tax_1y",
+          serviceName: undefined,
+          dueDate: "2026-12-30",
+        },
       ],
     });
     expect(text).toContain("pengingat pajak dan servis kendaraan");
@@ -389,7 +403,26 @@ describe("pengingat servis", () => {
       "Pengingat: ganti oli mesin Beat Ibu jatuh tempo 24 Des 2026",
     );
     expect(
-      buildReply("sudah_servis", { label: "Ganti oli Beat Ibu", date: "2027-03-10" }),
+      buildReply("sudah_servis", {
+        label: "Ganti oli Beat Ibu",
+        date: "2027-03-10",
+      }),
     ).toContain("sudah diservis. Servis berikutnya 10 Mar 2027");
+  });
+});
+
+describe("buildStatusReply servis", () => {
+  it("menampilkan nama servis bersama pajak", () => {
+    const text = buildStatusReply([
+      {
+        label: "Beat Ibu",
+        kind: "service",
+        serviceName: "Ganti oli mesin",
+        dueDate: "2026-12-24",
+      },
+      { label: "Avanza", kind: "tax_1y", dueDate: "2026-12-30" },
+    ]);
+    expect(text).toContain("1. Beat Ibu: ganti oli mesin 24 Des 2026");
+    expect(text).toContain("2. Avanza: pajak tahunan 30 Des 2026");
   });
 });
