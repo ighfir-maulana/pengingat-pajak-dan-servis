@@ -15,6 +15,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DueRow } from "@/components/vehicles/due-row";
 import { PlateBadge } from "@/components/vehicles/plate-badge";
+import {
+  ServiceSection,
+  type ServiceItemView,
+} from "@/components/vehicles/service-section";
 import { UndoPaidButton } from "@/components/vehicles/undo-paid-button";
 import { VehicleActionsMenu } from "@/components/vehicles/vehicle-actions-menu";
 import { decrypt } from "@/lib/crypto";
@@ -48,6 +52,7 @@ export default async function VehicleDetailPage({
     { data: vehicle, error: vehicleError },
     { data: events, error: eventsError },
     { data: membership, error: membershipError },
+    { data: serviceRows, error: serviceError },
   ] = await Promise.all([
     supabase
       .from("vehicles")
@@ -67,9 +72,16 @@ export default async function VehicleDetailPage({
       .eq("garage_id", id)
       .eq("user_id", user.id)
       .maybeSingle(),
+    supabase
+      .from("service_items")
+      .select(
+        "id, name, interval_months, last_done, next_due, service_logs(id, old_next_due, created_at, undone_at)",
+      )
+      .eq("vehicle_id", vid)
+      .order("next_due", { ascending: true }),
   ]);
 
-  if (vehicleError || eventsError || membershipError) {
+  if (vehicleError || eventsError || membershipError || serviceError) {
     throw new Error("gagal memuat kendaraan");
   }
 
@@ -105,6 +117,22 @@ export default async function VehicleDetailPage({
     });
   }
   const [nextReminder] = computeUpcomingReminders(vehicleDues, today, 1);
+
+  const serviceItems: ServiceItemView[] = (serviceRows ?? []).map((row) => {
+    const latestLog = [...(row.service_logs ?? [])]
+      .filter((log) => !log.undone_at)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    return {
+      id: row.id,
+      name: row.name,
+      intervalMonths: row.interval_months,
+      lastDone: row.last_done,
+      nextDue: row.next_due,
+      days: daysUntil(row.next_due, today),
+      undoLogId: latestLog?.id ?? null,
+      undoRestoreDue: latestLog?.old_next_due ?? null,
+    };
+  });
 
   const history = events ?? [];
   const undoableId = history.find((event) => !event.undone_at)?.id ?? null;
@@ -240,6 +268,13 @@ export default async function VehicleDetailPage({
           )}
         </section>
       </div>
+
+      <ServiceSection
+        vehicleId={vid}
+        vehicleKind={vehicle.kind === "motor" ? "motor" : "mobil"}
+        items={serviceItems}
+        inactive={inactive}
+      />
     </div>
   );
 }

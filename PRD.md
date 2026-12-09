@@ -148,15 +148,18 @@ Perintah (tidak peka huruf besar/kecil, toleran spasi dan tanda baca):
 - Foto tidak disimpan. Pengguna menyetujui sebelum upload. Batas 5 scan per pengguna per hari. Input manual selalu tersedia.
 
 ### 6.10 Pengingat Servis (v1.1)
-- Item servis per kendaraan: nama (contoh "Ganti oli"), interval dalam bulan, tanggal terakhir. Jatuh tempo = terakhir + interval.
-- Offset pengingat: H-14 dan H-1. Balasan SUDAH mencatat servis hari ini dan menghitung ulang jatuh tempo.
+- Item servis per kendaraan: nama (contoh "Ganti oli mesin"), interval dalam bulan, tanggal servis terakhir. Jatuh tempo = terakhir + interval. Berbasis waktu saja, tanpa kilometer.
+- Saran bawaan per jenis kendaraan (DECISIONS Q-04) tampil saat menambah item; nama dan interval tetap bisa diubah, dan item kustom diperbolehkan.
+- Offset pengingat: H-14 dan H-1, dikirim dalam ringkasan harian yang sama dengan pajak/STNK.
+- Balasan SUDAH mencatat servis hari ini dan menghitung ulang jatuh tempo. BATAL (10 menit) dan tombol Urungkan di web mengembalikan servis terakhir.
+- Servis tidak ikut hitungan Terlambat/Mendesak/Aman maupun kartu fokus dasbor; tampil di panel "Servis rutin" dan detail kendaraan.
 
 ### 6.11 Halaman Depan (`/`)
 
 Tujuan: menjelaskan manfaat produk secara rinci dan mengarahkan pengunjung ke Masuk atau Daftar. Tata letak dan gaya visual ada di DESIGN.md bagian 10.
 
 **Aturan konten (wajib, agar jujur):**
-- Hanya fitur MVP yang dinyatakan tersedia. OCR STNK dan pengingat servis diberi label "Segera hadir".
+- Hanya fitur MVP yang dinyatakan tersedia. OCR STNK diberi label "Segera hadir"; pengingat servis sudah tersedia.
 - Dilarang: klaim "tidak akan pernah terlewat", mengaku sebagai layanan resmi Samsat atau pemerintah, menyiratkan kemitraan resmi dengan WhatsApp, testimoni atau jumlah pengguna fiktif.
 - Wajib menyebut batasan: tanggal diisi pengguna dan sistem tidak mengecek status ke Samsat; pengiriman bergantung pada ketersediaan WhatsApp (ada email cadangan).
 - Jangan memakai logo WhatsApp sebagai logo produk atau menyiratkan kemitraan resmi. Ikon WhatsApp hanya boleh dipakai pada tombol atau tautan yang membuka atau menghubungkan WhatsApp dan di kepala mockup chat (periksa pedoman merek WhatsApp terbaru); mockup chat tidak meniru tampilan aplikasi WhatsApp.
@@ -183,7 +186,7 @@ Tujuan: menjelaskan manfaat produk secara rinci dan mengarahkan pengunjung ke Ma
    - *Email cadangan*: bila WhatsApp bermasalah, pengingat tetap sampai lewat email.
    - *Privasi dijaga*: nomor WhatsApp, plat, dan nama pemilik tersimpan terenkripsi; hanya anggota garasi yang melihat datanya.
    - *Tanpa aplikasi tambahan*: berjalan di browser dan WhatsApp yang sudah kamu pakai.
-   - *Segera hadir* (label khusus): isi data dari foto STNK (selalu kamu konfirmasi dulu) dan pengingat servis berkala.
+   - *Segera hadir* (label khusus): isi data dari foto STNK (selalu kamu konfirmasi dulu).
 5. **Privasi dan kendali** (tiga poin): data terenkripsi; kamu bisa berhenti menerima pesan kapan saja dengan membalas STOP; kamu bisa menghapus akun dan datamu. Tambahan setelah OCR aktif: foto STNK tidak disimpan.
 6. **FAQ** (akordeon, enam pertanyaan)
    - Apakah berbayar? "Gratis. Kuota saat ini 30 pengguna; bila penuh, pendaftaran ditutup sementara."

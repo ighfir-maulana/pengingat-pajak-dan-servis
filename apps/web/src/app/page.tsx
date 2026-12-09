@@ -313,9 +313,9 @@ export default async function Home() {
               </div>
               <div className={CARD}>
                 <IconBubble icon={CalendarClock} />
-                <h3 className="mt-3 text-lg font-extrabold">Pajak tahunan dan 5 tahunan</h3>
+                <h3 className="mt-3 text-lg font-extrabold">Pajak, STNK, dan servis rutin</h3>
                 <p className="text-muted-foreground mt-1 text-sm">
-                  Dua siklus dilacak terpisah untuk motor maupun mobil.
+                  Pajak tahunan, STNK 5 tahunan, dan servis seperti ganti oli, dilacak terpisah untuk motor maupun mobil.
                 </p>
               </div>
               <div className={CARD}>
@@ -347,9 +347,9 @@ export default async function Home() {
                     Segera hadir
                   </span>
                 </div>
-                <h3 className="mt-3 text-lg font-extrabold">Foto STNK dan servis berkala</h3>
+                <h3 className="mt-3 text-lg font-extrabold">Isi data dari foto STNK</h3>
                 <p className="text-muted-foreground mt-1 text-sm">
-                  Isi data dari foto STNK (selalu kamu konfirmasi dulu) dan pengingat servis berkala.
+                  Foto STNK dibaca otomatis, dan kamu selalu mengonfirmasi hasilnya dulu.
                 </p>
               </div>
             </div>

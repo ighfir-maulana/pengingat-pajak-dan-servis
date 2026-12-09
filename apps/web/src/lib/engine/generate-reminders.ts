@@ -4,6 +4,7 @@ import {
   buildReminderEmail,
   buildReminderMessage,
   computeDueReminders,
+  computeServiceReminders,
   orderReminderItems,
   OUTBOX_PAYLOAD_AAD,
   todayJakarta,
@@ -26,22 +27,26 @@ export interface GenerateRemindersResult {
 
 // Langkah 3-7 ARCHITECTURE.md bagian 9.1. Hanya menulis ke tabel; tidak
 // pernah mengirim pesan (web tidak mengirim pesan).
-export async function generateReminders(options: {
-  today?: string;
-} = {}): Promise<GenerateRemindersResult> {
+export async function generateReminders(
+  options: {
+    today?: string;
+  } = {},
+): Promise<GenerateRemindersResult> {
   const admin = createAdminClient();
   const today = options.today ?? todayJakarta();
 
   // 3. Ambil kendaraan (aktif + nonaktif), anggota, dan nama garasi.
-  const [vehiclesResult, membersResult, garagesResult] = await Promise.all([
-    admin
-      .from("vehicles")
-      .select(
-        "id, garage_id, kind, label, plat_enc, tax_1y_due, stnk_5y_due, active",
-      ),
-    admin.from("garage_members").select("garage_id, user_id"),
-    admin.from("garages").select("id, name"),
-  ]);
+  const [vehiclesResult, membersResult, garagesResult, serviceResult] =
+    await Promise.all([
+      admin
+        .from("vehicles")
+        .select(
+          "id, garage_id, kind, label, plat_enc, tax_1y_due, stnk_5y_due, active",
+        ),
+      admin.from("garage_members").select("garage_id, user_id"),
+      admin.from("garages").select("id, name"),
+      admin.from("service_items").select("id, vehicle_id, name, next_due"),
+    ]);
 
   if (vehiclesResult.error) {
     throw vehiclesResult.error;
@@ -52,6 +57,11 @@ export async function generateReminders(options: {
   if (garagesResult.error) {
     throw garagesResult.error;
   }
+  if (serviceResult.error) {
+    throw serviceResult.error;
+  }
+  const serviceItems = serviceResult.data ?? [];
+  const serviceById = new Map(serviceItems.map((item) => [item.id, item]));
 
   const vehicles = vehiclesResult.data ?? [];
   const members = membersResult.data ?? [];
@@ -61,20 +71,36 @@ export async function generateReminders(options: {
 
   // 4. Buat baris reminders yang jatuh tempo (on conflict do nothing).
   const due = computeDueReminders(vehicles, members, today);
-  if (due.length > 0) {
-    const { error } = await admin.from("reminders").upsert(
-      due.map((reminder) => ({
-        user_id: reminder.user_id,
-        vehicle_id: reminder.vehicle_id,
-        kind: reminder.kind,
-        offset_days: reminder.offset_days,
-        due_date: reminder.due_date,
-      })),
-      {
-        onConflict: "user_id,vehicle_id,kind,offset_days,due_date",
-        ignoreDuplicates: true,
-      },
-    );
+  const serviceDue = computeServiceReminders(
+    serviceItems,
+    vehicles,
+    members,
+    today,
+  );
+  const dueRows = [
+    ...due.map((reminder) => ({
+      user_id: reminder.user_id,
+      vehicle_id: reminder.vehicle_id,
+      kind: reminder.kind as string,
+      offset_days: reminder.offset_days,
+      due_date: reminder.due_date,
+      service_item_id: null as string | null,
+    })),
+    ...serviceDue.map((reminder) => ({
+      user_id: reminder.user_id,
+      vehicle_id: reminder.vehicle_id,
+      kind: "service",
+      offset_days: reminder.offset_days,
+      due_date: reminder.due_date,
+      service_item_id: reminder.service_item_id as string | null,
+    })),
+  ];
+  if (dueRows.length > 0) {
+    const { error } = await admin.from("reminders").upsert(dueRows, {
+      onConflict:
+        "user_id,vehicle_id,kind,offset_days,due_date,service_item_id",
+      ignoreDuplicates: true,
+    });
     if (error) {
       throw error;
     }
@@ -84,7 +110,7 @@ export async function generateReminders(options: {
   // kendaraannya nonaktif.
   const { data: openReminders, error: openError } = await admin
     .from("reminders")
-    .select("id, vehicle_id, kind, due_date, status")
+    .select("id, vehicle_id, kind, due_date, status, service_item_id")
     .in("status", ["pending", "queued", "snoozed"]);
   if (openError) {
     throw openError;
@@ -99,11 +125,18 @@ export async function generateReminders(options: {
       staleIds.push(reminder.id);
       continue;
     }
+    if (reminder.kind === "service") {
+      const item = reminder.service_item_id
+        ? serviceById.get(reminder.service_item_id)
+        : undefined;
+      if (!item || item.next_due !== reminder.due_date) {
+        staleIds.push(reminder.id);
+      }
+      continue;
+    }
     if (reminder.kind === "tax_1y" || reminder.kind === "stnk_5y") {
       const currentDue =
-        reminder.kind === "tax_1y"
-          ? vehicle.tax_1y_due
-          : vehicle.stnk_5y_due;
+        reminder.kind === "tax_1y" ? vehicle.tax_1y_due : vehicle.stnk_5y_due;
       if (currentDue !== reminder.due_date) {
         staleIds.push(reminder.id);
       }
@@ -125,7 +158,9 @@ export async function generateReminders(options: {
   const [pendingResult, snoozedResult] = await Promise.all([
     admin
       .from("reminders")
-      .select("id, user_id, vehicle_id, kind, offset_days, due_date, status")
+      .select(
+        "id, user_id, vehicle_id, kind, offset_days, due_date, status, service_item_id",
+      )
       .eq("status", "pending")
       // Pengingat hanya dibuat untuk jatuh tempo yang belum lewat. Baris
       // pending yang tertinggal dari jadwal lama tidak boleh dikirim lagi
@@ -133,7 +168,9 @@ export async function generateReminders(options: {
       .gte("due_date", today),
     admin
       .from("reminders")
-      .select("id, user_id, vehicle_id, kind, offset_days, due_date, status")
+      .select(
+        "id, user_id, vehicle_id, kind, offset_days, due_date, status, service_item_id",
+      )
       .eq("status", "snoozed")
       .lte("snoozed_until", today),
   ]);
@@ -145,7 +182,10 @@ export async function generateReminders(options: {
     throw snoozedResult.error;
   }
 
-  const digestRows = [...(pendingResult.data ?? []), ...(snoozedResult.data ?? [])];
+  const digestRows = [
+    ...(pendingResult.data ?? []),
+    ...(snoozedResult.data ?? []),
+  ];
   if (digestRows.length === 0) {
     return { created: 0 };
   }
@@ -183,8 +223,7 @@ export async function generateReminders(options: {
       continue;
     }
 
-    const useWhatsApp =
-      profile.wa_verified_at !== null && !profile.wa_opt_out;
+    const useWhatsApp = profile.wa_verified_at !== null && !profile.wa_opt_out;
     const useEmail = !useWhatsApp && profile.email_reminders;
     if (!useWhatsApp && !useEmail) {
       continue;
@@ -199,7 +238,18 @@ export async function generateReminders(options: {
 
     const items: GeneratedItem[] = [];
     for (const row of rows) {
-      if (row.kind !== "tax_1y" && row.kind !== "stnk_5y") {
+      if (
+        row.kind !== "tax_1y" &&
+        row.kind !== "stnk_5y" &&
+        row.kind !== "service"
+      ) {
+        continue;
+      }
+      const serviceItem =
+        row.kind === "service" && row.service_item_id
+          ? serviceById.get(row.service_item_id)
+          : undefined;
+      if (row.kind === "service" && !serviceItem) {
         continue;
       }
       const vehicle = vehicleById.get(row.vehicle_id);
@@ -218,7 +268,8 @@ export async function generateReminders(options: {
         reminderId: row.id,
         label: vehicle.label,
         plat,
-        kind: row.kind as DueKind,
+        kind: row.kind as DueKind | "service",
+        ...(serviceItem ? { serviceName: serviceItem.name } : {}),
         dueDate: row.due_date,
         offsetDays: row.offset_days,
         garageName: garageNames.get(vehicle.garage_id) ?? "Garasi",

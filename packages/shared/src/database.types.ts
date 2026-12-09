@@ -346,6 +346,7 @@ export type Database = {
           id: string
           kind: string
           offset_days: number
+          service_item_id: string | null
           snoozed_until: string | null
           status: string
           user_id: string
@@ -357,6 +358,7 @@ export type Database = {
           id?: string
           kind: string
           offset_days: number
+          service_item_id?: string | null
           snoozed_until?: string | null
           status?: string
           user_id: string
@@ -368,6 +370,7 @@ export type Database = {
           id?: string
           kind?: string
           offset_days?: number
+          service_item_id?: string | null
           snoozed_until?: string | null
           status?: string
           user_id?: string
@@ -386,6 +389,94 @@ export type Database = {
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_items: {
+        Row: {
+          created_at: string
+          id: string
+          interval_months: number
+          last_done: string
+          name: string
+          next_due: string
+          updated_at: string
+          vehicle_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          interval_months: number
+          last_done: string
+          name: string
+          next_due: string
+          updated_at?: string
+          vehicle_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          interval_months?: number
+          last_done?: string
+          name?: string
+          next_due?: string
+          updated_at?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_items_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_logs: {
+        Row: {
+          actor_user_id: string | null
+          created_at: string
+          id: string
+          new_last_done: string
+          new_next_due: string
+          old_last_done: string
+          old_next_due: string
+          service_item_id: string
+          source: string
+          undone_at: string | null
+        }
+        Insert: {
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          new_last_done: string
+          new_next_due: string
+          old_last_done: string
+          old_next_due: string
+          service_item_id: string
+          source: string
+          undone_at?: string | null
+        }
+        Update: {
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          new_last_done?: string
+          new_next_due?: string
+          old_last_done?: string
+          old_next_due?: string
+          service_item_id?: string
+          source?: string
+          undone_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_logs_service_item_id_fkey"
+            columns: ["service_item_id"]
+            isOneToOne: false
+            referencedRelation: "service_items"
             referencedColumns: ["id"]
           },
         ]
@@ -617,6 +708,15 @@ export type Database = {
         }
         Returns: number
       }
+      mark_service_done: {
+        Args: {
+          p_item_id: string
+          p_new_last_done: string
+          p_new_next_due: string
+        }
+        Returns: number
+      }
+      undo_service_done: { Args: { p_log_id: string }; Returns: number }
       undo_vehicle_paid: { Args: { p_event_id: string }; Returns: number }
       signup_status: {
         Args: Record<PropertyKey, never>

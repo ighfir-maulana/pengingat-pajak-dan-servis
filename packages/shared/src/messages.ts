@@ -15,10 +15,38 @@ function kindLabel(kind: DueKind): string {
     : "pajak tahunan";
 }
 
+// Nama servis dipakai apa adanya di tengah kalimat, huruf pertama dikecilkan
+// ("Ganti oli mesin" -> "ganti oli mesin").
+function itemKindLabel(item: ReminderItem): string {
+  if (item.kind === "service") {
+    const name = item.serviceName?.trim() || "servis rutin";
+    return name.charAt(0).toLowerCase() + name.slice(1);
+  }
+  return kindLabel(item.kind);
+}
+
+function topic(items: readonly ReminderItem[]): string {
+  const service = items.filter((item) => item.kind === "service").length;
+  if (service === 0) {
+    return "pajak kendaraan";
+  }
+  return service === items.length ? "servis kendaraan" : "pajak dan servis kendaraan";
+}
+
+function paidVerb(items: readonly ReminderItem[]): string {
+  const service = items.filter((item) => item.kind === "service").length;
+  if (service === 0) {
+    return "dibayar";
+  }
+  return service === items.length ? "diservis" : "dibayar atau diservis";
+}
+
 export interface ReminderItem {
   label: string;
   plat: string;
-  kind: DueKind;
+  kind: DueKind | "service";
+  /** Nama item servis; dipakai bila `kind` = "service". */
+  serviceName?: string;
   dueDate: string;
   /** Offset pengingat (30/7/1), dipakai untuk label H-xx pada pesan WA. */
   offsetDays: number;
@@ -88,7 +116,7 @@ function ensureNonEmpty(items: readonly ReminderItem[], fnName: string): void {
 }
 
 function formatItemLine(item: ReminderItem, dueSuffix: string): string {
-  return `${item.label} (${formatPlate(item.plat)}): ${kindLabel(item.kind)} jatuh tempo ${formatDisplayDate(item.dueDate)} (${dueSuffix})`;
+  return `${item.label} (${formatPlate(item.plat)}): ${itemKindLabel(item)} jatuh tempo ${formatDisplayDate(item.dueDate)} (${dueSuffix})`;
 }
 
 // Baris item bernomor (1..N) per kelompok garasi. Bila lintas garasi,
@@ -126,8 +154,8 @@ export function buildReminderMessage(input: ReminderMessageInput): string {
   const multiGarage = groups.length > 1;
 
   const header = multiGarage
-    ? `Halo ${input.recipientName}, pengingat pajak kendaraan:`
-    : `Halo ${input.recipientName}, pengingat pajak kendaraan garasi ${groups[0].garageName}:`;
+    ? `Halo ${input.recipientName}, pengingat ${topic(input.items)}:`
+    : `Halo ${input.recipientName}, pengingat ${topic(input.items)} garasi ${groups[0].garageName}:`;
 
   const lines = [
     header,
@@ -135,7 +163,7 @@ export function buildReminderMessage(input: ReminderMessageInput): string {
       `${n}. ${formatItemLine(item, `H-${item.offsetDays}`)}`,
     ),
     "",
-    "Balas *1 SUDAH* bila sudah dibayar, atau *1 TUNDA* untuk diingatkan besok.",
+    `Balas *1 SUDAH* bila sudah ${paidVerb(input.items)}, atau *1 TUNDA* untuk diingatkan besok.`,
     "Balas *STOP* untuk berhenti menerima pesan ini.",
   ];
 
@@ -169,14 +197,17 @@ function reasonText(reason: EmailReason): string {
 function buildEmailSubject(items: readonly ReminderItem[]): string {
   if (items.length === 1) {
     const item = items[0];
-    return `Pengingat: pajak ${item.label} jatuh tempo ${formatDisplayDate(item.dueDate)}`;
+    const what =
+      item.kind === "service" ? itemKindLabel(item) : `pajak ${item.label}`;
+    const who = item.kind === "service" ? ` ${item.label}` : "";
+    return `Pengingat: ${what}${who} jatuh tempo ${formatDisplayDate(item.dueDate)}`;
   }
 
   const nearest = items.reduce(
     (min, item) => (item.dueDate < min ? item.dueDate : min),
     items[0].dueDate,
   );
-  return `Pengingat: ${items.length} jatuh tempo pajak kendaraan, terdekat ${formatDisplayDate(nearest)}`;
+  return `Pengingat: ${items.length} jatuh tempo ${topic(items)}, terdekat ${formatDisplayDate(nearest)}`;
 }
 
 // Email gabungan (fallback atau penerima tanpa WA aktif) — PRD bagian 8.
@@ -191,8 +222,8 @@ export function buildReminderEmail(
   const multiGarage = groups.length > 1;
 
   const intro = multiGarage
-    ? "Pengingat pajak kendaraan:"
-    : `Pengingat pajak kendaraan garasi ${groups[0].garageName}:`;
+    ? `Pengingat ${topic(items)}:`
+    : `Pengingat ${topic(items)} garasi ${groups[0].garageName}:`;
 
   const lines = [
     `Halo ${ctx.recipientName},`,
@@ -202,7 +233,7 @@ export function buildReminderEmail(
       `${n}. ${formatItemLine(item, `${daysUntil(item.dueDate, ctx.today)} hari lagi`)}`,
     ),
     "",
-    `Buka garasi untuk menandai sudah dibayar atau mengubah tanggal: ${ctx.garageUrl}`,
+    `Buka garasi untuk menandai sudah ${paidVerb(items)} atau mengubah tanggal: ${ctx.garageUrl}`,
     "",
     reasonText(ctx.reason),
   ];
@@ -216,6 +247,7 @@ export function buildReminderEmail(
 export type ReplyKind =
   | "verified"
   | "sudah"
+  | "sudah_servis"
   | "tunda"
   | "batal"
   | "stop"
@@ -249,6 +281,10 @@ export function buildReply(kind: ReplyKind, vars: ReplyVars = {}): string {
     case "sudah": {
       const { label, date } = requireLabelAndDate(kind, vars);
       return `Tercatat: ${label} sudah diperpanjang. Jatuh tempo berikutnya ${formatDisplayDate(date)}. Salah catat? Balas BATAL dalam 10 menit.`;
+    }
+    case "sudah_servis": {
+      const { label, date } = requireLabelAndDate(kind, vars);
+      return `Tercatat: ${label} sudah diservis. Servis berikutnya ${formatDisplayDate(date)}. Salah catat? Balas BATAL dalam 10 menit.`;
     }
     case "tunda":
       return "Siap, saya ingatkan lagi besok pukul 08:00.";
@@ -295,7 +331,7 @@ export function buildStatusReply(items: readonly StatusReplyItem[]): string {
 export function buildHelpReply(): string {
   return [
     "Daftar perintah:",
-    "1 SUDAH - tandai sudah dibayar",
+    "1 SUDAH - tandai sudah dibayar atau diservis",
     "1 TUNDA - ingatkan lagi besok",
     "BATAL - batalkan SUDAH terakhir (maks 10 menit)",
     "STATUS - jatuh tempo terdekat",

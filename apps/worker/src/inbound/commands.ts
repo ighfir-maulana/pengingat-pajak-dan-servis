@@ -13,6 +13,7 @@ import {
   buildHelpReply,
   buildReply,
   buildStatusReply,
+  computeServiceNextDue,
   OUTBOX_PAYLOAD_AAD,
   todayJakarta,
 } from "@garage/shared";
@@ -25,6 +26,7 @@ type ReminderRow = Tables<"reminders">;
 type VehicleRow = Tables<"vehicles">;
 type OutboxRow = Tables<"message_outbox">;
 type TaxEventRow = Tables<"tax_events">;
+type ServiceItemRow = Tables<"service_items">;
 
 /** Perintah selain VERIF; VERIF ditangani verify.ts. */
 export type ParsedInboundCommand = Exclude<ParsedCommand, { kind: "verif" }>;
@@ -46,6 +48,8 @@ interface TargetItem {
   n: number;
   reminder: ReminderRow;
   vehicle: VehicleRow;
+  /** Terisi bila pengingat ini untuk item servis. */
+  service?: ServiceItemRow;
 }
 
 interface LoadedContext {
@@ -158,6 +162,24 @@ async function loadContext(
     return { items: [], payloadNs };
   }
 
+  const serviceIds = Array.from(
+    new Set(
+      reminders
+        .map((reminder) => reminder.service_item_id)
+        .filter((id): id is string => typeof id === "string"),
+    ),
+  );
+  const serviceById = new Map<string, ServiceItemRow>();
+  if (serviceIds.length > 0) {
+    const { data: serviceRows } = await deps.supabase
+      .from("service_items")
+      .select("*")
+      .in("id", serviceIds);
+    for (const row of serviceRows ?? []) {
+      serviceById.set(row.id, row);
+    }
+  }
+
   const reminderById = new Map(reminders.map((row) => [row.id, row]));
   const vehicleById = new Map(vehicles.map((row) => [row.id, row]));
   const items: TargetItem[] = [];
@@ -167,15 +189,27 @@ async function loadContext(
     if (!reminder || reminder.user_id !== profileId) {
       continue;
     }
-    if (!isDueKind(reminder.kind)) {
-      continue;
-    }
     if (reminder.status === "done" || reminder.status === "cancelled") {
       continue;
     }
 
     const vehicle = vehicleById.get(reminder.vehicle_id);
     if (!vehicle || !vehicle.active) {
+      continue;
+    }
+
+    if (reminder.kind === "service") {
+      const service = reminder.service_item_id
+        ? serviceById.get(reminder.service_item_id)
+        : undefined;
+      if (!service || service.next_due !== reminder.due_date) {
+        continue;
+      }
+      items.push({ n: payloadItem.n, reminder, vehicle, service });
+      continue;
+    }
+
+    if (!isDueKind(reminder.kind)) {
       continue;
     }
     if (currentDue(vehicle, reminder.kind) !== reminder.due_date) {
@@ -234,6 +268,124 @@ async function sendReply(
   }
 }
 
+// SUDAH untuk item servis: servis terakhir = hari ini, jatuh tempo dihitung
+// ulang dari interval (PRD 6.10), dicatat di service_logs agar bisa dibatalkan.
+async function executeServiceSudah(
+  deps: ExecuteDeps,
+  service: ServiceItemRow,
+  vehicle: VehicleRow,
+  input: ExecuteInput,
+  now: Date,
+): Promise<string> {
+  const today = todayJakarta(now);
+  const newDue = computeServiceNextDue(today, service.interval_months);
+  const oldLastDone = service.last_done;
+  const oldNextDue = service.next_due;
+
+  const { error: updateError } = await deps.supabase
+    .from("service_items")
+    .update({
+      last_done: today,
+      next_due: newDue,
+      updated_at: now.toISOString(),
+    })
+    .eq("id", service.id);
+  if (updateError) {
+    logger.error("inbound: gagal memperbarui servis");
+    return "command:error";
+  }
+
+  const { error: logError } = await deps.supabase.from("service_logs").insert({
+    service_item_id: service.id,
+    old_last_done: oldLastDone,
+    old_next_due: oldNextDue,
+    new_last_done: today,
+    new_next_due: newDue,
+    source: "wa",
+    actor_user_id: input.profileId,
+  });
+  if (logError) {
+    logger.error("inbound: gagal mencatat service_logs");
+    return "command:error";
+  }
+
+  await deps.supabase
+    .from("reminders")
+    .update({ status: "done" })
+    .eq("service_item_id", service.id)
+    .eq("due_date", oldNextDue)
+    .in("status", ["pending", "queued", "sent", "snoozed"]);
+
+  await sendReply(
+    deps,
+    input.senderPhone,
+    buildReply("sudah_servis", {
+      label: `${service.name} (${vehicle.label})`,
+      date: newDue,
+    }),
+  );
+  return "command:sudah";
+}
+
+// BATAL untuk servis terakhir: kembalikan tanggal lama dan buka lagi pengingat.
+async function undoServiceLog(
+  deps: ExecuteDeps,
+  log: Tables<"service_logs">,
+  input: ExecuteInput,
+  now: Date,
+): Promise<string> {
+  const { data: service } = await deps.supabase
+    .from("service_items")
+    .select("*")
+    .eq("id", log.service_item_id)
+    .maybeSingle();
+  const { data: vehicle } = service
+    ? await deps.supabase
+        .from("vehicles")
+        .select("*")
+        .eq("id", service.vehicle_id)
+        .maybeSingle()
+    : { data: null };
+  if (!service || !vehicle) {
+    await sendReply(deps, input.senderPhone, buildReply("no_active"));
+    return "command:no_active";
+  }
+
+  const { error } = await deps.supabase
+    .from("service_items")
+    .update({
+      last_done: log.old_last_done,
+      next_due: log.old_next_due,
+      updated_at: now.toISOString(),
+    })
+    .eq("id", service.id);
+  if (error) {
+    logger.error("inbound: gagal mengembalikan servis");
+    return "command:error";
+  }
+
+  await deps.supabase
+    .from("service_logs")
+    .update({ undone_at: now.toISOString() })
+    .eq("id", log.id);
+  await deps.supabase
+    .from("reminders")
+    .update({ status: "sent" })
+    .eq("service_item_id", service.id)
+    .eq("due_date", log.old_next_due)
+    .eq("status", "done");
+
+  await sendReply(
+    deps,
+    input.senderPhone,
+    buildReply("batal", {
+      label: `${service.name} (${vehicle.label})`,
+      date: log.old_next_due,
+    }),
+  );
+  return "command:batal";
+}
+
 async function executeSudah(
   deps: ExecuteDeps,
   item: TargetItem,
@@ -241,6 +393,9 @@ async function executeSudah(
   now: Date,
 ): Promise<string> {
   const { reminder, vehicle } = item;
+  if (item.service) {
+    return executeServiceSudah(deps, item.service, vehicle, input, now);
+  }
   if (!isDueKind(reminder.kind)) {
     return "command:no_active";
   }
@@ -360,6 +515,25 @@ async function executeBatal(
     .limit(1)
     .maybeSingle();
 
+  const { data: latestLog } = await deps.supabase
+    .from("service_logs")
+    .select("*")
+    .eq("actor_user_id", input.profileId)
+    .eq("source", "wa")
+    .is("undone_at", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  // Aksi SUDAH terakhir bisa pajak/STNK atau servis; ambil yang lebih baru.
+  if (
+    latestLog &&
+    (!latest || latestLog.created_at > latest.created_at) &&
+    now.getTime() - new Date(latestLog.created_at).getTime() <= UNDO_WINDOW_MS
+  ) {
+    return undoServiceLog(deps, latestLog, input, now);
+  }
+
   if (error || !latest) {
     await sendReply(deps, input.senderPhone, buildReply("no_active"));
     return "command:no_active";
@@ -382,8 +556,7 @@ async function executeBatal(
     .eq("created_at", latest.created_at)
     .is("undone_at", null);
 
-  const events: TaxEventRow[] =
-    batch && batch.length > 0 ? batch : [latest];
+  const events: TaxEventRow[] = batch && batch.length > 0 ? batch : [latest];
 
   const { data: vehicle, error: vehicleError } = await deps.supabase
     .from("vehicles")
@@ -440,8 +613,7 @@ async function executeBatal(
       .eq("status", "done");
   }
 
-  const primary =
-    events.find((event) => event.kind === "tax_1y") ?? events[0];
+  const primary = events.find((event) => event.kind === "tax_1y") ?? events[0];
   await sendReply(
     deps,
     input.senderPhone,
