@@ -251,6 +251,36 @@ export async function markPaid(input: {
   return { ok: true };
 }
 
+// Urungkan perubahan jatuh tempo terakhir (mis. salah tekan "sudah dibayar").
+export async function undoPaid(input: {
+  eventId: string;
+}): Promise<MarkPaidResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
+  }
+
+  const { error } = await supabase.rpc("undo_vehicle_paid", {
+    p_event_id: input.eventId,
+  });
+
+  if (error) {
+    if (error.message.includes("not_latest")) {
+      return { ok: false, error: "Hanya perubahan terbaru yang bisa diurungkan." };
+    }
+    if (error.message.includes("not_undoable")) {
+      return { ok: false, error: "Perubahan ini tidak bisa diurungkan." };
+    }
+    return { ok: false, error: "Gagal mengurungkan. Coba lagi." };
+  }
+
+  return { ok: true };
+}
+
 // Semua anggota boleh menonaktifkan/mengaktifkan (RLS update anggota).
 export async function setVehicleActive(input: {
   garageId: string;
