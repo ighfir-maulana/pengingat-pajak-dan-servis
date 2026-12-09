@@ -177,7 +177,7 @@ export default async function AdminStatusPage() {
         <div className="space-y-1">
           <p
             className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: "#006c4a" }}
+            style={{ color: "var(--ink-warm)" }}
           >
             Status Sistem
           </p>

@@ -10,7 +10,7 @@ export default function ResetPasswordPage() {
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
       <div className="space-y-6">
         <div className="space-y-1">
-          <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "#006c4a" }}>
+          <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--ink-warm)" }}>
             Reset Password
           </p>
           <h1 className="text-2xl font-bold text-slate-900">Buat password baru</h1>

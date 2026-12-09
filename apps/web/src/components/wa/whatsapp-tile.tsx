@@ -32,10 +32,12 @@ export function WhatsAppTile({
       )}
     >
       <div className="flex items-center gap-2">
-        <MessageCircle
-          className="text-whatsapp-graphic size-5"
+        <span
           aria-hidden
-        />
+          className="bg-primary text-brand flex size-8 items-center justify-center rounded-full"
+        >
+          <MessageCircle className="size-4" />
+        </span>
         <p className="headline-sm text-primary">Pengingat WhatsApp</p>
       </div>
 
@@ -46,7 +48,7 @@ export function WhatsAppTile({
           {botText}
         </p>
         {userText ? (
-          <p className="bg-status-aman text-status-aman-foreground border-status-aman-border body-md ml-auto max-w-[85%] rounded-2xl border px-3 py-2">
+          <p className="bg-primary text-primary-foreground body-md ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm px-3 py-2 font-semibold">
             {userText}
           </p>
         ) : null}

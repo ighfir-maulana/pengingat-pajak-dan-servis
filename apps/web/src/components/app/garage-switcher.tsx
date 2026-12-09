@@ -37,12 +37,12 @@ export function GarageSwitcher({ garages }: { garages: GarageOption[] }) {
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1 px-2 text-sm font-medium"
+            className="text-on-dark hover:bg-navy-2 gap-1 px-2 text-sm font-semibold hover:text-white"
           >
             <span className="max-w-24 truncate">
               {active?.name ?? "Garasi"}
             </span>
-            <ChevronDown className="text-muted-foreground size-4" />
+            <ChevronDown className="text-on-dark size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">

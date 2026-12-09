@@ -49,10 +49,7 @@ export function ReminderSchedule({
               <span className="body-sm text-muted-foreground">
                 {KIND_LABEL[item.kind]}
               </span>
-              <span
-                className="ml-auto shrink-0 rounded-full px-2 py-0.5 text-xs font-bold text-white"
-                style={{ background: "#006c4a" }}
-              >
+              <span className="bg-primary text-brand ml-auto shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold">
                 H-{item.offsetDays}
               </span>
             </li>

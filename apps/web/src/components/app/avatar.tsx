@@ -19,8 +19,8 @@ export function Avatar({
       className={cn(
         "label-md flex size-8 shrink-0 items-center justify-center rounded-full",
         tone === "inverse"
-          ? "bg-primary text-primary-foreground"
-          : "bg-border text-primary",
+          ? "bg-brand text-brand-foreground font-extrabold"
+          : "bg-primary text-brand",
         className,
       )}
     >

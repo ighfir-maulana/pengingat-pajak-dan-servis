@@ -18,8 +18,13 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         inverse: "bg-white text-primary shadow-sm hover:bg-white/90",
+        // CTA kuning (DESIGN.md 5.1); teks navy. Varian `whatsapp` dipertahankan
+        // sebagai alias agar pemanggil lama tidak berubah.
+        accent:
+          "bg-brand text-brand-foreground font-extrabold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_6px_0_-2px_var(--brand-hover)] transition-all",
         whatsapp:
-          "bg-whatsapp text-primary-foreground shadow-sm hover:bg-whatsapp-hover",
+          "bg-brand text-brand-foreground font-extrabold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_6px_0_-2px_var(--brand-hover)] transition-all",
+        line: "border border-slate-600 bg-transparent text-white hover:border-white",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

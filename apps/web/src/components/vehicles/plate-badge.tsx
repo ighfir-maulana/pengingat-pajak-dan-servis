@@ -39,7 +39,7 @@ export function PlateBadge({
       className={cn(
         "inline-flex items-center gap-2 rounded-md border-2 px-3 py-1",
         variant === "dark"
-          ? "border-primary bg-primary text-primary-foreground"
+          ? "border-primary bg-primary text-brand"
           : "border-white bg-white text-primary",
         className,
       )}
