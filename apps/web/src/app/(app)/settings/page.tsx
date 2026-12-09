@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/app/page-header";
 import { DeleteAccountCard } from "@/components/app/delete-account-card";
 import { ChangeEmailForm } from "@/components/app/change-email-form";
 import { ChangePasswordForm } from "@/components/app/change-password-form";
@@ -46,21 +47,11 @@ export default async function SettingsPage() {
   const waVerified = profile.wa_verified_at != null;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <p
-          className="text-xs font-bold uppercase tracking-wider"
-          style={{ color: "var(--ink-warm)" }}
-        >
-          Pengaturan Akun
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Pengaturan
-        </h1>
-        <p className="text-sm text-slate-600">
-          Kelola profil, keamanan akun, dan pengingat kamu.
-        </p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader
+        title="Pengaturan"
+        description="Profil, keamanan akun, dan pengingat."
+      />
 
       <Card>
         <CardHeader>
@@ -76,7 +67,7 @@ export default async function SettingsPage() {
         <CardHeader>
           <CardTitle>Email</CardTitle>
           <CardDescription>
-            Email dipakai untuk masuk dan menerima pengingat.
+            Untuk masuk dan menerima pengingat.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -100,14 +91,11 @@ export default async function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle>WhatsApp</CardTitle>
-          <CardDescription>Status verifikasi nomor WhatsApp.</CardDescription>
+          <CardDescription>Nomor tujuan pengingat.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-sm">
-            Status:{" "}
-            <span className="font-medium">
-              {waVerified ? "Terverifikasi" : "Belum terverifikasi"}
-            </span>
+          <p className="text-sm font-bold">
+            {waVerified ? "Terverifikasi" : "Belum terverifikasi"}
           </p>
           <Button
             asChild
@@ -126,7 +114,7 @@ export default async function SettingsPage() {
         <CardHeader>
           <CardTitle>Pengingat</CardTitle>
           <CardDescription>
-            Terima pengingat lewat email bila WhatsApp tidak aktif.
+            Kirim ke email bila WhatsApp tidak aktif.
           </CardDescription>
         </CardHeader>
         <CardContent>

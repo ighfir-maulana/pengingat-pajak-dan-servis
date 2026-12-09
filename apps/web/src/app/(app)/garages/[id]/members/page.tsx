@@ -2,6 +2,7 @@ import { formatDateId } from "@garage/shared";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/app/page-header";
 import { DeleteGarageSection } from "@/components/garages/delete-garage-section";
 import { InvitesSection } from "@/components/garages/invites-section";
 import { MembersList } from "@/components/garages/members-list";
@@ -60,18 +61,11 @@ export default async function GarageMembersPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <p
-          className="text-xs font-bold uppercase tracking-wider"
-          style={{ color: "var(--ink-warm)" }}
-        >
-          Anggota Garasi
-        </p>
-        <h2 className="text-xl font-bold text-slate-900">Anggota &amp; Undangan</h2>
-        <p className="text-sm text-slate-600">
-          Kelola anggota garasi dan undangan yang aktif.
-        </p>
-      </div>
+      <PageHeader
+        as="h2"
+        title="Anggota dan undangan"
+        description="Siapa saja yang ada di garasi ini, dan undangan yang masih aktif."
+      />
       <MembersList
         garageId={id}
         members={members}

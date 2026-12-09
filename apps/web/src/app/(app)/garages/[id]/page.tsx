@@ -235,10 +235,6 @@ export default async function GarageDashboardPage({
                 {needsAttention ? "Ada yang perlu diurus." : "Semua aman."}
               </span>
             </h2>
-            <p className="text-on-dark mt-1 text-sm">
-              {counts.terlambat} terlambat dan {counts.mendesak} mendesak
-              minggu ini.
-            </p>
             <SummaryStats counts={counts} />
           </div>
 
@@ -251,7 +247,7 @@ export default async function GarageDashboardPage({
               id="kendaraan"
               className="label-tag text-muted-foreground mb-2 flex justify-between"
             >
-              <span>Kendaraan</span>
+              <span>Per kendaraan</span>
               <span>{vehicles.length}</span>
             </h2>
             <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-0.5 pb-2">
@@ -265,15 +261,9 @@ export default async function GarageDashboardPage({
         </div>
 
         <aside className="space-y-4 lg:pt-6">
-          <div className="bg-card shadow-elev-1 hidden rounded-[1.125rem] border p-4 lg:block">
-            <h2 className="label-tag text-muted-foreground mb-2 flex justify-between">
-              <span>Garasi</span>
-              <span>{vehicles.length} kendaraan</span>
-            </h2>
-            <Button asChild variant="accent" className="h-11 w-full">
-              <Link href={`/garages/${id}/vehicles/new`}>Tambah kendaraan</Link>
-            </Button>
-          </div>
+          <Button asChild variant="accent" className="hidden h-12 w-full lg:inline-flex">
+            <Link href={`/garages/${id}/vehicles/new`}>Tambah kendaraan</Link>
+          </Button>
           <MembersSummary
             garageId={id}
             members={members}

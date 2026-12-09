@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/app/page-header";
 import { EmptyState } from "@/components/app/empty-state";
 import { WaStatusBanner } from "@/components/app/wa-status-banner";
 import { CreateGarageButton } from "@/components/garages/create-garage-dialog";
@@ -59,30 +60,18 @@ export default async function GaragesPage() {
         />
       ) : (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-1">
-              <p
-                className="text-xs font-bold uppercase tracking-wider"
-                style={{ color: "var(--ink-warm)" }}
-              >
-                Manajemen Garasi
-              </p>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                Garasi Anda
-              </h1>
-              <p className="text-sm text-slate-600">
-                {list.length} garasi terdaftar. Pilih garasi untuk melihat dasbornya.
-              </p>
-            </div>
-            <CreateGarageButton />
-          </div>
+          <PageHeader
+            title="Garasi kamu"
+            description={`${list.length} garasi. Pilih satu untuk membuka dasbornya.`}
+            actions={<CreateGarageButton />}
+          />
 
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((garage) => (
               <li key={garage.id}>
                 <Link
                   href={`/garages/${garage.id}`}
-                  className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+                  className="group bg-card shadow-elev-1 hover:border-primary/30 flex items-center justify-between gap-3 rounded-[1.125rem] border px-5 py-4 transition-all hover:-translate-y-0.5 hover:shadow-elev-2"
                 >
                   <div className="flex items-center gap-3">
                     <span
@@ -91,10 +80,10 @@ export default async function GaragesPage() {
                       <House className="size-5" aria-hidden />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900">
+                      <p className="truncate text-sm font-extrabold">
                         {garage.name}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-muted-foreground text-xs">
                         Dibuat{" "}
                         {new Date(garage.created_at).toLocaleDateString("id-ID", {
                           day: "numeric",

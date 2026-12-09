@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
+
+import { AuthShell } from "@/components/auth/auth-shell";
 
 export const metadata: Metadata = {
   title: "Kebijakan Privasi · GarasiKita",
@@ -14,30 +15,22 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-2">
-      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-      <div className="text-muted-foreground space-y-2 text-sm">{children}</div>
+    <section className="space-y-2 border-t pt-5 first:border-t-0 first:pt-0">
+      <h2 className="text-primary text-lg font-extrabold tracking-tight">{title}</h2>
+      <div className="text-muted-foreground space-y-2 text-sm leading-relaxed">{children}</div>
     </section>
   );
 }
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-10">
-      <div className="space-y-2">
-        <Link
-          href="/"
-          className="text-muted-foreground text-sm underline-offset-4 hover:underline"
-        >
-          ← Kembali ke beranda
-        </Link>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Kebijakan Privasi
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          Terakhir diperbarui: 24 Oktober 2026
-        </p>
-      </div>
+    <AuthShell
+      title="Kebijakan Privasi"
+      description="Terakhir diperbarui: 24 Oktober 2026"
+      wide
+      showPrivacyLink={false}
+    >
+      <div className="space-y-5">
 
       <Section title="Data yang kami simpan">
         <p>
@@ -108,6 +101,7 @@ export default function PrivacyPage() {
           pertanyaan tentang data pribadi.
         </p>
       </Section>
-    </main>
+      </div>
+    </AuthShell>
   );
 }
