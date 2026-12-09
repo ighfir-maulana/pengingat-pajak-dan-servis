@@ -670,6 +670,25 @@ async function loadStatusItems(
     }
   }
 
+  const vehicleIds = vehicles.map((vehicle) => vehicle.id);
+  if (vehicleIds.length > 0) {
+    const labelById = new Map(
+      vehicles.map((vehicle) => [vehicle.id, vehicle.label]),
+    );
+    const { data: serviceRows } = await deps.supabase
+      .from("service_items")
+      .select("*")
+      .in("vehicle_id", vehicleIds);
+    for (const row of serviceRows ?? []) {
+      items.push({
+        label: labelById.get(row.vehicle_id) ?? "",
+        kind: "service",
+        serviceName: row.name,
+        dueDate: row.next_due,
+      });
+    }
+  }
+
   items.sort((a, b) => {
     if (a.dueDate !== b.dueDate) {
       return a.dueDate < b.dueDate ? -1 : 1;
@@ -677,7 +696,11 @@ async function loadStatusItems(
     if (a.label !== b.label) {
       return a.label.localeCompare(b.label);
     }
-    return a.kind === b.kind ? 0 : a.kind === "tax_1y" ? -1 : 1;
+    const rank = { tax_1y: 0, stnk_5y: 1, service: 2 } as const;
+    return (
+      rank[a.kind] - rank[b.kind] ||
+      (a.serviceName ?? "").localeCompare(b.serviceName ?? "")
+    );
   });
 
   return items.slice(0, 3);

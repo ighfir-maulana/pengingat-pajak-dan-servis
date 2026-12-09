@@ -644,3 +644,25 @@ describe("executeCommand servis", () => {
     expect(replies[0]?.text).toContain("30 Okt 2026");
   });
 });
+
+describe("executeCommand STATUS dengan servis", () => {
+  it("menyertakan servis terdekat", async () => {
+    const { db, replies, deps } = setup();
+    db.tables.service_items = [
+      {
+        id: "s1",
+        vehicle_id: "v1",
+        name: "Ganti oli mesin",
+        interval_months: 3,
+        last_done: "2026-07-30",
+        next_due: "2026-10-30",
+      },
+    ];
+
+    const result = await run(deps, { kind: "status", index: null });
+
+    expect(result).toBe("command:status");
+    expect(replies[0]?.text).toContain("Avanza: ganti oli mesin 30 Okt 2026");
+    expect(replies[0]?.text).toContain("pajak tahunan 12 Nov 2026");
+  });
+});

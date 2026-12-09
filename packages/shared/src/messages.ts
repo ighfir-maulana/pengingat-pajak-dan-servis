@@ -17,7 +17,10 @@ function kindLabel(kind: DueKind): string {
 
 // Nama servis dipakai apa adanya di tengah kalimat, huruf pertama dikecilkan
 // ("Ganti oli mesin" -> "ganti oli mesin").
-function itemKindLabel(item: ReminderItem): string {
+function itemKindLabel(item: {
+  kind: DueKind | "service";
+  serviceName?: string;
+}): string {
   if (item.kind === "service") {
     const name = item.serviceName?.trim() || "servis rutin";
     return name.charAt(0).toLowerCase() + name.slice(1);
@@ -30,7 +33,9 @@ function topic(items: readonly ReminderItem[]): string {
   if (service === 0) {
     return "pajak kendaraan";
   }
-  return service === items.length ? "servis kendaraan" : "pajak dan servis kendaraan";
+  return service === items.length
+    ? "servis kendaraan"
+    : "pajak dan servis kendaraan";
 }
 
 function paidVerb(items: readonly ReminderItem[]): string {
@@ -159,8 +164,10 @@ export function buildReminderMessage(input: ReminderMessageInput): string {
 
   const lines = [
     header,
-    ...renderItemLines(groups, multiGarage, (item, n) =>
-      `${n}. ${formatItemLine(item, `H-${item.offsetDays}`)}`,
+    ...renderItemLines(
+      groups,
+      multiGarage,
+      (item, n) => `${n}. ${formatItemLine(item, `H-${item.offsetDays}`)}`,
     ),
     "",
     `Balas *1 SUDAH* bila sudah ${paidVerb(input.items)}, atau *1 TUNDA* untuk diingatkan besok.`,
@@ -229,8 +236,11 @@ export function buildReminderEmail(
     `Halo ${ctx.recipientName},`,
     "",
     intro,
-    ...renderItemLines(groups, multiGarage, (item, n) =>
-      `${n}. ${formatItemLine(item, `${daysUntil(item.dueDate, ctx.today)} hari lagi`)}`,
+    ...renderItemLines(
+      groups,
+      multiGarage,
+      (item, n) =>
+        `${n}. ${formatItemLine(item, `${daysUntil(item.dueDate, ctx.today)} hari lagi`)}`,
     ),
     "",
     `Buka garasi untuk menandai sudah ${paidVerb(items)} atau mengubah tanggal: ${ctx.garageUrl}`,
@@ -307,7 +317,9 @@ export function buildReply(kind: ReplyKind, vars: ReplyVars = {}): string {
 
 export interface StatusReplyItem {
   label: string;
-  kind: DueKind;
+  kind: DueKind | "service";
+  /** Nama item servis; dipakai bila `kind` = "service". */
+  serviceName?: string;
   dueDate: string;
 }
 
@@ -321,7 +333,7 @@ export function buildStatusReply(items: readonly StatusReplyItem[]): string {
   const lines = ["Jatuh tempo terdekat:"];
   items.forEach((item, index) => {
     lines.push(
-      `${index + 1}. ${item.label}: ${kindLabel(item.kind)} ${formatDisplayDate(item.dueDate)}`,
+      `${index + 1}. ${item.label}: ${itemKindLabel(item)} ${formatDisplayDate(item.dueDate)}`,
     );
   });
   return lines.join("\n");
