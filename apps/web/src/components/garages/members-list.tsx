@@ -111,7 +111,7 @@ export function MembersList({
 
   return (
     <div className="space-y-4">
-      <ul className="divide-y rounded-lg border">
+      <ul className="bg-card shadow-elev-1 divide-y overflow-hidden rounded-[1.125rem] border">
         {members.map((member) => {
           const initial =
             member.display_name.trim().charAt(0).toUpperCase() || "?";
@@ -139,7 +139,7 @@ export function MembersList({
                   WhatsApp: {member.wa_verified ? "Terverifikasi" : "Belum"}
                 </p>
               </div>
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="shrink-0">
                 {member.role === "owner" ? "Owner" : "Member"}
               </Badge>
               {isOwner && !isSelf ? (
@@ -155,6 +155,7 @@ export function MembersList({
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
                       onSelect={() => openAction({ kind: "remove", member })}
                     >
                       Keluarkan
@@ -178,7 +179,11 @@ export function MembersList({
             Owner tidak dapat keluar sebelum mentransfer kepemilikan.
           </p>
         ) : (
-          <Button variant="outline" onClick={() => setLeaveOpen(true)}>
+          <Button
+            variant="outline"
+            className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => setLeaveOpen(true)}
+          >
             Keluar dari garasi
           </Button>
         )}

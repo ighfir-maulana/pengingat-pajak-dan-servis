@@ -38,13 +38,38 @@ export default async function NewVehiclePage({
   }
 
   return (
-    <div className="max-w-md space-y-5">
+    <div className="mx-auto max-w-4xl space-y-5">
       <PageHeader
         as="h2"
         title="Tambah kendaraan"
         description="Tanggal jatuh tempo dipakai untuk menghitung pengingat."
       />
-      <VehicleForm garageId={garage.id} />
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
+        <div className="bg-card shadow-elev-1 rounded-[1.25rem] border p-5 sm:p-6">
+          <VehicleForm garageId={garage.id} />
+        </div>
+        <aside className="dotted-dark rounded-[1.25rem] p-5 text-white lg:sticky lg:top-20">
+          <h3 className="text-base font-extrabold">Kapan kamu diingatkan</h3>
+          <ul className="mt-3 space-y-2 text-sm">
+            {[
+              ["H-30", "Sebulan sebelum jatuh tempo"],
+              ["H-7", "Seminggu sebelumnya"],
+              ["H-1", "Sehari sebelumnya"],
+            ].map(([tag, text]) => (
+              <li key={tag} className="flex items-center gap-3">
+                <span className="bg-brand text-brand-foreground w-11 rounded-md py-0.5 text-center text-xs font-extrabold">
+                  {tag}
+                </span>
+                <span className="text-on-dark">{text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-on-dark mt-4 border-t border-slate-700 pt-3 text-xs leading-relaxed">
+            Plat dan nama pemilik disimpan terenkripsi. Setelah dibayar, tandai
+            lunas dan tanggal berikutnya bergeser otomatis.
+          </p>
+        </aside>
+      </div>
     </div>
   );
 }

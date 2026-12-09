@@ -16,7 +16,7 @@ export interface FocusDue {
   days: number;
   /** Tanggal pajak tahunan kendaraan itu (untuk aturan geser PRD 6.6). */
   taxDue: string;
-  /** Teks pengingat berikutnya, mis. "besok, H-3"; null bila tidak ada. */
+  /** Teks pengingat berikutnya, mis. "3 Des (H-7)"; null bila tidak ada. */
   nextReminder: string | null;
 }
 
@@ -30,7 +30,19 @@ function daysText(days: number): { value: string; unit: string } {
   return { value: String(days), unit: "hari lagi" };
 }
 
-// Kartu jatuh tempo terdekat (DESIGN.md bagian 5.3): elemen pertama dasbor.
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2 sm:grid sm:grid-cols-[8rem_1fr]">
+      <dt className="text-ink-warm text-xs font-semibold">{label}</dt>
+      <dd className="text-primary text-right text-sm font-bold sm:text-left">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+// Kartu jatuh tempo terdekat (DESIGN.md bagian 5.3). Hierarki: sisa hari (besar)
+// -> jenis jatuh tempo -> rincian -> aksi.
 export function FocusCard({
   garageId,
   due,
@@ -43,35 +55,43 @@ export function FocusCard({
   return (
     <section
       aria-label="Jatuh tempo terdekat"
-      className="bg-cream border-cream-line shadow-[0_14px_28px_-10px_rgba(15,23,42,0.35)] rounded-[1.25rem] border p-5"
+      className="bg-cream border-cream-line rounded-[1.25rem] border p-5 md:p-6"
     >
-      <span className="bg-primary text-brand label-tag inline-block rounded-md px-2.5 py-0.5">
-        Paling dekat
-      </span>
-      <p className="mt-3 flex items-baseline gap-2">
-        <span className="number-xl text-primary">{value}</span>
-        <span className="text-primary text-lg font-bold">{unit}</span>
-      </p>
-      <p className="text-ink-warm mt-1.5 text-sm">
-        <strong>{KIND_LABEL[due.kind]}</strong> · {due.vehicleLabel} ·{" "}
-        {due.plate}
-        <br />
-        Jatuh tempo {formatDateId(due.due)}
-      </p>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-ink-warm text-xs font-semibold">
-          {due.nextReminder
-            ? `Pengingat berikutnya: ${due.nextReminder}`
-            : "Tidak ada pengingat terjadwal lagi."}
-        </p>
-        <MarkPaidButton
-          garageId={garageId}
-          vehicleId={due.vehicleId}
-          kind={due.kind}
-          dueDate={due.due}
-          taxDue={due.taxDue}
-          tone="dark"
-        />
+      <div className="grid gap-5 md:grid-cols-[auto_1fr] md:gap-8">
+        <div className="md:min-w-44">
+          <span className="bg-primary text-brand label-tag inline-block rounded-md px-2.5 py-0.5">
+            Paling dekat
+          </span>
+          <p className="mt-3 flex items-baseline gap-2">
+            <span className="number-xl text-primary">{value}</span>
+            <span className="text-primary text-lg font-bold">{unit}</span>
+          </p>
+          <p className="text-primary mt-1 text-base font-extrabold">
+            {KIND_LABEL[due.kind]}
+          </p>
+        </div>
+
+        <div className="border-cream-line md:border-l md:pl-8">
+          <dl className="divide-cream-line divide-y">
+            <Row label="Kendaraan">
+              {due.vehicleLabel} · {due.plate}
+            </Row>
+            <Row label="Jatuh tempo">{formatDateId(due.due)}</Row>
+            <Row label="Pengingat berikutnya">
+              {due.nextReminder ?? "Tidak ada lagi"}
+            </Row>
+          </dl>
+          <div className="mt-3 flex md:justify-end">
+            <MarkPaidButton
+              garageId={garageId}
+              vehicleId={due.vehicleId}
+              kind={due.kind}
+              dueDate={due.due}
+              taxDue={due.taxDue}
+              tone="dark"
+            />
+          </div>
+        </div>
       </div>
     </section>
   );

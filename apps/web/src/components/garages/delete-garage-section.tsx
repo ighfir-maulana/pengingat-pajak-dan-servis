@@ -46,7 +46,7 @@ export function DeleteGarageSection({ garageId }: { garageId: string }) {
   return (
     <section className="space-y-3 border-t pt-6">
       <div className="space-y-1">
-        <h2 className="text-sm font-semibold">Hapus garasi</h2>
+        <h2 className="text-destructive text-sm font-bold">Hapus garasi</h2>
         <p className="text-muted-foreground text-xs">
           Semua kendaraan, riwayat, dan undangan di garasi ini dihapus permanen.
           Anggota lain akan kehilangan akses.
@@ -55,7 +55,7 @@ export function DeleteGarageSection({ garageId }: { garageId: string }) {
 
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogTrigger asChild>
-          <Button variant="outline">Hapus garasi</Button>
+          <Button variant="destructive">Hapus garasi</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
