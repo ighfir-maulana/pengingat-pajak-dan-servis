@@ -617,6 +617,7 @@ export type Database = {
         }
         Returns: number
       }
+      undo_vehicle_paid: { Args: { p_event_id: string }; Returns: number }
       signup_status: {
         Args: Record<PropertyKey, never>
         Returns: {

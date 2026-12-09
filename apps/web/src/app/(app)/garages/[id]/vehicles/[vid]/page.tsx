@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DueRow } from "@/components/vehicles/due-row";
 import { PlateBadge } from "@/components/vehicles/plate-badge";
+import { UndoPaidButton } from "@/components/vehicles/undo-paid-button";
 import { VehicleActionsMenu } from "@/components/vehicles/vehicle-actions-menu";
 import { decrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
@@ -56,7 +57,7 @@ export default async function VehicleDetailPage({
       .maybeSingle(),
     supabase
       .from("tax_events")
-      .select("id, kind, old_due, new_due, source, created_at")
+      .select("id, kind, old_due, new_due, source, created_at, undone_at")
       .eq("vehicle_id", vid)
       .order("created_at", { ascending: false })
       .limit(20),
@@ -106,6 +107,7 @@ export default async function VehicleDetailPage({
   const [nextReminder] = computeUpcomingReminders(vehicleDues, today, 1);
 
   const history = events ?? [];
+  const undoableId = history.find((event) => !event.undone_at)?.id ?? null;
   const kindLabel = vehicle.kind === "motor" ? "Motor" : "Mobil";
   const KindIcon = vehicle.kind === "motor" ? Bike : Car;
 
@@ -200,8 +202,19 @@ export default async function VehicleDetailPage({
             <ul className="mt-1 divide-y">
               {history.map((event) => (
                 <li key={event.id} className="py-2.5">
-                  <p className="body-md font-semibold">
+                  <p
+                    className={
+                      event.undone_at
+                        ? "body-md text-muted-foreground font-semibold line-through"
+                        : "body-md font-semibold"
+                    }
+                  >
                     {KIND_LABEL[event.kind]}
+                    {event.undone_at ? (
+                      <span className="ml-2 text-xs font-bold no-underline">
+                        Dibatalkan
+                      </span>
+                    ) : null}
                   </p>
                   <p className="body-sm text-muted-foreground">
                     {event.old_due
@@ -213,6 +226,14 @@ export default async function VehicleDetailPage({
                     {formatDateId(event.created_at)} ·{" "}
                     {event.source === "web" ? "Web" : "WhatsApp"}
                   </p>
+                  {event.id === undoableId && event.old_due ? (
+                    <div className="mt-2">
+                      <UndoPaidButton
+                        eventId={event.id}
+                        restoreLabel={formatDateId(event.old_due)}
+                      />
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>

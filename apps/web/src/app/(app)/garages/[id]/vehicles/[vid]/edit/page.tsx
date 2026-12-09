@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { VehicleForm } from "@/components/vehicles/vehicle-form";
 import { decrypt } from "@/lib/crypto";
@@ -58,13 +59,19 @@ export default async function EditVehiclePage({
   }
 
   return (
-    <div className="max-w-md space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="headline-md text-primary">Ubah kendaraan</h2>
-        <Button asChild variant="ghost" size="sm" className="h-11">
-          <Link href={`/garages/${id}/vehicles/${vid}`}>Batal</Link>
-        </Button>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-5">
+      <PageHeader
+        as="h2"
+        title="Ubah kendaraan"
+        description="Perubahan tanggal jatuh tempo tercatat di riwayat."
+        actions={
+          <Button asChild variant="ghost" size="sm" className="h-11">
+            <Link href={`/garages/${id}/vehicles/${vid}`}>Batal</Link>
+          </Button>
+        }
+      />
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
+        <div className="bg-card shadow-elev-1 rounded-[1.25rem] border p-5 sm:p-6">
       <VehicleForm
         garageId={id}
         vehicleId={vid}
@@ -77,6 +84,16 @@ export default async function EditVehiclePage({
           stnkDue: vehicle.stnk_5y_due ?? "",
         }}
       />
+        </div>
+        <aside className="dotted-dark rounded-[1.25rem] p-5 text-white lg:sticky lg:top-20">
+          <h3 className="text-base font-extrabold">Salah isi tanggal?</h3>
+          <p className="text-on-dark mt-2 text-sm leading-relaxed">
+            Ubah tanggalnya di sini; pengingat dihitung ulang dari tanggal baru.
+            Kalau salah menandai sudah dibayar, gunakan Urungkan di Riwayat
+            pada halaman detail kendaraan.
+          </p>
+        </aside>
+      </div>
     </div>
   );
 }
