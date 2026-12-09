@@ -181,7 +181,7 @@ export function ResetPasswordForm() {
           {message}
         </p>
       ) : null}
-      <Button type="submit" className="w-full sm:w-auto" disabled={submitting}>
+      <Button type="submit" variant="accent" className="h-12 w-full" disabled={submitting}>
         {submitting ? "Menyimpan..." : "Simpan password baru"}
       </Button>
     </form>

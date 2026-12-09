@@ -9,11 +9,10 @@ export function WaStatusBanner() {
   return (
     <Alert className="bg-cream border-cream-line text-ink-warm [&_svg]:text-ink-warm">
       <MessageCircle className="size-4" />
-      <AlertTitle>Nomor WhatsApp belum terverifikasi</AlertTitle>
+      <AlertTitle>WhatsApp belum terhubung</AlertTitle>
       <AlertDescription>
         <p>
-          Pengingat akan dikirim lewat email sampai nomor WhatsApp kamu
-          diverifikasi.
+          Pengingat dikirim lewat email sampai nomormu diverifikasi.
         </p>
         <Button asChild size="sm" className="mt-3">
           <Link href="/verify-wa">Verifikasi sekarang</Link>

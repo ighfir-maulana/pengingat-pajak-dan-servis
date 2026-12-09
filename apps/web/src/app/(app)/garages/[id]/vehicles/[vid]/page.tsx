@@ -113,16 +113,10 @@ export default async function VehicleDetailPage({
     <div className="space-y-6">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-2">
-          <p
-            className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: "var(--ink-warm)" }}
-          >
-            Detail Kendaraan
-          </p>
           <PlateBadge plate={plate} stnkDue={vehicle.stnk_5y_due} />
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold text-slate-900">{vehicle.label}</h2>
-            <span className="flex items-center gap-1 text-sm text-slate-500">
+            <h2 className="headline-md text-primary">{vehicle.label}</h2>
+            <span className="text-muted-foreground flex items-center gap-1 text-sm">
               <KindIcon className="size-4" aria-hidden />
               {kindLabel}
             </span>

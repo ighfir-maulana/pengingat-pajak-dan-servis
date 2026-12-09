@@ -179,7 +179,8 @@ export function RegisterForm({ next }: { next?: string }) {
         ) : null}
         <Button
           type="submit"
-          className="w-full sm:w-auto"
+          variant="accent"
+          className="h-12 w-full"
           disabled={
             form.formState.isSubmitting ||
             (captchaRequired && !captchaToken)

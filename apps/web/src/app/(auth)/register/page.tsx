@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AuthShell } from "@/components/auth/auth-shell";
 import { RegisterForm } from "@/components/auth/register-form";
 
 export const metadata: Metadata = { title: "Daftar · GarasiKita" };
@@ -14,36 +15,21 @@ export default async function RegisterPage({
   const next = typeof params.next === "string" ? params.next : undefined;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
-      <div className="space-y-6">
-        <Link
-          href="/"
-          className="text-muted-foreground inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
-        >
-          ← Kembali ke beranda
-        </Link>
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-slate-900">Daftar</h1>
-          <p className="text-sm text-slate-600">
-            Sudah punya akun?{" "}
-            <Link
-              href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-              className="text-primary underline-offset-4 hover:underline"
-            >
-              Masuk
-            </Link>
-          </p>
-        </div>
-        <RegisterForm next={next} />
-        <p className="text-center text-sm">
+    <AuthShell
+      title="Daftar"
+      description={
+        <>
+          Sudah punya akun?{" "}
           <Link
-            href="/privacy"
-            className="text-muted-foreground underline-offset-4 hover:underline"
+            href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
+            className="text-brand font-bold underline-offset-4 hover:underline"
           >
-            Kebijakan privasi
+            Masuk
           </Link>
-        </p>
-      </div>
-    </main>
+        </>
+      }
+    >
+      <RegisterForm next={next} />
+    </AuthShell>
   );
 }

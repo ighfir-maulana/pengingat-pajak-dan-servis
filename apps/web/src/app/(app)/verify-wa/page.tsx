@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PageHeader } from "@/components/app/page-header";
 import { WaVerificationFlow } from "@/components/wa/wa-verification-flow";
 
 export const metadata: Metadata = {
@@ -10,20 +11,10 @@ export const metadata: Metadata = {
 export default function VerifyWaPage() {
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <div className="space-y-1">
-        <p
-          className="text-xs font-bold uppercase tracking-wider"
-          style={{ color: "var(--ink-warm)" }}
-        >
-          Verifikasi WhatsApp
-        </p>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Verifikasi WhatsApp
-        </h1>
-        <p className="text-sm text-slate-600">
-          Verifikasi nomor agar pengingat bisa dikirim lewat WhatsApp.
-        </p>
-      </div>
+      <PageHeader
+        title="Verifikasi WhatsApp"
+        description="Agar pengingat bisa dikirim ke nomormu."
+      />
       <WaVerificationFlow />
       <Link
         href="/garages"

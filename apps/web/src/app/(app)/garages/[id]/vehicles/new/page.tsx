@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/app/page-header";
 import { VehicleForm } from "@/components/vehicles/vehicle-form";
 import { createClient } from "@/lib/supabase/server";
 
@@ -38,18 +39,11 @@ export default async function NewVehiclePage({
 
   return (
     <div className="max-w-md space-y-5">
-      <div className="space-y-1">
-        <p
-          className="text-xs font-bold uppercase tracking-wider"
-          style={{ color: "var(--ink-warm)" }}
-        >
-          Tambah Kendaraan
-        </p>
-        <h2 className="text-xl font-bold text-slate-900">Tambah kendaraan</h2>
-        <p className="text-sm text-slate-600">
-          Tanggal ini dipakai untuk menghitung pengingat pajak dan STNK.
-        </p>
-      </div>
+      <PageHeader
+        as="h2"
+        title="Tambah kendaraan"
+        description="Tanggal jatuh tempo dipakai untuk menghitung pengingat."
+      />
       <VehicleForm garageId={garage.id} />
     </div>
   );
