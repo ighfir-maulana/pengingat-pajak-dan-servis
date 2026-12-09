@@ -5,10 +5,7 @@ import { encrypt } from "@garage/shared/crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import {
-  executeCommand,
-  type ParsedInboundCommand,
-} from "./commands";
+import { executeCommand, type ParsedInboundCommand } from "./commands";
 
 const NOW = new Date("2026-10-24T10:00:00Z");
 const PROFILE = "u1";
@@ -92,9 +89,7 @@ class FakeQuery {
     return { data: this.apply()[0] ?? null, error: null };
   }
 
-  then(
-    resolve: (value: { data: Row[]; error: null }) => unknown,
-  ): void {
+  then(resolve: (value: { data: Row[]; error: null }) => unknown): void {
     resolve({ data: this.apply(), error: null });
   }
 }
@@ -138,9 +133,7 @@ class FakeInsert {
     this.values = Array.isArray(values) ? values : [values];
   }
 
-  then(
-    resolve: (value: { data: Row[]; error: null }) => unknown,
-  ): void {
+  then(resolve: (value: { data: Row[]; error: null }) => unknown): void {
     for (const value of this.values) {
       this.rows.push({
         id: `id-${this.rows.length + 1}`,
@@ -171,8 +164,7 @@ class FakeDb {
     const rows = this.tables[table] ?? (this.tables[table] = []);
     return {
       select: () => new FakeQuery(rows),
-      insert: (values: unknown) =>
-        new FakeInsert(rows, values as Row | Row[]),
+      insert: (values: unknown) => new FakeInsert(rows, values as Row | Row[]),
       update: (values: unknown) => new FakeUpdate(rows, values as Row),
     };
   }
@@ -482,9 +474,7 @@ describe("executeCommand BATAL", () => {
 
   it("membatalkan pasangan STNK + pajak yang dibuat bersamaan", async () => {
     const { db, deps } = setup();
-    const createdAt = new Date(
-      NOW.getTime() - 2 * 60_000,
-    ).toISOString();
+    const createdAt = new Date(NOW.getTime() - 2 * 60_000).toISOString();
     db.tables.vehicles = [
       makeVehicle({
         tax_1y_due: "2027-11-12",
@@ -540,9 +530,7 @@ describe("executeCommand STOP, MULAI, STATUS, BANTUAN", () => {
   it("STOP menghentikan pengingat WA dan MULAI mengaktifkan lagi", async () => {
     const { db, replies, deps } = setup();
 
-    expect(await run(deps, { kind: "stop", index: null })).toBe(
-      "command:stop",
-    );
+    expect(await run(deps, { kind: "stop", index: null })).toBe("command:stop");
     expect(db.tables.profiles[0]?.wa_opt_out).toBe(true);
     expect(replies[0]?.text).toContain("Pengingat WhatsApp dihentikan");
 
@@ -567,12 +555,8 @@ describe("executeCommand STOP, MULAI, STATUS, BANTUAN", () => {
     const result = await run(deps, { kind: "status", index: null });
 
     expect(result).toBe("command:status");
-    expect(replies[0]?.text).toContain(
-      "1. Beat: pajak tahunan 30 Okt 2026",
-    );
-    expect(replies[0]?.text).toContain(
-      "2. Avanza: pajak tahunan 12 Nov 2026",
-    );
+    expect(replies[0]?.text).toContain("1. Beat: pajak tahunan 30 Okt 2026");
+    expect(replies[0]?.text).toContain("2. Avanza: pajak tahunan 12 Nov 2026");
     expect(replies[0]?.text).toContain(
       "3. Beat: ganti STNK dan pelat 5 tahunan 01 Mar 2027",
     );
@@ -595,5 +579,68 @@ describe("executeCommand STOP, MULAI, STATUS, BANTUAN", () => {
 
     expect(result).toBe("command:unknown");
     expect(replies[0]?.text).toContain("Ketik BANTUAN");
+  });
+});
+
+describe("executeCommand servis", () => {
+  function setupService() {
+    const ctx = setup();
+    ctx.db.tables.reminders = [
+      makeReminder({
+        kind: "service",
+        service_item_id: "s1",
+        due_date: "2026-10-30",
+        offset_days: 7,
+      }),
+    ];
+    ctx.db.tables.service_items = [
+      {
+        id: "s1",
+        vehicle_id: "v1",
+        name: "Ganti oli mesin",
+        interval_months: 3,
+        last_done: "2026-07-30",
+        next_due: "2026-10-30",
+      },
+    ];
+    ctx.db.tables.service_logs = [];
+    return ctx;
+  }
+
+  it("SUDAH mencatat servis hari ini dan menghitung ulang jatuh tempo", async () => {
+    const { db, replies, deps } = setupService();
+
+    const result = await run(deps, { kind: "sudah", index: null });
+
+    expect(result).toBe("command:sudah");
+    expect(db.tables.service_items[0]).toMatchObject({
+      last_done: "2026-10-24",
+      next_due: "2027-01-24",
+    });
+    expect(db.tables.service_logs).toHaveLength(1);
+    expect(db.tables.service_logs[0]).toMatchObject({
+      old_next_due: "2026-10-30",
+      source: "wa",
+    });
+    expect(db.tables.reminders[0]?.status).toBe("done");
+    expect(replies[0]?.text).toContain("sudah diservis");
+    expect(replies[0]?.text).toContain("24 Jan 2027");
+  });
+
+  it("BATAL mengembalikan servis terakhir", async () => {
+    const { db, replies, deps } = setupService();
+    await run(deps, { kind: "sudah", index: null });
+    replies.length = 0;
+
+    const result = await run(deps, { kind: "batal", index: null });
+
+    expect(result).toBe("command:batal");
+    expect(db.tables.service_items[0]).toMatchObject({
+      last_done: "2026-07-30",
+      next_due: "2026-10-30",
+    });
+    expect(db.tables.service_logs[0]?.undone_at).toBe(NOW.toISOString());
+    expect(db.tables.reminders[0]?.status).toBe("sent");
+    expect(replies[0]?.text).toContain("30 Okt 2026");
   });
 });

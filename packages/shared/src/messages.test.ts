@@ -347,3 +347,49 @@ describe("orderReminderItems", () => {
     expect(orderReminderItems(withId)[0].reminderId).toBe("r1");
   });
 });
+
+describe("pengingat servis", () => {
+  const service = {
+    label: "Beat Ibu",
+    plat: "B1234XYZ",
+    kind: "service" as const,
+    serviceName: "Ganti oli mesin",
+    dueDate: "2026-12-24",
+    offsetDays: 14,
+    garageName: "Rumah",
+  };
+
+  it("pesan WA khusus servis memakai kata servis dan diservis", () => {
+    const text = buildReminderMessage({ recipientName: "Ani", items: [service] });
+    expect(text).toContain("pengingat servis kendaraan garasi Rumah");
+    expect(text).toContain("ganti oli mesin jatuh tempo 24 Des 2026 (H-14)");
+    expect(text).toContain("bila sudah diservis");
+  });
+
+  it("campuran pajak dan servis", () => {
+    const text = buildReminderMessage({
+      recipientName: "Ani",
+      items: [
+        service,
+        { ...service, kind: "tax_1y", serviceName: undefined, dueDate: "2026-12-30" },
+      ],
+    });
+    expect(text).toContain("pengingat pajak dan servis kendaraan");
+    expect(text).toContain("bila sudah dibayar atau diservis");
+  });
+
+  it("subjek email servis dan balasan sudah_servis", () => {
+    const email = buildReminderEmail([service], {
+      recipientName: "Ani",
+      garageUrl: "https://x.test/garages",
+      reason: "no_wa",
+      today: "2026-12-10",
+    });
+    expect(email.subject).toBe(
+      "Pengingat: ganti oli mesin Beat Ibu jatuh tempo 24 Des 2026",
+    );
+    expect(
+      buildReply("sudah_servis", { label: "Ganti oli Beat Ibu", date: "2027-03-10" }),
+    ).toContain("sudah diservis. Servis berikutnya 10 Mar 2027");
+  });
+});

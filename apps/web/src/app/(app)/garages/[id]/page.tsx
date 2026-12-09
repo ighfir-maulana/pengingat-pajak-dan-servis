@@ -22,6 +22,10 @@ import {
   ReminderSchedule,
   type ReminderScheduleItem,
 } from "@/components/vehicles/reminder-schedule";
+import {
+  ServiceUpcoming,
+  type ServiceUpcomingItem,
+} from "@/components/vehicles/service-upcoming";
 import { SummaryStats } from "@/components/vehicles/summary-stats";
 import {
   VehicleCard,
@@ -67,6 +71,19 @@ export default async function GarageDashboardPage({
 
   if (profileError || vehicleError || membersError || !members) {
     throw new Error("gagal memuat dasbor");
+  }
+
+  const vehicleIds = (vehicleRows ?? []).map((row) => row.id);
+  const { data: serviceRows, error: serviceError } =
+    vehicleIds.length > 0
+      ? await supabase
+          .from("service_items")
+          .select("id, name, vehicle_id, next_due")
+          .in("vehicle_id", vehicleIds)
+          .order("next_due", { ascending: true })
+      : { data: [], error: null };
+  if (serviceError) {
+    throw new Error("gagal memuat servis");
   }
 
   const current = members.find((member) => member.user_id === user.id);
@@ -170,6 +187,20 @@ export default async function GarageDashboardPage({
   const plateById = new Map(
     vehicles.map((vehicle) => [vehicle.id, vehicle.plate]),
   );
+  const activeVehicleLabels = new Map(
+    vehicles.filter((v) => v.active).map((v) => [v.id, v.label]),
+  );
+  const serviceUpcoming: ServiceUpcomingItem[] = (serviceRows ?? [])
+    .filter((row) => activeVehicleLabels.has(row.vehicle_id))
+    .slice(0, 4)
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      vehicleId: row.vehicle_id,
+      vehicleLabel: activeVehicleLabels.get(row.vehicle_id) ?? "",
+      nextDue: row.next_due,
+      days: daysUntil(row.next_due, today),
+    }));
   const upcoming = computeUpcomingReminders(dues, today, 8);
   const schedule: ReminderScheduleItem[] = upcoming.map((reminder) => ({
     id: `${reminder.vehicle_id}|${reminder.kind}|${reminder.offset_days}|${reminder.remind_on}`,
@@ -269,6 +300,7 @@ export default async function GarageDashboardPage({
             members={members}
             isOwner={current.role === "owner"}
           />
+          <ServiceUpcoming garageId={id} items={serviceUpcoming} />
           <ReminderSchedule items={schedule} />
         </aside>
       </div>

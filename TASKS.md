@@ -297,6 +297,8 @@ Mulai hanya setelah Fase 9 stabil minimal 2 minggu.
 **T10.1 Migrasi servis**: tabel `service_items` (vehicle_id, name, interval_months, last_done, next_due) dan `service_logs`, RLS seperti `vehicles`.
 **T10.2 UI servis**: tambah/ubah item servis di halaman kendaraan, tombol "Tandai sudah servis".
 **T10.3 Pengingat servis**: perluas `computeDueReminders` dengan jenis `service` (offset H-14 dan H-1) dan template pesan; tes unit.
+
+*T10.1-T10.3 dikerjakan bersamaan (Des 2026), lihat DECISIONS X-21:* migrasi `0011_service_reminders.sql` (`service_items`, `service_logs`, `reminders.service_item_id`, fungsi `mark_service_done` dan `undo_service_done`), `computeServiceReminders` dan saran bawaan di `packages/shared`, pembangkit pengingat web, SUDAH/BATAL servis di worker, serta bagian "Servis rutin" di web. **[MANUAL]** Jalankan migrasi 0011 di Supabase.
 **T10.4 Endpoint OCR**: route handler server yang menerima gambar (maks 4 MB, dikompres di klien), memanggil Cloud Vision, batas 5 scan per pengguna per hari, tidak menyimpan gambar. **[MANUAL]** Pasang batas kuota API dan budget alert di konsol Google.
 **T10.5 Parser STNK**: fungsi murni `parseStnk(ocrText)` di shared dengan tes dari beberapa contoh teks (data uji tanpa data asli).
 **T10.6 UI unggah dan konfirmasi**: form konfirmasi selalu tampil, field confidence < 85% disorot, persetujuan sebelum unggah.
