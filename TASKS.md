@@ -284,6 +284,10 @@ Semua tugas fase ini memakai TDD: tulis tes, lalu implementasi.
 - 5-10 anggota: daftar, verifikasi, undang, tambah kendaraan; satu jatuh tempo uji diatur H-1 untuk memeriksa pengingat dan balasan `SUDAH`.
 - Selesai bila: seluruh kriteria penerimaan PRD bagian 9 terpenuhi.
 
+**T9.6 Revisi desain Navy & Kuning (DESIGN.md versi 3.0)** (selesai 9 Des 2026)
+- Token baru di `globals.css`, header navy, dasbor (kartu fokus, strip kendaraan, daftar jatuh tempo berkelompok), halaman depan sesuai DESIGN.md bagian 10, varian tombol `accent`; testimoni, harga, dan klaim fiktif dihapus dari halaman depan.
+- Selesai bila: `pnpm lint`, `pnpm typecheck`, `pnpm test` lulus dan tampilan desktop serta mobile diperiksa. Panel "Aktivitas keluarga" ditunda (DECISIONS Q-08).
+
 ---
 
 ## Fase 10 (v1.1): Servis Berkala dan OCR STNK
