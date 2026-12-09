@@ -19,7 +19,7 @@ export function SummaryStats({ counts }: { counts: SummaryCounts }) {
       {STATS.map((stat) => (
         <li
           key={stat.key}
-          className="bg-navy-2 rounded-[0.875rem] border border-slate-700 px-3 py-2.5"
+          className="bg-navy-2 rounded-[0.875rem] border border-slate-700 px-3 py-3 text-center"
         >
           <span className={cn("block text-[1.625rem] leading-[1.875rem] font-extrabold tabular-nums", stat.tone)}>
             {counts[stat.key]}

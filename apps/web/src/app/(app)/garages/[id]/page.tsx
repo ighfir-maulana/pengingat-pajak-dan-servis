@@ -228,7 +228,7 @@ export default async function GarageDashboardPage({
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="min-w-0">
           {/* Pita gelap: sapaan dan ringkasan (DESIGN.md 6.1). */}
-          <div className="dotted-dark rounded-3xl px-5 pt-6 pb-20 text-white">
+          <div className="dotted-dark rounded-3xl px-5 py-6 text-white">
             <h2 className="text-[1.625rem] leading-8 font-extrabold tracking-tight md:text-[2rem] md:leading-10">
               Halo, {firstName}.{" "}
               <span className="text-brand">
@@ -238,7 +238,7 @@ export default async function GarageDashboardPage({
             <SummaryStats counts={counts} />
           </div>
 
-          <div className="-mt-14 px-3 md:px-4">
+          <div className="mt-4">
             {focus ? <FocusCard garageId={id} due={focus} /> : null}
           </div>
 

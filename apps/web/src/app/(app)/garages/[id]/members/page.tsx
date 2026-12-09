@@ -60,7 +60,7 @@ export default async function GarageMembersPage({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-2xl space-y-5">
       <PageHeader
         as="h2"
         title="Anggota dan undangan"
