@@ -41,11 +41,11 @@ export function MembersSummary({
               className={cn(
                 "body-sm shrink-0",
                 member.wa_verified
-                  ? "text-[#065f46] font-semibold"
+                  ? "text-foreground font-bold"
                   : "text-muted-foreground",
               )}
             >
-              {member.wa_verified ? "WA terverifikasi" : "Belum"}
+              {member.wa_verified ? "Terhubung" : "Belum"}
             </span>
           </li>
         ))}
@@ -56,11 +56,7 @@ export function MembersSummary({
           <Link href={`/garages/${garageId}/members`}>Kelola anggota</Link>
         </Button>
         {isOwner ? (
-          <Button
-            asChild
-            className="h-11 text-white"
-            style={{ background: "#006c4a" }}
-          >
+          <Button asChild variant="accent" className="h-11">
             <Link href={`/garages/${garageId}/members#undang`}>Undang</Link>
           </Button>
         ) : null}

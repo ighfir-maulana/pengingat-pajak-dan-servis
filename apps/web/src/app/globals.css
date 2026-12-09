@@ -29,29 +29,34 @@
   --destructive-foreground: #ffffff;
   --ring: #0f172a;
 
-  --whatsapp: #047857;
-  --whatsapp-hover: #065f46;
-  --whatsapp-graphic: #059669;
-  --warning: #d97706;
+  /* DESIGN.md v3.0: navy + slate + kuning; krem untuk area luas. */
+  --brand: #facc15;
+  --brand-foreground: #0f172a;
+  --brand-hover: #ca9a04;
+  --cream: #fef3c7;
+  --cream-line: #fde68a;
+  --ink-warm: #713f12;
+  --navy-2: #1e293b;
+  --on-dark: #cbd5e1;
 
   --hero-bg: #0f172a;
   --hero-fg: #ffffff;
   --hero-muted: #cbd5e1;
   --hero-track: #1e293b;
 
-  --status-aman: #ecfdf5;
-  --status-aman-foreground: #065f46;
-  --status-aman-border: #a7f3d0;
-  --status-segera: #fffbeb;
-  --status-segera-foreground: #92400e;
-  --status-segera-border: #fde68a;
-  --status-mendesak: #fffbeb;
-  --status-mendesak-foreground: #92400e;
+  --status-aman: #f1f5f9;
+  --status-aman-foreground: #475569;
+  --status-aman-border: #f1f5f9;
+  --status-segera: #f1f5f9;
+  --status-segera-foreground: #475569;
+  --status-segera-border: #f1f5f9;
+  --status-mendesak: #fef3c7;
+  --status-mendesak-foreground: #713f12;
   --status-mendesak-border: #fde68a;
-  --status-mendesak-accent: #d97706;
-  --status-terlambat: #fef2f2;
-  --status-terlambat-foreground: #991b1b;
-  --status-terlambat-border: #fecaca;
+  --status-mendesak-accent: #facc15;
+  --status-terlambat: #dc2626;
+  --status-terlambat-foreground: #ffffff;
+  --status-terlambat-border: #dc2626;
   --status-terlambat-accent: #dc2626;
   --status-nonaktif: #f1f5f9;
   --status-nonaktif-foreground: #627189;
@@ -83,10 +88,14 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-ring: var(--ring);
 
-  --color-whatsapp: var(--whatsapp);
-  --color-whatsapp-hover: var(--whatsapp-hover);
-  --color-whatsapp-graphic: var(--whatsapp-graphic);
-  --color-warning: var(--warning);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-hover: var(--brand-hover);
+  --color-cream: var(--cream);
+  --color-cream-line: var(--cream-line);
+  --color-ink-warm: var(--ink-warm);
+  --color-navy-2: var(--navy-2);
+  --color-on-dark: var(--on-dark);
 
   --color-hero-bg: var(--hero-bg);
   --color-hero-fg: var(--hero-fg);
@@ -114,8 +123,10 @@
 
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1rem;
+  --radius-lg: 1.125rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
 
   --shadow-elev-1:
     0 1px 3px 0 rgba(15, 23, 42, 0.05),
@@ -158,17 +169,48 @@
       transition: none;
     }
   }
-  .headline-xl {
+  .dotted-dark {
+    background-color: var(--hero-bg);
+    background-image: radial-gradient(#1e293b 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .display {
     font-size: 2.5rem;
-    line-height: 3rem;
+    line-height: 2.875rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .number-xl {
+    font-size: 3.5rem;
+    line-height: 3.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .number-lg {
+    font-size: 1.5rem;
+    line-height: 1.5rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .label-tag {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .headline-xl {
+    font-size: 2.375rem;
+    line-height: 2.75rem;
     font-weight: 800;
     letter-spacing: -0.02em;
   }
   .headline-lg {
     font-size: 2rem;
     line-height: 2.5rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
   .headline-md {
     font-size: 1.375rem;
@@ -220,10 +262,29 @@
     letter-spacing: 0.04em;
   }
 
+  @media (min-width: 768px) {
+    .display {
+      font-size: 3.5rem;
+      line-height: 3.75rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes float-y {
+      50% {
+        translate: 0 -8px;
+      }
+    }
+    .float-slow {
+      animation: float-y 5s ease-in-out infinite;
+    }
+    .float-slower {
+      animation: float-y 6s ease-in-out infinite reverse;
+    }
+  }
   @media (max-width: 767px) {
     .headline-xl {
       font-size: 1.875rem;
-      line-height: 2.375rem;
+      line-height: 2.25rem;
     }
     .headline-lg {
       font-size: 1.5rem;

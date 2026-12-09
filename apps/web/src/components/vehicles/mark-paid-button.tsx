@@ -26,12 +26,15 @@ export function MarkPaidButton({
   kind,
   dueDate,
   taxDue,
+  tone = "outline",
 }: {
   garageId: string;
   vehicleId: string;
   kind: DueKind;
   dueDate: string;
   taxDue?: string;
+  /** `dark` untuk tombol navy di atas kartu krem (kartu fokus). */
+  tone?: "outline" | "dark";
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -61,7 +64,12 @@ export function MarkPaidButton({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-11" disabled={busy}>
+        <Button
+          variant={tone === "dark" ? "default" : "outline"}
+          size="sm"
+          className={tone === "dark" ? "h-11 font-extrabold" : "h-11"}
+          disabled={busy}
+        >
           Tandai sudah dibayar
         </Button>
       </AlertDialogTrigger>

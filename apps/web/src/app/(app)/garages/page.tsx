@@ -8,7 +8,6 @@ import { WaStatusBanner } from "@/components/app/wa-status-banner";
 import { CreateGarageButton } from "@/components/garages/create-garage-dialog";
 import { createClient } from "@/lib/supabase/server";
 
-const EMERALD = "#006c4a";
 
 export const metadata: Metadata = { title: "Garasi · GarasiKita" };
 
@@ -64,7 +63,7 @@ export default async function GaragesPage() {
             <div className="space-y-1">
               <p
                 className="text-xs font-bold uppercase tracking-wider"
-                style={{ color: EMERALD }}
+                style={{ color: "var(--ink-warm)" }}
               >
                 Manajemen Garasi
               </p>
@@ -87,8 +86,7 @@ export default async function GaragesPage() {
                 >
                   <div className="flex items-center gap-3">
                     <span
-                      className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
-                      style={{ background: EMERALD }}
+                      className="bg-primary text-brand flex size-10 shrink-0 items-center justify-center rounded-xl shadow-sm"
                     >
                       <House className="size-5" aria-hidden />
                     </span>

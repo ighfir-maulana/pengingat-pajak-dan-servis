@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipe Dasbor GarasiKita v2</title>
+<style>
+  :root{
+    --bg:#F8FAFC;--fg:#0F172A;--navy2:#1E293B;--card:#fff;--muted:#64748B;--line:#E2E8F0;--soft:#CBD5E1;
+    --y:#FACC15;--y-soft:#FDE047;--cream:#FEF3C7;--cream-line:#FDE68A;--ink-warm:#713F12;
+    --late:#DC2626;--late-bg:#FEF2F2;--late-fg:#991B1B;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--fg);font-size:14px;line-height:20px;overflow-x:hidden}
+  .num{font-variant-numeric:tabular-nums}
+  a:focus-visible,.btn:focus-visible,.item:focus-visible{outline:3px solid var(--y);outline-offset:2px;box-shadow:0 0 0 6px var(--fg)}
+
+  header{position:sticky;top:0;z-index:6;background:rgba(15,23,42,.96);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+  header b{font-weight:800;font-size:18px;color:#fff;display:flex;align-items:center;gap:8px}
+  header b i{width:10px;height:10px;border-radius:3px;background:var(--y);display:inline-block}
+  .garage{font-weight:600;color:var(--soft);font-size:13px}
+  .av{width:32px;height:32px;border-radius:99px;background:var(--y);color:var(--fg);display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
+
+  /* Pita atas gelap */
+  .band{background:var(--fg);color:#fff;padding:24px 16px 80px;background-image:radial-gradient(#1E293B 1px,transparent 1px);background-size:24px 24px}
+  .band .in{max-width:1000px;margin:0 auto}
+  .band h1{font-size:26px;line-height:32px;font-weight:800;letter-spacing:-.02em}
+  .band h1 mark{background:none;color:var(--y)}
+  .band p{color:var(--soft);margin-top:4px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+  .stat{background:var(--navy2);border:1px solid #334155;border-radius:14px;padding:10px 12px}
+  .stat b{display:block;font-size:26px;line-height:30px;font-weight:800;color:#fff}
+  .stat span{font-size:12px;color:var(--soft);font-weight:600}
+  .stat.late b{color:#FCA5A5} .stat.soon b{color:var(--y)}
+
+  main{max-width:1000px;margin:0 auto;padding:0 16px 104px;display:grid;gap:24px}
+  main>*{min-width:0}
+  .left{margin-top:-56px}
+  @media(min-width:900px){
+    .band{padding:40px 32px 96px}
+    .band h1{font-size:32px;line-height:40px}
+    main{grid-template-columns:1fr 320px;padding:0 32px 48px;align-items:start}
+    .left{margin-top:-64px}
+    aside{padding-top:24px}
+  }
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--fg);font:800 14px inherit;font-family:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn.y{background:var(--y);border-color:var(--y)}
+  .btn.y:hover{box-shadow:0 6px 0 -2px #CA9A04}
+  .btn.dk{background:var(--fg);color:#fff;border-color:var(--fg)}
+
+  /* Kartu fokus */
+  .focus{background:var(--cream);border:1px solid var(--cream-line);border-radius:20px;padding:20px;box-shadow:0 14px 28px -10px rgba(15,23,42,.35)}
+  .focus .k{display:inline-block;background:var(--fg);color:var(--y);font-size:11px;font-weight:800;letter-spacing:.08em;border-radius:6px;padding:2px 10px}
+  .focus .big{display:flex;align-items:baseline;gap:8px;margin:10px 0 6px}
+  .focus .big strong{font-size:56px;line-height:56px;font-weight:800;letter-spacing:-.03em}
+  .focus .big span{font-size:18px;font-weight:700}
+  .focus p{color:var(--ink-warm)}
+  .focus .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .focus small{color:var(--ink-warm);font-size:12px;font-weight:600}
+
+  h2{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between}
+  h2 em{font-style:normal;color:var(--late)}
+  section{margin-top:24px}
+
+  /* Strip kendaraan */
+  .strip{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory}
+  .vcard{min-width:224px;flex:1;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+  .vcard .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .vcard .name{font-weight:800}
+  .plate{background:var(--fg);color:var(--y);font-weight:800;letter-spacing:.06em;font-size:11px;padding:2px 8px;border-radius:6px}
+  .bar{margin-top:8px}
+  .bar .l{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .bar .t{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+  .bar .t i{display:block;height:100%;border-radius:99px;background:var(--fg)}
+  .bar.soon i{background:var(--y)} .bar.late i{background:var(--late)}
+
+  /* Daftar */
+  .list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+  .item{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:12px 16px;min-height:68px;border-top:1px solid var(--line);position:relative;cursor:pointer;text-decoration:none;color:inherit;transition:background .15s}
+  .item:first-child{border-top:0}
+  .item:hover{background:#F8FAFC}
+  .item.late::before,.item.soon::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
+  .item.late::before{background:var(--late)} .item.soon::before{background:var(--y)}
+  .days{text-align:center;line-height:1}
+  .days b{display:block;font-size:24px;font-weight:800}
+  .days span{font-size:11px;font-weight:600;color:var(--muted)}
+  .late .days b{color:var(--late)}
+  .what{font-weight:800}
+  .meta{color:var(--muted);font-size:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}
+  .chip{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;border:1px solid transparent}
+  .chip.late{background:var(--late);color:#fff}
+  .chip.soon{background:var(--cream);color:var(--ink-warm);border-color:var(--cream-line)}
+  .chip.ok{background:#F1F5F9;color:#475569}
+
+  /* Samping */
+  aside .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+  .person{display:flex;align-items:center;gap:12px;padding:8px 0}
+  .person .av{background:var(--fg);color:var(--y)}
+  .person>div:not(.av){flex:1}
+  .person small{display:block;color:var(--muted);font-size:12px}
+  .wa{font-weight:700;font-size:12px}
+  .wa.no{color:var(--muted);font-weight:600}
+  .banner{background:var(--cream);border:1px solid var(--cream-line);color:var(--ink-warm);border-radius:14px;padding:12px 14px;margin-bottom:16px;font-weight:600}
+  .tl{position:relative;padding-left:18px;border-left:3px solid var(--line);margin-left:5px}
+  .tl div{position:relative;padding:6px 0;font-size:13px;font-weight:700}
+  .tl div::before{content:"";position:absolute;left:-26px;top:11px;width:11px;height:11px;border-radius:99px;background:var(--y);border:2px solid var(--fg)}
+  .tl small{display:block;color:var(--muted);font-size:12px;font-weight:500}
+  .feed .ev{display:flex;gap:10px;padding:8px 0;font-size:13px}
+  .feed .dot{width:8px;height:8px;border-radius:99px;background:var(--fg);margin-top:6px;flex:none}
+  .feed small{display:block;color:var(--muted);font-size:12px}
+  .bubble{background:#F1F5F9;border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:13px;margin:8px 0}
+  .reply{background:var(--fg);color:#fff;border-radius:14px 14px 4px 14px;padding:6px 12px;font-size:13px;font-weight:700;margin-left:auto;width:max-content}
+  .garagecard{display:none}
+  @media(min-width:900px){.garagecard{display:block}.tray{display:none}}
+
+  .tray{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;box-shadow:0 -6px 16px rgba(15,23,42,.08);z-index:6}
+  .tray .btn:first-child{flex:1;background:var(--y);border-color:var(--y)}
+  @media(prefers-reduced-motion:reduce){.btn,.item{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <b><i></i>GarasiKita</b>
+  <span class="garage">Rumah Budi ▾</span>
+  <div class="av" aria-label="Akun Budi">B</div>
+</header>
+
+<div class="band"><div class="in">
+  <h1>Halo, Budi. <mark>Ada yang perlu diurus.</mark></h1>
+  <p>1 terlambat dan 1 mendesak minggu ini.</p>
+  <div class="stats">
+    <div class="stat late"><b class="num">1</b><span>Terlambat</span></div>
+    <div class="stat soon"><b class="num">1</b><span>Mendesak</span></div>
+    <div class="stat"><b class="num">3</b><span>Aman</span></div>
+  </div>
+</div></div>
+
+<main>
+  <div class="left">
+    <div class="focus" role="region" aria-label="Jatuh tempo terdekat">
+      <span class="k">PALING DEKAT</span>
+      <div class="big"><strong class="num">4</strong><span>hari lagi</span></div>
+      <p><b>Pajak tahunan</b> · Beat Ibu · B 1234 XYZ<br>Jatuh tempo 12 Des 2026</p>
+      <div class="row">
+        <small>Pengingat berikutnya: besok, H-3</small>
+        <button class="btn dk">Tandai sudah dibayar</button>
+      </div>
+    </div>
+
+    <section>
+      <h2><span>Kendaraan</span><span>3</span></h2>
+      <div class="strip">
+        <div class="vcard"><div class="top"><span class="name">Beat Ibu</span><span class="plate">B 1234 XYZ</span></div>
+          <div class="bar soon"><div class="l"><span>Pajak tahunan</span><span class="num">4 hari</span></div><div class="t"><i style="width:96%"></i></div></div>
+          <div class="bar"><div class="l"><span>STNK 5 tahunan</span><span class="num">451 hari</span></div><div class="t"><i style="width:75%"></i></div></div></div>
+        <div class="vcard"><div class="top"><span class="name">Avanza</span><span class="plate">D 88 AB</span></div>
+          <div class="bar late"><div class="l"><span>Pajak tahunan</span><span class="num">telat 3 hari</span></div><div class="t"><i style="width:100%"></i></div></div>
+          <div class="bar"><div class="l"><span>STNK 5 tahunan</span><span class="num">280 hari</span></div><div class="t"><i style="width:55%"></i></div></div></div>
+        <div class="vcard"><div class="top"><span class="name">Vario</span><span class="plate">L 5521 QW</span></div>
+          <div class="bar"><div class="l"><span>Pajak tahunan</span><span class="num">43 hari</span></div><div class="t"><i style="width:88%"></i></div></div>
+          <div class="bar"><div class="l"><span>STNK 5 tahunan</span><span class="num">Belum diisi</span></div><div class="t"></div></div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span>Terlambat</span><em>1</em></h2>
+      <div class="list">
+        <a class="item late" href="#">
+          <div class="days"><b class="num">3</b><span>hari lalu</span></div>
+          <div><div class="what">Pajak tahunan</div><div class="meta"><span class="plate">D 88 AB</span>Avanza · 5 Des 2026</div></div>
+          <span class="chip late">Terlambat</span>
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <h2><span>30 hari ke depan</span><span>1</span></h2>
+      <div class="list">
+        <a class="item soon" href="#">
+          <div class="days"><b class="num">4</b><span>hari</span></div>
+          <div><div class="what">Pajak tahunan</div><div class="meta"><span class="plate">B 1234 XYZ</span>Beat Ibu · 12 Des 2026</div></div>
+          <span class="chip soon">Mendesak</span>
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <h2><span>Nanti</span><span>3</span></h2>
+      <div class="list">
+        <a class="item" href="#">
+          <div class="days"><b class="num">43</b><span>hari</span></div>
+          <div><div class="what">Pajak tahunan</div><div class="meta"><span class="plate">L 5521 QW</span>Vario · 20 Jan 2027</div></div>
+          <span class="chip ok">Aman</span>
+        </a>
+        <a class="item" href="#">
+          <div class="days"><b class="num">280</b><span>hari</span></div>
+          <div><div class="what">STNK 5 tahunan</div><div class="meta"><span class="plate">D 88 AB</span>Avanza · 14 Sep 2027</div></div>
+          <span class="chip ok">Aman</span>
+        </a>
+        <a class="item" href="#">
+          <div class="days"><b class="num">451</b><span>hari</span></div>
+          <div><div class="what">STNK 5 tahunan</div><div class="meta"><span class="plate">B 1234 XYZ</span>Beat Ibu · 3 Mar 2028</div></div>
+          <span class="chip ok">Aman</span>
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <aside>
+    <div class="banner">Sari belum menghubungkan WhatsApp.</div>
+    <div class="card garagecard">
+      <h2><span>Garasi</span><span>3 kendaraan</span></h2>
+      <button class="btn y" style="width:100%">Tambah kendaraan</button>
+    </div>
+    <div class="card">
+      <h2><span>Keluarga</span></h2>
+      <div class="person"><div class="av">B</div><div>Budi<small>Owner</small></div><span class="wa">Terhubung</span></div>
+      <div class="person"><div class="av">S</div><div>Sari<small>Anggota</small></div><span class="wa no">Belum</span></div>
+      <button class="btn" style="width:100%;margin-top:8px">Undang anggota</button>
+    </div>
+    <div class="card">
+      <h2><span>Pengingat berikutnya</span></h2>
+      <div class="tl">
+        <div>9 Des · H-3<small>Pajak Beat Ibu → Budi, Sari</small></div>
+        <div>11 Des · H-1<small>Pajak Beat Ibu → Budi, Sari</small></div>
+        <div>21 Des · H-30<small>Pajak Vario → Budi</small></div>
+      </div>
+    </div>
+    <div class="card feed">
+      <h2><span>Aktivitas</span></h2>
+      <div class="ev"><i class="dot"></i><div>Budi menandai pajak Vario sudah dibayar<small>Lewat WhatsApp · kemarin</small></div></div>
+      <div class="ev"><i class="dot"></i><div>Sari bergabung ke garasi<small>Lewat undangan · 3 hari lalu</small></div></div>
+      <div class="ev"><i class="dot"></i><div>Budi menambah Avanza<small>Web · 1 minggu lalu</small></div></div>
+    </div>
+    <div class="card">
+      <h2><span>Contoh pesan</span></h2>
+      <div class="bubble">Pajak Beat Ibu (B 1234 XYZ) jatuh tempo 12 Des 2026, 4 hari lagi.</div>
+      <div class="reply">1 SUDAH</div>
+    </div>
+  </aside>
+</main>
+
+<nav class="tray" aria-label="Aksi cepat">
+  <button class="btn">+ Tambah kendaraan</button>
+  <button class="btn" aria-label="Anggota">Anggota</button>
+</nav>
+</body>
+</html>

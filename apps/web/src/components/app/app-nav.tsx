@@ -28,8 +28,8 @@ export function AppNav() {
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm transition-colors md:px-3",
               active
-                ? "bg-[#006c4a]/10 font-semibold text-[#006c4a]"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent",
+                ? "bg-brand text-brand-foreground font-extrabold"
+                : "text-on-dark hover:bg-navy-2 hover:text-white",
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden />

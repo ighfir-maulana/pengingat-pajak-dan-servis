@@ -12,7 +12,7 @@ export function QuickActionTray({ garageId }: { garageId: string }) {
       style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
     >
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 pt-4">
-        <Button asChild className="h-11 flex-1">
+        <Button asChild variant="accent" className="h-11 flex-1">
           <Link href={`/garages/${garageId}/vehicles/new`}>
             <Plus className="size-5" aria-hidden />
             Tambah kendaraan

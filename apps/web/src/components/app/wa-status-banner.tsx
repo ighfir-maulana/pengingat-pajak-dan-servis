@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 // Banner dasbor bila nomor WhatsApp belum terverifikasi (DESIGN.md bagian 5).
 export function WaStatusBanner() {
   return (
-    <Alert>
+    <Alert className="bg-cream border-cream-line text-ink-warm [&_svg]:text-ink-warm">
       <MessageCircle className="size-4" />
       <AlertTitle>Nomor WhatsApp belum terverifikasi</AlertTitle>
       <AlertDescription>

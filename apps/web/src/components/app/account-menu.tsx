@@ -23,7 +23,7 @@ export function AccountMenu({ displayName }: { displayName: string }) {
         <Button
           variant="ghost"
           size="icon"
-          className="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground size-8 rounded-full"
+          className="bg-brand text-brand-foreground hover:bg-brand/90 hover:text-brand-foreground size-8 rounded-full"
           aria-label="Menu akun"
         >
           <span className="text-xs font-semibold">{initial}</span>

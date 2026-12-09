@@ -50,7 +50,7 @@ export default async function SettingsPage() {
       <div className="space-y-1">
         <p
           className="text-xs font-bold uppercase tracking-wider"
-          style={{ color: "#006c4a" }}
+          style={{ color: "var(--ink-warm)" }}
         >
           Pengaturan Akun
         </p>
@@ -111,9 +111,9 @@ export default async function SettingsPage() {
           </p>
           <Button
             asChild
-            variant={waVerified ? "outline" : "default"}
+            variant={waVerified ? "outline" : "accent"}
             size="sm"
-            style={waVerified ? undefined : { background: "#006c4a" }}
+            
           >
             <Link href="/verify-wa">
               {waVerified ? "Ubah nomor" : "Verifikasi sekarang"}

@@ -63,7 +63,7 @@ export default async function GarageMembersPage({
       <div className="space-y-1">
         <p
           className="text-xs font-bold uppercase tracking-wider"
-          style={{ color: "#006c4a" }}
+          style={{ color: "var(--ink-warm)" }}
         >
           Anggota Garasi
         </p>
