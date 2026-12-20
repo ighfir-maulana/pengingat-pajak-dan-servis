@@ -38,6 +38,9 @@ export class ReplySender {
       return { ok: false, error: "Batas balasan per jam tercapai" };
     }
 
+    // Pesan bersamaan dari satu pengirim tidak boleh melewati batas:
+    // slot dipesan sebelum await pertama.
+    this.options.limiter.recordReply(phone);
     const jid = `${phone}@s.whatsapp.net`;
 
     try {
@@ -46,7 +49,6 @@ export class ReplySender {
       const sent = await socket.sendMessage(jid, {
         text: recipient.text,
       });
-      this.options.limiter.recordReply(phone);
 
       const messageId =
         (sent as { key?: { id?: string | null } | null } | undefined)?.key

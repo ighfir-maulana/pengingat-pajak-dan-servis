@@ -110,7 +110,7 @@ export async function generateReminders(
   // kendaraannya nonaktif.
   const { data: openReminders, error: openError } = await admin
     .from("reminders")
-    .select("id, vehicle_id, kind, due_date, status, service_item_id")
+    .select("id, user_id, vehicle_id, kind, due_date, status, service_item_id")
     .in("status", ["pending", "queued", "snoozed"]);
   if (openError) {
     throw openError;
@@ -118,10 +118,18 @@ export async function generateReminders(
 
   const vehicleById = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
   const staleIds: string[] = [];
+  // Penerima harus masih anggota garasi kendaraan itu.
+  const memberKeys = new Set(
+    members.map((member) => `${member.garage_id}:${member.user_id}`),
+  );
 
   for (const reminder of openReminders ?? []) {
     const vehicle = vehicleById.get(reminder.vehicle_id);
-    if (!vehicle || !vehicle.active) {
+    if (
+      !vehicle ||
+      !vehicle.active ||
+      !memberKeys.has(`${vehicle.garage_id}:${reminder.user_id}`)
+    ) {
       staleIds.push(reminder.id);
       continue;
     }

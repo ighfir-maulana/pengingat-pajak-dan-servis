@@ -618,6 +618,8 @@ export type Database = {
           code: string
           expires_at: string
           id: string
+          phone_enc: string | null
+          phone_hash: string | null
           used_at: string | null
           user_id: string
         }
@@ -625,6 +627,8 @@ export type Database = {
           code: string
           expires_at: string
           id?: string
+          phone_enc?: string | null
+          phone_hash?: string | null
           used_at?: string | null
           user_id: string
         }
@@ -632,6 +636,8 @@ export type Database = {
           code?: string
           expires_at?: string
           id?: string
+          phone_enc?: string | null
+          phone_hash?: string | null
           used_at?: string | null
           user_id?: string
         }
@@ -651,6 +657,10 @@ export type Database = {
     }
     Functions: {
       accept_invite: { Args: { p_token_hash: string }; Returns: string }
+      consume_wa_verification: {
+        Args: { p_code: string; p_lid_jid: string | null; p_sender_hash: string }
+        Returns: { phone_enc: string | null; user_id: string }[]
+      }
       check_rate_limit: {
         Args: {
           p_action: string

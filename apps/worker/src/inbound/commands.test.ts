@@ -48,6 +48,11 @@ class FakeQuery {
     return this;
   }
 
+  gt(column: string, value: unknown): this {
+    this.filters.push((row) => String(row[column]) > String(value));
+    return this;
+  }
+
   gte(column: string, value: unknown): this {
     this.filters.push((row) => String(row[column]) >= String(value));
     return this;
@@ -137,7 +142,7 @@ class FakeInsert {
     for (const value of this.values) {
       this.rows.push({
         id: `id-${this.rows.length + 1}`,
-        created_at: new Date().toISOString(),
+        created_at: NOW.toISOString(),
         undone_at: null,
         ...value,
       });
@@ -664,5 +669,61 @@ describe("executeCommand STATUS dengan servis", () => {
     expect(result).toBe("command:status");
     expect(replies[0]?.text).toContain("Avanza: ganti oli mesin 30 Okt 2026");
     expect(replies[0]?.text).toContain("pajak tahunan 12 Nov 2026");
+  });
+});
+
+describe("executeCommand keamanan keanggotaan", () => {
+  it("SUDAH ditolak bila pengirim sudah dikeluarkan dari garasi", async () => {
+    const { db, deps } = setup();
+    db.tables.garage_members = [];
+
+    const result = await run(deps, { kind: "sudah", index: null }, "wamid-1");
+
+    expect(result).toBe("command:no_active");
+    expect(db.tables.vehicles[0]?.tax_1y_due).toBe("2026-11-12");
+  });
+
+  it("BATAL ditolak bila pengirim sudah dikeluarkan dari garasi", async () => {
+    const { db, deps } = setup();
+    db.tables.garage_members = [];
+    db.tables.vehicles = [makeVehicle({ tax_1y_due: "2027-11-12" })];
+    db.tables.tax_events = [
+      makeTaxEvent({
+        created_at: new Date(NOW.getTime() - 60_000).toISOString(),
+      }),
+    ];
+
+    const result = await run(deps, { kind: "batal", index: null });
+
+    expect(result).toBe("command:no_active");
+    expect(db.tables.vehicles[0]?.tax_1y_due).toBe("2027-11-12");
+  });
+
+  it("BATAL menolak event dengan created_at di masa depan", async () => {
+    const { db, deps } = setup();
+    db.tables.vehicles = [makeVehicle({ tax_1y_due: "2027-11-12" })];
+    db.tables.tax_events = [
+      makeTaxEvent({ created_at: "2100-01-01T00:00:00.000Z" }),
+    ];
+
+    const result = await run(deps, { kind: "batal", index: null });
+
+    expect(result).toBe("command:no_active");
+    expect(db.tables.vehicles[0]?.tax_1y_due).toBe("2027-11-12");
+  });
+
+  it("BATAL tidak menimpa perubahan yang lebih baru", async () => {
+    const { db, deps } = setup();
+    db.tables.vehicles = [makeVehicle({ tax_1y_due: "2028-01-01" })];
+    db.tables.tax_events = [
+      makeTaxEvent({
+        created_at: new Date(NOW.getTime() - 60_000).toISOString(),
+      }),
+    ];
+
+    const result = await run(deps, { kind: "batal", index: null });
+
+    expect(result).toBe("command:no_active");
+    expect(db.tables.vehicles[0]?.tax_1y_due).toBe("2028-01-01");
   });
 });

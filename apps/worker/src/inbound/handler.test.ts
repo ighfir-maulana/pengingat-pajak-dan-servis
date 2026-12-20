@@ -37,6 +37,7 @@ interface VerificationRow {
   code: string;
   expires_at: string;
   used_at: string | null;
+  phone_hash?: string;
 }
 
 interface ProfileRow {
@@ -54,6 +55,35 @@ class FakeDb {
 
   client(): SupabaseClient<Database> {
     return this as unknown as SupabaseClient<Database>;
+  }
+
+  // Tiruan ringkas consume_wa_verification (0012_security_hardening.sql).
+  async rpc(
+    _name: string,
+    args: { p_code: string; p_sender_hash: string; p_lid_jid: string | null },
+  ) {
+    const ver = this.verifications.find(
+      (row) => row.code === args.p_code && row.used_at === null,
+    );
+    if (!ver || new Date(ver.expires_at) <= NOW) {
+      return { data: null, error: { message: "invalid" } };
+    }
+    if (ver.phone_hash !== args.p_sender_hash) {
+      return { data: null, error: { message: "wrong_number" } };
+    }
+    if (args.p_lid_jid) {
+      this.identities.set(args.p_lid_jid, {
+        jid: args.p_lid_jid,
+        phone_hash: args.p_sender_hash,
+      });
+    }
+    const profile = this.profiles.get(ver.user_id)!;
+    profile.wa_verified_at = NOW.toISOString();
+    ver.used_at = NOW.toISOString();
+    return {
+      data: [{ user_id: ver.user_id, phone_enc: profile.nomor_wa_enc }],
+      error: null,
+    };
   }
 
   from(table: string) {
@@ -201,7 +231,7 @@ function setup() {
     id: "u1",
     nomor_wa_hash: hash,
     nomor_wa_enc: encrypt(PHONE, "profiles.nomor_wa"),
-    wa_verified_at: null,
+    wa_verified_at: "2026-01-01T00:00:00.000Z",
   });
   const sent: OutgoingMessage[] = [];
   const executed: Array<{ kind: string; phone: string }> = [];
@@ -255,7 +285,9 @@ describe("createInboundHandler", () => {
       code: "ABC234",
       expires_at: new Date(NOW.getTime() + 60_000).toISOString(),
       used_at: null,
+      phone_hash: hash,
     });
+    db.profiles.get("u1")!.wa_verified_at = null;
 
     await handler.handle(incoming({ text: "VERIF abc234" }));
 
@@ -273,7 +305,9 @@ describe("createInboundHandler", () => {
       code: "ABC234",
       expires_at: new Date(NOW.getTime() + 60_000).toISOString(),
       used_at: null,
+      phone_hash: hash,
     });
+    db.profiles.get("u1")!.wa_verified_at = null;
 
     await handler.handle(
       incoming({
@@ -303,7 +337,9 @@ describe("createInboundHandler", () => {
       code: "ABC234",
       expires_at: new Date(NOW.getTime() + 60_000).toISOString(),
       used_at: null,
+      phone_hash: hash,
     });
+    db.profiles.get("u1")!.wa_verified_at = null;
 
     await handler.handle(
       incoming({
@@ -337,6 +373,22 @@ describe("createInboundHandler", () => {
 
     expect(db.inbound[0]?.result).toBe("command:stub");
     expect(executed[0]).toEqual({ kind: "status", phone: PHONE });
+  });
+
+  it("tidak mengeksekusi perintah untuk nomor yang belum terverifikasi", async () => {
+    const { db, executed, handler } = setup();
+    db.profiles.get("u1")!.wa_verified_at = null;
+    await handler.handle(incoming({ text: "STATUS" }));
+    expect(db.inbound[0]?.result).toBe("ignored:unknown");
+    expect(executed).toHaveLength(0);
+  });
+
+  it("membatasi jumlah pesan yang disimpan per pengirim", async () => {
+    const { db, handler } = setup();
+    for (let i = 0; i < 40; i += 1) {
+      await handler.handle(incoming({ id: `m-flood-${i}`, text: "x".repeat(5000) }));
+    }
+    expect(db.inbound).toHaveLength(30);
   });
 
   it("mengabaikan pengirim @lid tanpa pemetaan", async () => {

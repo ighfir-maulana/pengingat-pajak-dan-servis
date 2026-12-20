@@ -27,6 +27,12 @@ export interface InboundHandlerDeps {
   execute?: (input: ExecuteInboundInput) => Promise<string>;
 }
 
+/** Batas panjang teks yang disimpan dan diproses. */
+export const MAX_INBOUND_TEXT = 1000;
+/** Batas pesan masuk per pengirim per jendela waktu. */
+export const INBOUND_LIMIT = 30;
+export const INBOUND_WINDOW_MS = 10 * 60 * 1000;
+
 export interface InboundHandler {
   handle: (message: IncomingMessage) => Promise<void>;
 }
@@ -67,6 +73,28 @@ async function resolveSender(
 export function createInboundHandler(
   deps: InboundHandlerDeps,
 ): InboundHandler {
+  // Pembatas per pengirim di memori: pesan berlebih tidak disimpan agar
+  // pengirim mana pun tidak bisa membanjiri inbound_messages.
+  const recent = new Map<string, number[]>();
+  const allow = (key: string, nowMs: number): boolean => {
+    const since = nowMs - INBOUND_WINDOW_MS;
+    const hits = (recent.get(key) ?? []).filter((t) => t > since);
+    if (hits.length >= INBOUND_LIMIT) {
+      recent.set(key, hits);
+      return false;
+    }
+    hits.push(nowMs);
+    recent.set(key, hits);
+    if (recent.size > 5000) {
+      for (const [k, v] of recent) {
+        if (v.every((t) => t <= since)) {
+          recent.delete(k);
+        }
+      }
+    }
+    return true;
+  };
+
   return {
     async handle(message) {
       // Langkah 1: pesan grup diabaikan.
@@ -75,6 +103,11 @@ export function createInboundHandler(
       }
 
       const sender = await resolveSender(deps, message.from);
+      const nowMs = (deps.now?.() ?? new Date()).getTime();
+      if (!allow(sender.hash, nowMs)) {
+        return;
+      }
+      const text = message.text.slice(0, MAX_INBOUND_TEXT);
 
       // Langkah 2: simpan lebih dulu; wa_message_id unik mencegah pemrosesan ganda.
       const { data: inserted, error } = await deps.supabase
@@ -82,7 +115,7 @@ export function createInboundHandler(
         .insert({
           wa_message_id: message.id,
           sender_hash: sender.hash,
-          text_enc: encrypt(message.text, "inbound_messages.text"),
+          text_enc: encrypt(text, "inbound_messages.text"),
           quoted_wa_message_id: message.quotedId ?? null,
         })
         .select("id")
@@ -96,7 +129,7 @@ export function createInboundHandler(
         return;
       }
 
-      const parsed = parseCommand(message.text);
+      const parsed = parseCommand(text);
       let result: string;
 
       if (parsed.kind === "verif") {
@@ -111,11 +144,12 @@ export function createInboundHandler(
       } else {
         const { data: profile } = await deps.supabase
           .from("profiles")
-          .select("id, nomor_wa_enc")
+          .select("id, nomor_wa_enc, wa_verified_at")
           .eq("nomor_wa_hash", sender.hash)
           .maybeSingle();
 
-        if (!profile) {
+        // Perintah hanya untuk nomor yang sudah dibuktikan lewat VERIF.
+        if (!profile || !profile.wa_verified_at) {
           result = "ignored:unknown";
         } else {
           let replyPhone = sender.phone;

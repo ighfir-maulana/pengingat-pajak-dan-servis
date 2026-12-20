@@ -7,3 +7,7 @@ allowBuilds:
   protobufjs: true
 minimumReleaseAgeExclude:
   - lucide-react@1.59.0
+# Perbaikan advisory dependensi transitif (audit keamanan 2026-12-20).
+overrides:
+  ws@<8.23.0: 8.23.0
+  semver@>=7.0.0 <7.8.6: 7.8.6
