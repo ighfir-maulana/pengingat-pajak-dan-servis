@@ -48,22 +48,11 @@ export async function createWaVerification(input: {
     Date.now() + CODE_TTL_MINUTES * 60 * 1000,
   ).toISOString();
 
-  const nomorEnc = encrypt(normalized, "profiles.nomor_wa");
-  const nomorHash = blindIndex(normalized, "wa");
-
-  const { error: profileError } = await admin
-    .from("profiles")
-    .update({
-      nomor_wa_enc: nomorEnc,
-      nomor_wa_hash: nomorHash,
-      wa_verified_at: null,
-      wa_opt_out: false,
-    })
-    .eq("id", user.id);
-
-  if (profileError) {
-    return { ok: false, error: "Gagal menyimpan nomor. Coba lagi." };
-  }
+  // Nomor baru hanya disimpan di baris verifikasi. Profil baru diperbarui
+  // oleh worker setelah VERIF dikirim dari nomor itu (consume_wa_verification),
+  // sehingga nomor orang lain tidak bisa dipesan atau diperiksa dari web.
+  const phoneEnc = encrypt(normalized, "profiles.nomor_wa");
+  const phoneHash = blindIndex(normalized, "wa");
 
   // Satu kode aktif per pengguna.
   await admin
@@ -74,7 +63,13 @@ export async function createWaVerification(input: {
 
   const { error: verificationError } = await admin
     .from("wa_verifications")
-    .insert({ user_id: user.id, code, expires_at: expiresAt });
+    .insert({
+      user_id: user.id,
+      code,
+      expires_at: expiresAt,
+      phone_enc: phoneEnc,
+      phone_hash: phoneHash,
+    });
 
   if (verificationError) {
     return { ok: false, error: "Gagal membuat kode. Coba lagi." };

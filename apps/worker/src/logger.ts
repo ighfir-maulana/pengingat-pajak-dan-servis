@@ -25,6 +25,19 @@ const SENSITIVE_FIELDS = [
   "sender_hash",
   "email",
   "to",
+  // JID/LID WhatsApp yang dicatat Baileys (AGENTS.md aturan 7).
+  "jid",
+  "addr",
+  "from",
+  "remoteJid",
+  "remoteJidAlt",
+  "participant",
+  "participantAlt",
+  "lid",
+  "me",
+  "myPN",
+  "myLID",
+  "key",
 ];
 
 // Redaksi hingga dua tingkat bersarang (mis. objek pesan atau galat).
@@ -41,3 +54,6 @@ export const logger = pino({
     censor: "[redacted]",
   },
 });
+
+/** Logger untuk Baileys: hanya warn ke atas, dengan redaksi yang sama. */
+export const baileysLogger = logger.child({ module: "baileys" }, { level: "warn" });

@@ -10,7 +10,7 @@ import {
 import qrcode from "qrcode-terminal";
 
 import type { WaConnectionStatus } from "../health";
-import { logger } from "../logger";
+import { baileysLogger, logger } from "../logger";
 import { useSupabaseAuthState } from "./auth-state";
 import { reconnectDelayMs } from "./backoff";
 import { toIncomingMessage } from "./incoming";
@@ -110,7 +110,7 @@ export async function startWhatsAppConnection(
 
     const sock = makeWASocket({
       auth: state,
-      logger,
+      logger: baileysLogger,
       syncFullHistory: false,
       ...(version ? { version } : {}),
     });

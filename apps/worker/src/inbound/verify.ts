@@ -12,7 +12,10 @@ export interface VerifyDeps {
   now?: () => Date;
 }
 
-// Langkah 9 ARCHITECTURE.md bagian 9.3.
+// Langkah 9 ARCHITECTURE.md bagian 9.3. Pemeriksaan kode, kecocokan nomor,
+// pemetaan LID, dan penandaan terverifikasi dilakukan dalam satu transaksi
+// (consume_wa_verification) agar tidak ada celah balapan dengan penggantian
+// nomor dari web.
 export async function handleVerification(
   deps: VerifyDeps,
   input: {
@@ -23,72 +26,31 @@ export async function handleVerification(
     lidJid?: string | null;
   },
 ): Promise<VerifyOutcome> {
-  const now = deps.now?.() ?? new Date();
+  const { data, error } = await deps.supabase.rpc("consume_wa_verification", {
+    p_code: input.code.toUpperCase(),
+    p_sender_hash: input.senderHash,
+    p_lid_jid: input.lidJid ?? null,
+  });
 
-  const { data: verification, error } = await deps.supabase
-    .from("wa_verifications")
-    .select("id, user_id, expires_at")
-    .eq("code", input.code.toUpperCase())
-    .is("used_at", null)
-    .maybeSingle();
-
-  if (error || !verification) {
-    return "invalid";
-  }
-
-  if (new Date(verification.expires_at) <= now) {
-    return "invalid";
-  }
-
-  const { data: profile, error: profileError } = await deps.supabase
-    .from("profiles")
-    .select("nomor_wa_hash, nomor_wa_enc")
-    .eq("id", verification.user_id)
-    .maybeSingle();
-
-  if (
-    profileError ||
-    !profile ||
-    profile.nomor_wa_hash !== input.senderHash
-  ) {
-    return "wrong_number";
-  }
-
-  // Pemetaan LID -> hash nomor, dipakai untuk pesan @lid tanpa nomor PN.
-  if (input.lidJid) {
-    const { error: identityError } = await deps.supabase
-      .from("wa_identities")
-      .upsert(
-        {
-          jid: input.lidJid,
-          phone_hash: input.senderHash,
-          updated_at: now.toISOString(),
-        },
-        { onConflict: "jid" },
-      );
-    if (identityError) {
-      logger.warn("inbound: gagal menyimpan pemetaan LID");
+  if (error) {
+    if (error.message?.includes("wrong_number")) {
+      return "wrong_number";
     }
-  }
-
-  const { error: updateError } = await deps.supabase
-    .from("profiles")
-    .update({ wa_verified_at: now.toISOString() })
-    .eq("id", verification.user_id);
-
-  if (updateError) {
+    if (!error.message?.includes("invalid")) {
+      logger.warn("inbound: verifikasi gagal");
+    }
     return "invalid";
   }
 
-  await deps.supabase
-    .from("wa_verifications")
-    .update({ used_at: now.toISOString() })
-    .eq("id", verification.id);
+  const row = Array.isArray(data) ? data[0] : null;
+  if (!row) {
+    return "invalid";
+  }
 
   let replyPhone = input.senderPhone;
-  if (!replyPhone && profile.nomor_wa_enc) {
+  if (!replyPhone && row.phone_enc) {
     try {
-      replyPhone = decrypt(profile.nomor_wa_enc, "profiles.nomor_wa");
+      replyPhone = decrypt(row.phone_enc, "profiles.nomor_wa");
     } catch {
       replyPhone = null;
     }

@@ -69,6 +69,27 @@ function currentDue(vehicle: VehicleRow, kind: DueKind): string | null {
   return kind === "tax_1y" ? vehicle.tax_1y_due : vehicle.stnk_5y_due;
 }
 
+// Hanya anggota garasi saat ini yang boleh mengubah data kendaraannya.
+async function memberGarageIds(
+  deps: ExecuteDeps,
+  profileId: string,
+): Promise<Set<string>> {
+  const { data, error } = await deps.supabase
+    .from("garage_members")
+    .select("garage_id")
+    .eq("user_id", profileId);
+  if (error || !data) {
+    return new Set();
+  }
+  return new Set(data.map((row) => row.garage_id));
+}
+
+// Jendela BATAL: 0 <= umur <= 10 menit. created_at di masa depan ditolak.
+function withinUndoWindow(createdAt: string, now: Date): boolean {
+  const ageMs = now.getTime() - new Date(createdAt).getTime();
+  return Number.isFinite(ageMs) && ageMs >= 0 && ageMs <= UNDO_WINDOW_MS;
+}
+
 function parsePayload(encrypted: string): OutboxPayload | null {
   try {
     const parsed = JSON.parse(
@@ -180,6 +201,7 @@ async function loadContext(
     }
   }
 
+  const garages = await memberGarageIds(deps, profileId);
   const reminderById = new Map(reminders.map((row) => [row.id, row]));
   const vehicleById = new Map(vehicles.map((row) => [row.id, row]));
   const items: TargetItem[] = [];
@@ -194,7 +216,7 @@ async function loadContext(
     }
 
     const vehicle = vehicleById.get(reminder.vehicle_id);
-    if (!vehicle || !vehicle.active) {
+    if (!vehicle || !vehicle.active || !garages.has(vehicle.garage_id)) {
       continue;
     }
 
@@ -346,7 +368,25 @@ async function undoServiceLog(
         .eq("id", service.vehicle_id)
         .maybeSingle()
     : { data: null };
-  if (!service || !vehicle) {
+  const garages = await memberGarageIds(deps, input.profileId);
+  // Tolak bila bukan anggota lagi, atau data sudah berubah sejak SUDAH ini
+  // (ada log lebih baru atau tanggal saat ini bukan hasil SUDAH tersebut).
+  const { data: newer } = await deps.supabase
+    .from("service_logs")
+    .select("id")
+    .eq("service_item_id", log.service_item_id)
+    .is("undone_at", null)
+    .gt("created_at", log.created_at)
+    .limit(1)
+    .maybeSingle();
+  if (
+    !service ||
+    !vehicle ||
+    !garages.has(vehicle.garage_id) ||
+    newer ||
+    service.next_due !== log.new_next_due ||
+    service.last_done !== log.new_last_done
+  ) {
     await sendReply(deps, input.senderPhone, buildReply("no_active"));
     return "command:no_active";
   }
@@ -529,7 +569,7 @@ async function executeBatal(
   if (
     latestLog &&
     (!latest || latestLog.created_at > latest.created_at) &&
-    now.getTime() - new Date(latestLog.created_at).getTime() <= UNDO_WINDOW_MS
+    withinUndoWindow(latestLog.created_at, now)
   ) {
     return undoServiceLog(deps, latestLog, input, now);
   }
@@ -539,8 +579,7 @@ async function executeBatal(
     return "command:no_active";
   }
 
-  const ageMs = now.getTime() - new Date(latest.created_at).getTime();
-  if (ageMs > UNDO_WINDOW_MS) {
+  if (!withinUndoWindow(latest.created_at, now)) {
     await sendReply(deps, input.senderPhone, buildReply("no_active"));
     return "command:no_active";
   }
@@ -564,7 +603,30 @@ async function executeBatal(
     .eq("id", latest.vehicle_id)
     .maybeSingle();
 
-  if (vehicleError || !vehicle) {
+  const garages = await memberGarageIds(deps, input.profileId);
+  const { data: newer } = await deps.supabase
+    .from("tax_events")
+    .select("id")
+    .eq("vehicle_id", latest.vehicle_id)
+    .is("undone_at", null)
+    .gt("created_at", latest.created_at)
+    .limit(1)
+    .maybeSingle();
+  const unchanged =
+    vehicle !== null &&
+    events.every((event) =>
+      event.kind === "tax_1y"
+        ? vehicle.tax_1y_due === event.new_due
+        : vehicle.stnk_5y_due === event.new_due,
+    );
+
+  if (
+    vehicleError ||
+    !vehicle ||
+    !garages.has(vehicle.garage_id) ||
+    newer ||
+    !unchanged
+  ) {
     await sendReply(deps, input.senderPhone, buildReply("no_active"));
     return "command:no_active";
   }

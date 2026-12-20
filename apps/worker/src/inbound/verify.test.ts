@@ -22,6 +22,8 @@ interface VerificationRow {
   code: string;
   expires_at: string;
   used_at: string | null;
+  phone_hash: string | null;
+  phone_enc: string | null;
 }
 
 interface ProfileRow {
@@ -30,125 +32,69 @@ interface ProfileRow {
   wa_verified_at: string | null;
 }
 
+// Tiruan consume_wa_verification (0012_security_hardening.sql).
 class FakeDb {
   verifications: VerificationRow[] = [];
   profiles = new Map<string, ProfileRow>();
-  identities = new Map<string, { jid: string; phone_hash: string }>();
+  identities = new Map<string, string>();
 
   client(): SupabaseClient<Database> {
     return this as unknown as SupabaseClient<Database>;
   }
 
-  from(table: string) {
-    if (table === "wa_verifications") {
-      return {
-        select: () => ({
-          eq: (_column: string, code: string) => ({
-            is: () => ({
-              maybeSingle: async () => ({
-                data:
-                  this.verifications.find(
-                    (row) => row.code === code && row.used_at === null,
-                  ) ?? null,
-                error: null,
-              }),
-            }),
-          }),
-        }),
-        update: (values: Partial<VerificationRow>) =>
-          this.updateById(this.verifications, values),
-      };
+  async rpc(
+    name: string,
+    args: { p_code: string; p_sender_hash: string; p_lid_jid: string | null },
+  ) {
+    if (name !== "consume_wa_verification") {
+      throw new Error(`rpc tak terduga: ${name}`);
     }
-
-    if (table === "profiles") {
-      return {
-        select: () => ({
-          eq: (_column: string, id: string) => ({
-            maybeSingle: async () => ({
-              data: this.profiles.get(id) ?? null,
-              error: null,
-            }),
-          }),
-        }),
-        update: (values: Partial<ProfileRow>) => this.updateProfile(values),
-      };
+    const fail = (message: string) => ({ data: null, error: { message } });
+    const ver = this.verifications.find(
+      (row) => row.code === args.p_code && row.used_at === null,
+    );
+    if (!ver || new Date(ver.expires_at) <= NOW) {
+      return fail("invalid");
     }
-
-    if (table === "wa_identities") {
-      return {
-        upsert: async (values: { jid: string; phone_hash: string }) => {
-          this.identities.set(values.jid, {
-            jid: values.jid,
-            phone_hash: values.phone_hash,
-          });
-          return { error: null };
-        },
-      };
+    if (ver.phone_hash !== args.p_sender_hash) {
+      return fail("wrong_number");
     }
-
-    throw new Error(`tabel tak terduga: ${table}`);
-  }
-
-  private updateById(rows: VerificationRow[], values: Partial<VerificationRow>) {
-    const filters: Array<{ column: string; value: unknown }> = [];
-    const apply = () => {
-      for (const row of rows) {
-        if (
-          filters.every(
-            (filter) =>
-              (row as unknown as Record<string, unknown>)[filter.column] ===
-              filter.value,
-          )
-        ) {
-          Object.assign(row, values);
+    for (const [id, profile] of this.profiles) {
+      if (id !== ver.user_id && profile.nomor_wa_hash === args.p_sender_hash) {
+        if (profile.wa_verified_at === null) {
+          profile.nomor_wa_hash = null;
+          profile.nomor_wa_enc = null;
+        } else {
+          return fail("wrong_number");
         }
       }
-      return { error: null };
-    };
-    const builder = {
-      eq(column: string, value: unknown) {
-        filters.push({ column, value });
-        return builder;
-      },
-      then(resolve: (result: { error: null }) => void) {
-        resolve(apply());
-      },
-    };
-    return builder;
-  }
-
-  private updateProfile(values: Partial<ProfileRow>) {
-    const filters: Array<{ column: string; value: unknown }> = [];
-    const apply = () => {
-      for (const [id, row] of this.profiles) {
-        if (
-          filters.every(
-            (filter) => filter.column !== "id" || id === filter.value,
-          )
-        ) {
-          Object.assign(row, values);
-        }
+    }
+    const old = this.profiles.get(ver.user_id)?.nomor_wa_hash;
+    for (const [jid, hash] of this.identities) {
+      if (hash === args.p_sender_hash || hash === old) {
+        this.identities.delete(jid);
       }
-      return { error: null };
+    }
+    if (args.p_lid_jid) {
+      this.identities.set(args.p_lid_jid, args.p_sender_hash);
+    }
+    const profile = this.profiles.get(ver.user_id)!;
+    profile.nomor_wa_hash = ver.phone_hash;
+    profile.nomor_wa_enc = ver.phone_enc;
+    profile.wa_verified_at = NOW.toISOString();
+    ver.used_at = NOW.toISOString();
+    return {
+      data: [{ user_id: ver.user_id, phone_enc: ver.phone_enc }],
+      error: null,
     };
-    const builder = {
-      eq(column: string, value: unknown) {
-        filters.push({ column, value });
-        return builder;
-      },
-      then(resolve: (result: { error: null }) => void) {
-        resolve(apply());
-      },
-    };
-    return builder;
   }
 }
 
 function setup() {
   const db = new FakeDb();
   db.profiles.set("u1", {
-    nomor_wa_hash: "hash-1",
-    nomor_wa_enc: encrypt(PHONE, "profiles.nomor_wa"),
+    nomor_wa_hash: null,
+    nomor_wa_enc: null,
     wa_verified_at: null,
   });
   db.verifications.push({
@@ -157,6 +103,8 @@ function setup() {
     code: "ABC234",
     expires_at: new Date(NOW.getTime() + 60_000).toISOString(),
     used_at: null,
+    phone_hash: "hash-1",
+    phone_enc: encrypt(PHONE, "profiles.nomor_wa"),
   });
 
   const sent: OutgoingMessage[] = [];
@@ -184,6 +132,7 @@ describe("handleVerification", () => {
 
     expect(outcome).toBe("ok");
     expect(db.profiles.get("u1")?.wa_verified_at).toBe(NOW.toISOString());
+    expect(db.profiles.get("u1")?.nomor_wa_hash).toBe("hash-1");
     expect(db.verifications[0]?.used_at).toBe(NOW.toISOString());
     expect(sent).toHaveLength(1);
     expect(sent[0]?.to).toBe("6281234567890");
@@ -242,8 +191,9 @@ describe("handleVerification", () => {
     ).toBe("invalid");
   });
 
-  it("memetakan LID dan membalas ke nomor profil", async () => {
+  it("memetakan LID, menghapus LID lama nomor itu, dan membalas ke nomor baru", async () => {
     const { db, sent, deps } = setup();
+    db.identities.set("111@lid", "hash-1");
 
     const outcome = await handleVerification(deps, {
       code: "ABC234",
@@ -253,9 +203,8 @@ describe("handleVerification", () => {
     });
 
     expect(outcome).toBe("ok");
-    expect(db.identities.get("235991927361553@lid")?.phone_hash).toBe(
-      "hash-1",
-    );
+    expect(db.identities.get("235991927361553@lid")).toBe("hash-1");
+    expect(db.identities.has("111@lid")).toBe(false);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.to).toBe(PHONE);
   });

@@ -13,6 +13,16 @@ import { createClient } from "@/lib/supabase/server";
 
 async function requestIp(): Promise<string | null> {
   const store = await headers();
+  // Vercel menetapkan x-vercel-forwarded-for/x-real-ip dari koneksi klien;
+  // nilainya tidak bisa dipalsukan klien, jadi didahulukan.
+  const vercel = store.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  if (vercel) {
+    return vercel;
+  }
+  const real = store.get("x-real-ip")?.trim();
+  if (real) {
+    return real;
+  }
   const forwarded = store.get("x-forwarded-for");
   const first = forwarded?.split(",")[0]?.trim();
   return first || store.get("x-real-ip") || null;
@@ -213,10 +223,13 @@ export async function loginAction(input: {
   }
 
   const admin = createAdminClient();
+  const ip = await requestIp();
+  // Batas per email digabung dengan IP: pihak lain tidak bisa menghabiskan
+  // jatah login korban dari jaringan lain (penguncian akun).
   const allowed = await consumeRateLimit(
     admin,
     "login",
-    parsed.data.email.toLowerCase(),
+    `${parsed.data.email.toLowerCase()}|${ip ?? "-"}`,
   );
   if (!allowed) {
     return {
@@ -227,7 +240,6 @@ export async function loginAction(input: {
 
   // Lapisan kedua per IP. Bergantung pada proxy tepercaya (Vercel) yang
   // menimpa X-Forwarded-For; bila header tidak ada, pemeriksaan dilewati.
-  const ip = await requestIp();
   if (ip) {
     const ipAllowed = await consumeRateLimit(admin, "loginIp", ip);
     if (!ipAllowed) {

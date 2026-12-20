@@ -69,7 +69,20 @@ const consumer = createOutboxConsumer({
   },
 });
 
-async function oldestPendingSec(): Promise<number> {
+// /health publik: hasil kueri disimpan sebentar agar banjir permintaan tidak
+// menjadi banjir kueri database.
+const HEALTH_CACHE_MS = 15_000;
+let pendingCache: { at: number; value: Promise<number> } | null = null;
+
+function oldestPendingSec(): Promise<number> {
+  const nowMs = Date.now();
+  if (!pendingCache || nowMs - pendingCache.at > HEALTH_CACHE_MS) {
+    pendingCache = { at: nowMs, value: queryOldestPendingSec() };
+  }
+  return pendingCache.value;
+}
+
+async function queryOldestPendingSec(): Promise<number> {
   const { data, error } = await supabase
     .from("message_outbox")
     .select("created_at")

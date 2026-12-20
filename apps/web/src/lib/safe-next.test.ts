@@ -16,6 +16,13 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/garages\\..\\evil")).toBeNull();
   });
 
+  it("menolak karakter kontrol yang dibuang browser", () => {
+    expect(safeNextPath("/\t/evil.example")).toBeNull();
+    expect(safeNextPath("/\n/evil.example")).toBeNull();
+    expect(safeNextPath("/\r/evil.example")).toBeNull();
+    expect(safeNextPath("/ /evil.example")).toBeNull();
+  });
+
   it("menerima path internal", () => {
     expect(safeNextPath("/garages")).toBe("/garages");
     expect(safeNextPath("/invite/token-123")).toBe("/invite/token-123");

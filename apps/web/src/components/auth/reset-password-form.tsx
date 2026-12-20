@@ -18,20 +18,18 @@ export function ResetPasswordForm() {
   const [message, setMessage] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
     let cancelled = false;
 
-    // Link recovery bisa tiba dalam beberapa bentuk:
-    // - ?code=... (PKCE)
-    // - ?token_hash=...&type=recovery (template email kustom)
-    // - #access_token=...&refresh_token=...&type=recovery (implicit)
+    // Hanya alur PKCE (?code=...) yang diterima: kodenya hanya bisa ditukar
+    // oleh browser yang meminta reset (code verifier tersimpan di cookie).
+    // token_hash/#access_token dari URL ditolak agar link milik orang lain
+    // tidak bisa menyusupkan sesi akun lain (login CSRF).
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const code = searchParams.get("code");
-    const tokenHash = searchParams.get("token_hash");
-    const accessToken = hash.get("access_token");
-    const refreshToken = hash.get("refresh_token");
     const linkError =
       searchParams.get("error_code") ??
       searchParams.get("error") ??
@@ -48,6 +46,11 @@ export function ResetPasswordForm() {
       if (cancelled) {
         return;
       }
+      void supabase.auth.getUser().then(({ data }) => {
+        if (!cancelled) {
+          setAccountEmail(data.user?.email ?? null);
+        }
+      });
       // Jangan biarkan token tersimpan di riwayat/URL browser.
       if (window.location.hash || window.location.search) {
         window.history.replaceState(null, "", window.location.pathname);
@@ -60,14 +63,6 @@ export function ResetPasswordForm() {
       return;
     }
 
-    if (tokenHash) {
-      supabase.auth
-        .verifyOtp({ type: "recovery", token_hash: tokenHash })
-        .then(({ error }) => (error ? fail() : succeed()))
-        .catch(fail);
-      return;
-    }
-
     if (code) {
       supabase.auth
         .exchangeCodeForSession(code)
@@ -76,11 +71,8 @@ export function ResetPasswordForm() {
       return;
     }
 
-    if (accessToken && refreshToken) {
-      supabase.auth
-        .setSession({ access_token: accessToken, refresh_token: refreshToken })
-        .then(({ error }) => (error ? fail() : succeed()))
-        .catch(fail);
+    if (hash.get("access_token") || searchParams.get("token_hash")) {
+      fail();
       return;
     }
 
@@ -119,6 +111,8 @@ export function ResetPasswordForm() {
       setError("Gagal mengubah password. Coba lagi.");
       return;
     }
+    // Keluar setelah reset agar browser tidak tetap masuk sebagai akun ini.
+    await supabase.auth.signOut();
     setMessage("Password berhasil diubah. Silakan masuk.");
     setTimeout(() => router.push("/login"), 1500);
   }
@@ -145,6 +139,11 @@ export function ResetPasswordForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
+      {accountEmail ? (
+        <p className="text-sm text-muted-foreground">
+          Mengatur ulang password untuk <strong>{accountEmail}</strong>.
+        </p>
+      ) : null}
       <div className="space-y-1.5">
         <label htmlFor="password" className="text-sm font-medium">
           Password baru
