@@ -803,7 +803,7 @@ export async function executeCommand(
 
     case "status": {
       const items = await loadStatusItems(deps, input.profileId);
-      await sendReply(deps, input.senderPhone, buildStatusReply(items));
+      await sendReply(deps, input.senderPhone, buildStatusReply(items, todayJakarta(now)));
       return "command:status";
     }
 

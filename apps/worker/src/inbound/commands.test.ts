@@ -304,7 +304,7 @@ describe("executeCommand SUDAH", () => {
     });
     expect(db.tables.reminders[0]?.status).toBe("done");
     expect(replies).toHaveLength(1);
-    expect(replies[0]?.text).toContain("Tercatat: Avanza");
+    expect(replies[0]?.text).toContain("*Avanza* sudah diperpanjang");
     expect(replies[0]?.text).toContain("12 Nov 2027");
   });
 
@@ -340,7 +340,7 @@ describe("executeCommand SUDAH", () => {
 
     expect(result).toBe("command:sudah");
     expect(db.tables.vehicles[0]?.tax_1y_due).toBe("2027-11-12");
-    expect(replies[0]?.text).toContain("Tercatat: Avanza");
+    expect(replies[0]?.text).toContain("*Avanza* sudah diperpanjang");
   });
 });
 
@@ -371,7 +371,7 @@ describe("executeCommand target", () => {
     const result = await run(deps, { kind: "sudah", index: null });
 
     expect(result).toBe("command:ambiguous");
-    expect(replies[0]?.text).toContain("Maksudnya kendaraan yang mana?");
+    expect(replies[0]?.text).toContain("sebutkan nomor urutnya");
     expect(db.tables.vehicles[0]?.tax_1y_due).toBe("2026-11-12");
   });
 
@@ -382,7 +382,7 @@ describe("executeCommand target", () => {
     const result = await run(deps, { kind: "sudah", index: 1 });
 
     expect(result).toBe("command:no_active");
-    expect(replies[0]?.text).toContain("Tidak ada pengingat");
+    expect(replies[0]?.text).toContain("tidak ada pengingat");
     expect(db.tables.vehicles[0]?.tax_1y_due).toBe("2026-11-12");
   });
 
@@ -392,7 +392,7 @@ describe("executeCommand target", () => {
     const result = await run(deps, { kind: "sudah", index: 2 });
 
     expect(result).toBe("command:unknown");
-    expect(replies[0]?.text).toContain("Maaf, saya belum paham");
+    expect(replies[0]?.text).toContain("belum memahami");
   });
 
   it("menjawab no_active bila item sudah selesai", async () => {
@@ -402,7 +402,7 @@ describe("executeCommand target", () => {
     const result = await run(deps, { kind: "sudah", index: 1 });
 
     expect(result).toBe("command:no_active");
-    expect(replies[0]?.text).toContain("Tidak ada pengingat");
+    expect(replies[0]?.text).toContain("tidak ada pengingat");
   });
 });
 
@@ -415,7 +415,7 @@ describe("executeCommand TUNDA", () => {
     expect(result).toBe("command:tunda");
     expect(db.tables.reminders[0]?.status).toBe("snoozed");
     expect(db.tables.reminders[0]?.snoozed_until).toBe("2026-10-25");
-    expect(replies[0]?.text).toContain("ingatkan lagi besok");
+    expect(replies[0]?.text).toContain("besok pukul 08:00");
   });
 });
 
@@ -455,7 +455,7 @@ describe("executeCommand BATAL", () => {
     expect(result).toBe("command:no_active");
     expect(db.tables.vehicles[0]?.tax_1y_due).toBe("2027-11-12");
     expect(db.tables.tax_events[0]?.undone_at).toBeNull();
-    expect(replies[0]?.text).toContain("Tidak ada pengingat");
+    expect(replies[0]?.text).toContain("tidak ada pengingat");
   });
 
   it("tidak membatalkan pembayaran yang dicatat lewat web", async () => {
@@ -474,7 +474,7 @@ describe("executeCommand BATAL", () => {
     expect(result).toBe("command:no_active");
     expect(db.tables.vehicles[0]?.tax_1y_due).toBe("2027-11-12");
     expect(db.tables.tax_events[0]?.undone_at).toBeNull();
-    expect(replies[0]?.text).toContain("Tidak ada pengingat");
+    expect(replies[0]?.text).toContain("tidak ada pengingat");
   });
 
   it("membatalkan pasangan STNK + pajak yang dibuat bersamaan", async () => {
@@ -527,7 +527,7 @@ describe("executeCommand BATAL", () => {
     const result = await run(deps, { kind: "batal", index: null });
 
     expect(result).toBe("command:no_active");
-    expect(replies[0]?.text).toContain("Tidak ada pengingat");
+    expect(replies[0]?.text).toContain("tidak ada pengingat");
   });
 });
 
@@ -537,7 +537,7 @@ describe("executeCommand STOP, MULAI, STATUS, BANTUAN", () => {
 
     expect(await run(deps, { kind: "stop", index: null })).toBe("command:stop");
     expect(db.tables.profiles[0]?.wa_opt_out).toBe(true);
-    expect(replies[0]?.text).toContain("Pengingat WhatsApp dihentikan");
+    expect(replies[0]?.text).toContain("*hentikan*");
 
     expect(await run(deps, { kind: "mulai", index: null })).toBe(
       "command:mulai",
@@ -560,10 +560,10 @@ describe("executeCommand STOP, MULAI, STATUS, BANTUAN", () => {
     const result = await run(deps, { kind: "status", index: null });
 
     expect(result).toBe("command:status");
-    expect(replies[0]?.text).toContain("1. Beat: pajak tahunan 30 Okt 2026");
-    expect(replies[0]?.text).toContain("2. Avanza: pajak tahunan 12 Nov 2026");
+    expect(replies[0]?.text).toContain("1. *Beat*: pajak tahunan 30 Okt 2026");
+    expect(replies[0]?.text).toContain("2. *Avanza*: pajak tahunan 12 Nov 2026");
     expect(replies[0]?.text).toContain(
-      "3. Beat: ganti STNK dan pelat 5 tahunan 01 Mar 2027",
+      "3. *Beat*: ganti STNK dan pelat 5 tahunan 01 Mar 2027",
     );
   });
 
@@ -573,7 +573,7 @@ describe("executeCommand STOP, MULAI, STATUS, BANTUAN", () => {
     const result = await run(deps, { kind: "bantuan", index: null });
 
     expect(result).toBe("command:bantuan");
-    expect(replies[0]?.text).toContain("Daftar perintah:");
+    expect(replies[0]?.text).toContain("Membalas pesan pengingat");
     expect(replies[0]?.text).toContain("SUDAH");
   });
 
@@ -583,7 +583,7 @@ describe("executeCommand STOP, MULAI, STATUS, BANTUAN", () => {
     const result = await run(deps, { kind: "unknown" });
 
     expect(result).toBe("command:unknown");
-    expect(replies[0]?.text).toContain("Ketik BANTUAN");
+    expect(replies[0]?.text).toContain("*BANTUAN*");
   });
 });
 
@@ -667,7 +667,7 @@ describe("executeCommand STATUS dengan servis", () => {
     const result = await run(deps, { kind: "status", index: null });
 
     expect(result).toBe("command:status");
-    expect(replies[0]?.text).toContain("Avanza: ganti oli mesin 30 Okt 2026");
+    expect(replies[0]?.text).toContain("*Avanza*: ganti oli mesin 30 Okt 2026");
     expect(replies[0]?.text).toContain("pajak tahunan 12 Nov 2026");
   });
 });
