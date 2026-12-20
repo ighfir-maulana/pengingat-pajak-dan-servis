@@ -45,7 +45,7 @@ Isi di dashboard platform (bukan di image). Jangan commit nilai asli.
 
 | Variabel | Keterangan |
 |---|---|
-| `SUPABASE_URL` | `https://hzaabcvwcjknucvwvjhc.supabase.co` |
+| `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | service role key (RAHASIA) |
 | `ENC_KEY_V1` | base64 32 byte, sama dengan web |
 | `ENC_KEY_CURRENT` | `v1` |
@@ -142,16 +142,9 @@ Supabase.
 > Satu mesin saja. Jangan menaikkan jumlah mesin; dua worker akan berebut
 > pesan dan memicu balasan ganda.
 
-## 7. Deploy ke Oracle Cloud Always Free / VPS
+## 7. Deploy ke VPS (Oracle Always Free, Hetzner, Contabo, dll.)
 
-**Oracle Cloud Always Free** punya panduan langkah demi langkah tersendiri:
-[`docs/deploy-worker-oracle.md`](./deploy-worker-oracle.md) — mencakup
-pembuatan VM Ampere, dua lapis firewall Oracle (Security List + iptables),
-Docker, login WhatsApp, update, HTTPS opsional, dan risiko reklamasi instance
-idle.
-
-Untuk VPS lain (Hetzner, Contabo, IDCloudHost) langkahnya sama dengan bagian
-"Pasang Docker" dan "Build dan jalankan" di panduan Oracle:
+Di VM Linux mana pun, pasang Docker lalu build dan jalankan image worker:
 
 ```bash
 curl -fsSL https://get.docker.com | sh
