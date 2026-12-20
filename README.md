@@ -14,6 +14,14 @@ dalam satu "garasi" bersama, lalu mengirim pengingat lewat **WhatsApp**
 (dengan email sebagai cadangan) pada H-30, H-7, dan H-1. Pengguna cukup
 membalas `1 SUDAH` di WhatsApp untuk mencatat pembayaran.
 
+![Halaman depan GarasiKita](docs/screenshots/landing.png)
+
+## Tampilan
+
+| Dashboard garasi | Bot WhatsApp |
+|---|---|
+| ![Dashboard garasi dengan ringkasan jatuh tempo](docs/screenshots/dashboard.png) | ![Percakapan bot WhatsApp: perintah STATUS dan BANTUAN](docs/screenshots/whatsapp-bot.png) |
+
 ## Fitur
 
 - **Garasi bersama keluarga**: undang anggota lewat link, atur pemilik, dan
