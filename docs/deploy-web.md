@@ -31,7 +31,7 @@ Isi di **Settings → Environment Variables**. Nilai diambil dari `.env.local` A
 
 | Variabel | Contoh / sumber |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://hzaabcvwcjknucvwvjhc.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public key (Project Settings → API) |
 | `SUPABASE_SERVICE_ROLE_KEY` | service role key (RAHASIA) |
 | `ENC_KEY_V1` | base64 32 byte (sama dengan dev) |
@@ -125,7 +125,7 @@ Preview (Vercel → Environment Variables → centang Preview).
 
 Sudah selesai:
 - Kode web: lint/typecheck/test/build hijau.
-- Migrasi `0001`–`0009` sudah di-push ke remote Supabase (`hzaabcvwcjknucvwvjhc`).
+- Migrasi `0001`–`0009` sudah di-push ke remote Supabase (`<project-ref>`).
 - P3 audit selesai (8 commit).
 - Redesign visual landing + dasbor + halaman app (aksen emerald).
 - `docs/deploy-web.md` (file ini) dan `docs/dev.md` tersedia.
