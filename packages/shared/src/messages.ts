@@ -163,15 +163,20 @@ export function buildReminderMessage(input: ReminderMessageInput): string {
     : `Halo ${input.recipientName}, pengingat ${topic(input.items)} garasi ${groups[0].garageName}:`;
 
   const lines = [
-    header,
+    `🔔 ${header}`,
     ...renderItemLines(
       groups,
       multiGarage,
-      (item, n) => `${n}. ${formatItemLine(item, `H-${item.offsetDays}`)}`,
+      (item, n) =>
+        `${n}. ${formatItemLine(item, item.offsetDays === 1 ? "besok" : `${item.offsetDays} hari lagi`)}`,
     ),
     "",
-    `Balas *1 SUDAH* bila sudah ${paidVerb(input.items)}, atau *1 TUNDA* untuk diingatkan besok.`,
-    "Balas *STOP* untuk berhenti menerima pesan ini.",
+    "*Cara membalas:*",
+    `• *${input.items.length > 1 ? "1 " : ""}SUDAH* bila sudah ${paidVerb(input.items)}`,
+    `• *${input.items.length > 1 ? "1 " : ""}TUNDA* untuk diingatkan besok`,
+    "• *STOP* untuk berhenti menerima pesan ini",
+    "",
+    SIGN_OFF,
   ];
 
   return lines.join("\n");
@@ -283,35 +288,111 @@ function requireLabelAndDate(
   return { label: vars.label, date: vars.date };
 }
 
-// Balasan bot (PRD bagian 8).
+const SIGN_OFF = "_— Asisten GarasiKita_";
+
+function withSignOff(lines: string[]): string {
+  return [...lines, "", SIGN_OFF].join("\n");
+}
+
+function relativeDays(dueDate: string, today: string): string {
+  const days = daysUntil(dueDate, today);
+  if (days < 0) {
+    return `lewat ${-days} hari`;
+  }
+  if (days === 0) {
+    return "hari ini";
+  }
+  if (days === 1) {
+    return "besok";
+  }
+  return `${days} hari lagi`;
+}
+
+// Balasan bot (PRD bagian 8), dengan nada layanan pelanggan: sapaan,
+// konfirmasi yang jelas, dan langkah berikutnya.
 export function buildReply(kind: ReplyKind, vars: ReplyVars = {}): string {
   switch (kind) {
     case "verified":
-      return "Nomor kamu sudah terverifikasi. Pengingat dikirim pukul 08:00 WIB. Balas STOP kapan saja untuk berhenti.";
+      return withSignOff([
+        "Terima kasih, nomor WhatsApp kamu sudah *terverifikasi* ✅",
+        "",
+        "Mulai sekarang saya akan mengirim pengingat pajak, STNK, dan servis kendaraan setiap pukul *08:00 WIB*, yaitu 30 hari, 7 hari, dan 1 hari sebelum jatuh tempo.",
+        "",
+        "Perintah yang bisa kamu pakai:",
+        "• *STATUS* — lihat jatuh tempo terdekat",
+        "• *BANTUAN* — daftar lengkap perintah",
+        "• *STOP* — berhenti menerima pengingat",
+      ]);
     case "sudah": {
       const { label, date } = requireLabelAndDate(kind, vars);
-      return `Tercatat: ${label} sudah diperpanjang. Jatuh tempo berikutnya ${formatDisplayDate(date)}. Salah catat? Balas BATAL dalam 10 menit.`;
+      return withSignOff([
+        `Siap, sudah saya catat ✅ Pajak *${label}* sudah diperpanjang.`,
+        "",
+        `📅 Jatuh tempo berikutnya: *${formatDisplayDate(date)}*`,
+        "Saya akan mengingatkan lagi menjelang tanggal tersebut.",
+        "",
+        "Salah catat? Balas *BATAL* dalam 10 menit.",
+      ]);
     }
     case "sudah_servis": {
       const { label, date } = requireLabelAndDate(kind, vars);
-      return `Tercatat: ${label} sudah diservis. Servis berikutnya ${formatDisplayDate(date)}. Salah catat? Balas BATAL dalam 10 menit.`;
+      return withSignOff([
+        `Siap, sudah saya catat ✅ *${label}* sudah diservis hari ini.`,
+        "",
+        `🔧 Servis berikutnya: *${formatDisplayDate(date)}*`,
+        "Saya akan mengingatkan lagi menjelang tanggal tersebut.",
+        "",
+        "Salah catat? Balas *BATAL* dalam 10 menit.",
+      ]);
     }
     case "tunda":
-      return "Siap, saya ingatkan lagi besok pukul 08:00.";
+      return withSignOff([
+        "Baik, pengingatnya saya tunda ⏰",
+        "Saya akan mengingatkan lagi *besok pukul 08:00 WIB*.",
+        "",
+        "Kalau sudah dibayar atau diservis sebelum itu, cukup balas *SUDAH*.",
+      ]);
     case "batal": {
       const { label, date } = requireLabelAndDate(kind, vars);
-      return `Pembatalan berhasil. Jatuh tempo ${label} kembali ke ${formatDisplayDate(date)}.`;
+      return withSignOff([
+        "Pembatalan berhasil ↩️",
+        `Jatuh tempo *${label}* sudah saya kembalikan ke *${formatDisplayDate(date)}*, dan pengingatnya aktif lagi.`,
+      ]);
     }
     case "stop":
-      return "Pengingat WhatsApp dihentikan. Balas MULAI kapan saja untuk mengaktifkan lagi.";
+      return withSignOff([
+        "Baik, pengingat lewat WhatsApp sudah saya *hentikan* 🔕",
+        "Pengingat tetap bisa dikirim lewat email bila diaktifkan di pengaturan akun.",
+        "",
+        "Ingin aktif lagi? Balas *MULAI* kapan saja.",
+      ]);
     case "mulai":
-      return "Pengingat WhatsApp aktif kembali.";
+      return withSignOff([
+        "Pengingat WhatsApp sudah *aktif kembali* 🔔",
+        "Pengingat berikutnya dikirim pukul 08:00 WIB. Balas *STATUS* untuk melihat jatuh tempo terdekat.",
+      ]);
     case "ambiguous":
-      return "Maksudnya kendaraan yang mana? Balas dengan nomor urut, misalnya 1 SUDAH.";
+      return withSignOff([
+        "Maaf, ada beberapa kendaraan di pesan pengingat tadi 🙏",
+        "Mohon sebutkan nomor urutnya, misalnya *1 SUDAH* atau *2 TUNDA*.",
+      ]);
     case "unknown":
-      return "Maaf, saya belum paham. Ketik BANTUAN untuk melihat daftar perintah.";
+      return withSignOff([
+        "Maaf, saya belum memahami pesan tersebut 🙏",
+        "",
+        "Saya adalah asisten otomatis, jadi hanya bisa memproses perintah berikut:",
+        "• *SUDAH* / *TUNDA* — balas pesan pengingat",
+        "• *STATUS* — jatuh tempo terdekat",
+        "• *BANTUAN* — daftar lengkap perintah",
+        "",
+        "Untuk mengubah data kendaraan, silakan buka aplikasi GarasiKita di web.",
+      ]);
     case "no_active":
-      return "Tidak ada pengingat yang menunggu balasan saat ini.";
+      return withSignOff([
+        "Saat ini tidak ada pengingat yang menunggu balasan 👍",
+        "",
+        "Perintah SUDAH dan TUNDA dipakai untuk membalas pesan pengingat yang saya kirim. Balas *STATUS* untuk melihat jatuh tempo terdekat.",
+      ]);
   }
 }
 
@@ -324,31 +405,45 @@ export interface StatusReplyItem {
 }
 
 // Ringkasan STATUS (ARCHITECTURE.md bagian 9.3 langkah 7): tiga jatuh tempo
-// terdekat, sudah diurutkan pemanggil.
-export function buildStatusReply(items: readonly StatusReplyItem[]): string {
+// terdekat, sudah diurutkan pemanggil. `today` (YYYY-MM-DD) menambah sisa hari.
+export function buildStatusReply(
+  items: readonly StatusReplyItem[],
+  today?: string,
+): string {
   if (items.length === 0) {
-    return "Belum ada jatuh tempo yang tercatat.";
+    return withSignOff([
+      "Belum ada jatuh tempo yang tercatat di garasi kamu.",
+      "Tambahkan kendaraan lewat aplikasi GarasiKita di web, nanti saya yang mengingatkan 😊",
+    ]);
   }
 
-  const lines = ["Jatuh tempo terdekat:"];
+  const lines = ["📋 *Jatuh tempo terdekat:*", ""];
   items.forEach((item, index) => {
+    const when = today ? ` (${relativeDays(item.dueDate, today)})` : "";
     lines.push(
-      `${index + 1}. ${item.label}: ${itemKindLabel(item)} ${formatDisplayDate(item.dueDate)}`,
+      `${index + 1}. *${item.label}*: ${itemKindLabel(item)} ${formatDisplayDate(item.dueDate)}${when}`,
     );
   });
-  return lines.join("\n");
+  lines.push("", "Saya akan mengirim pengingat otomatis menjelang tanggal-tanggal di atas.");
+  return withSignOff(lines);
 }
 
 // Daftar perintah BANTUAN (PRD bagian 6.6).
 export function buildHelpReply(): string {
-  return [
-    "Daftar perintah:",
-    "1 SUDAH - tandai sudah dibayar atau diservis",
-    "1 TUNDA - ingatkan lagi besok",
-    "BATAL - batalkan SUDAH terakhir (maks 10 menit)",
-    "STATUS - jatuh tempo terdekat",
-    "STOP - hentikan pengingat WhatsApp",
-    "MULAI - aktifkan pengingat WhatsApp",
-    "BANTUAN - tampilkan daftar ini",
-  ].join("\n");
+  return withSignOff([
+    "Halo! Saya asisten pengingat pajak, STNK, dan servis kendaraan 🚗",
+    "",
+    "*Membalas pesan pengingat:*",
+    "• *1 SUDAH* — tandai item nomor 1 sudah dibayar/diservis",
+    "• *1 TUNDA* — ingatkan lagi besok",
+    "• *BATAL* — batalkan SUDAH terakhir (maks. 10 menit)",
+    "",
+    "*Informasi & pengaturan:*",
+    "• *STATUS* — 3 jatuh tempo terdekat",
+    "• *STOP* — hentikan pengingat WhatsApp",
+    "• *MULAI* — aktifkan lagi pengingat WhatsApp",
+    "• *BANTUAN* — tampilkan pesan ini",
+    "",
+    "Pengingat dikirim pukul 08:00 WIB, 30, 7, dan 1 hari sebelum jatuh tempo. Untuk menambah atau mengubah kendaraan, gunakan aplikasi GarasiKita di web.",
+  ]);
 }

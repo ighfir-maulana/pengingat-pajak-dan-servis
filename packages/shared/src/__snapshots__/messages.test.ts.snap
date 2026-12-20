@@ -33,35 +33,47 @@ Email ini dikirim karena pesan WhatsApp tidak terkirim.",
 `;
 
 exports[`buildReminderMessage > snapshot banyak item lintas garasi (dikelompokkan) 1`] = `
-"Halo Budi, pengingat pajak kendaraan:
+"🔔 Halo Budi, pengingat pajak kendaraan:
 
 Rumah Budi:
-1. Vario (B 9012 EF): pajak tahunan jatuh tempo 18 Okt 2026 (H-1)
-2. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (H-7)
+1. Vario (B 9012 EF): pajak tahunan jatuh tempo 18 Okt 2026 (besok)
+2. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (7 hari lagi)
 
 Rumah Ibu:
-3. Avanza (N 5678 CD): ganti STNK dan pelat 5 tahunan jatuh tempo 16 Nov 2026 (H-30)
+3. Avanza (N 5678 CD): ganti STNK dan pelat 5 tahunan jatuh tempo 16 Nov 2026 (30 hari lagi)
 
-Balas *1 SUDAH* bila sudah dibayar, atau *1 TUNDA* untuk diingatkan besok.
-Balas *STOP* untuk berhenti menerima pesan ini."
+*Cara membalas:*
+• *1 SUDAH* bila sudah dibayar
+• *1 TUNDA* untuk diingatkan besok
+• *STOP* untuk berhenti menerima pesan ini
+
+_— Asisten GarasiKita_"
 `;
 
 exports[`buildReminderMessage > snapshot banyak item satu garasi 1`] = `
-"Halo Budi, pengingat pajak kendaraan garasi Rumah Budi:
+"🔔 Halo Budi, pengingat pajak kendaraan garasi Rumah Budi:
 
-1. Vario (B 9012 EF): pajak tahunan jatuh tempo 18 Okt 2026 (H-1)
-2. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (H-7)
-3. Avanza (N 5678 CD): ganti STNK dan pelat 5 tahunan jatuh tempo 16 Nov 2026 (H-30)
+1. Vario (B 9012 EF): pajak tahunan jatuh tempo 18 Okt 2026 (besok)
+2. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (7 hari lagi)
+3. Avanza (N 5678 CD): ganti STNK dan pelat 5 tahunan jatuh tempo 16 Nov 2026 (30 hari lagi)
 
-Balas *1 SUDAH* bila sudah dibayar, atau *1 TUNDA* untuk diingatkan besok.
-Balas *STOP* untuk berhenti menerima pesan ini."
+*Cara membalas:*
+• *1 SUDAH* bila sudah dibayar
+• *1 TUNDA* untuk diingatkan besok
+• *STOP* untuk berhenti menerima pesan ini
+
+_— Asisten GarasiKita_"
 `;
 
 exports[`buildReminderMessage > snapshot satu item 1`] = `
-"Halo Budi, pengingat pajak kendaraan garasi Rumah Budi:
+"🔔 Halo Budi, pengingat pajak kendaraan garasi Rumah Budi:
 
-1. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (H-7)
+1. Beat Ibu (L 1234 AB): pajak tahunan jatuh tempo 24 Okt 2026 (7 hari lagi)
 
-Balas *1 SUDAH* bila sudah dibayar, atau *1 TUNDA* untuk diingatkan besok.
-Balas *STOP* untuk berhenti menerima pesan ini."
+*Cara membalas:*
+• *SUDAH* bila sudah dibayar
+• *TUNDA* untuk diingatkan besok
+• *STOP* untuk berhenti menerima pesan ini
+
+_— Asisten GarasiKita_"
 `;

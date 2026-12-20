@@ -158,14 +158,14 @@ describe("buildReminderMessage", () => {
     expect(message).toContain("(L 1234 AB)");
   });
 
-  it("memakai label offset H-30/H-7/H-1", () => {
+  it("memakai sisa hari dari offset 30/7/1", () => {
     const message = buildReminderMessage({
       recipientName: "Budi",
       items: manyItemsSameGarage,
     });
-    expect(message).toContain("(H-1)");
-    expect(message).toContain("(H-7)");
-    expect(message).toContain("(H-30)");
+    expect(message).toContain("(besok)");
+    expect(message).toContain("(7 hari lagi)");
+    expect(message).toContain("(30 hari lagi)");
   });
 
   it("menolak items kosong", () => {
@@ -237,55 +237,55 @@ describe("buildReminderEmail", () => {
 });
 
 describe("buildReply", () => {
-  it("verifikasi berhasil", () => {
-    expect(buildReply("verified")).toBe(
-      "Nomor kamu sudah terverifikasi. Pengingat dikirim pukul 08:00 WIB. Balas STOP kapan saja untuk berhenti.",
-    );
+  it("verifikasi berhasil menjelaskan jadwal dan perintah", () => {
+    const text = buildReply("verified");
+    expect(text).toContain("terverifikasi");
+    expect(text).toContain("08:00 WIB");
+    expect(text).toContain("*STATUS*");
+    expect(text).toContain("*STOP*");
+    expect(text).toContain("Asisten GarasiKita");
   });
 
-  it("SUDAH menyebut jatuh tempo berikutnya", () => {
-    expect(buildReply("sudah", { label: "Beat Ibu", date: "2027-11-12" })).toBe(
-      "Tercatat: Beat Ibu sudah diperpanjang. Jatuh tempo berikutnya 12 Nov 2027. Salah catat? Balas BATAL dalam 10 menit.",
-    );
+  it("SUDAH menyebut jatuh tempo berikutnya dan cara batal", () => {
+    const text = buildReply("sudah", { label: "Beat Ibu", date: "2027-11-12" });
+    expect(text).toContain("*Beat Ibu* sudah diperpanjang");
+    expect(text).toContain("Jatuh tempo berikutnya: *12 Nov 2027*");
+    expect(text).toContain("*BATAL* dalam 10 menit");
   });
 
   it("TUNDA", () => {
-    expect(buildReply("tunda")).toBe(
-      "Siap, saya ingatkan lagi besok pukul 08:00.",
-    );
+    expect(buildReply("tunda")).toContain("besok pukul 08:00 WIB");
   });
 
   it("BATAL menyebut tanggal lama", () => {
-    expect(buildReply("batal", { label: "Beat Ibu", date: "2026-11-12" })).toBe(
-      "Pembatalan berhasil. Jatuh tempo Beat Ibu kembali ke 12 Nov 2026.",
-    );
+    const text = buildReply("batal", { label: "Beat Ibu", date: "2026-11-12" });
+    expect(text).toContain("Pembatalan berhasil");
+    expect(text).toContain("*Beat Ibu* sudah saya kembalikan ke *12 Nov 2026*");
   });
 
-  it("STOP", () => {
-    expect(buildReply("stop")).toBe(
-      "Pengingat WhatsApp dihentikan. Balas MULAI kapan saja untuk mengaktifkan lagi.",
-    );
+  it("STOP menjelaskan cara mengaktifkan lagi", () => {
+    const text = buildReply("stop");
+    expect(text).toContain("*hentikan*");
+    expect(text).toContain("*MULAI*");
   });
 
   it("MULAI", () => {
-    expect(buildReply("mulai")).toBe("Pengingat WhatsApp aktif kembali.");
+    expect(buildReply("mulai")).toContain("*aktif kembali*");
   });
 
-  it("ambigu", () => {
-    expect(buildReply("ambiguous")).toBe(
-      "Maksudnya kendaraan yang mana? Balas dengan nomor urut, misalnya 1 SUDAH.",
-    );
+  it("ambigu meminta nomor urut", () => {
+    expect(buildReply("ambiguous")).toContain("*1 SUDAH*");
   });
 
-  it("tidak dikenal", () => {
-    expect(buildReply("unknown")).toBe(
-      "Maaf, saya belum paham. Ketik BANTUAN untuk melihat daftar perintah.",
-    );
+  it("tidak dikenal mengarahkan ke perintah yang tersedia", () => {
+    const text = buildReply("unknown");
+    expect(text).toContain("belum memahami");
+    expect(text).toContain("*BANTUAN*");
   });
 
   it("tidak ada pengingat aktif", () => {
-    expect(buildReply("no_active")).toBe(
-      "Tidak ada pengingat yang menunggu balasan saat ini.",
+    expect(buildReply("no_active")).toContain(
+      "tidak ada pengingat yang menunggu balasan",
     );
   });
 
@@ -295,20 +295,33 @@ describe("buildReply", () => {
 });
 
 describe("buildStatusReply", () => {
-  it("membuat ringkasan bernomor tiga jatuh tempo", () => {
-    const text = buildStatusReply([
-      { label: "Beat Ibu", kind: "tax_1y", dueDate: "2026-11-12" },
-      { label: "Avanza", kind: "stnk_5y", dueDate: "2026-12-01" },
-    ]);
+  it("membuat ringkasan bernomor tiga jatuh tempo dengan sisa hari", () => {
+    const text = buildStatusReply(
+      [
+        { label: "Beat Ibu", kind: "tax_1y", dueDate: "2026-11-12" },
+        { label: "Avanza", kind: "stnk_5y", dueDate: "2026-12-01" },
+      ],
+      "2026-11-11",
+    );
 
-    expect(text).toContain("1. Beat Ibu: pajak tahunan 12 Nov 2026");
+    expect(text).toContain("1. *Beat Ibu*: pajak tahunan 12 Nov 2026 (besok)");
     expect(text).toContain(
-      "2. Avanza: ganti STNK dan pelat 5 tahunan 01 Des 2026",
+      "2. *Avanza*: ganti STNK dan pelat 5 tahunan 01 Des 2026 (20 hari lagi)",
     );
   });
 
+  it("menandai jatuh tempo yang sudah lewat", () => {
+    const text = buildStatusReply(
+      [{ label: "Beat", kind: "tax_1y", dueDate: "2026-11-10" }],
+      "2026-11-12",
+    );
+    expect(text).toContain("(lewat 2 hari)");
+  });
+
   it("menampilkan pesan bila belum ada jatuh tempo", () => {
-    expect(buildStatusReply([])).toBe("Belum ada jatuh tempo yang tercatat.");
+    expect(buildStatusReply([])).toContain(
+      "Belum ada jatuh tempo yang tercatat",
+    );
   });
 });
 
@@ -371,7 +384,7 @@ describe("pengingat servis", () => {
       items: [service],
     });
     expect(text).toContain("pengingat servis kendaraan garasi Rumah");
-    expect(text).toContain("ganti oli mesin jatuh tempo 24 Des 2026 (H-14)");
+    expect(text).toContain("ganti oli mesin jatuh tempo 24 Des 2026 (14 hari lagi)");
     expect(text).toContain("bila sudah diservis");
   });
 
@@ -407,7 +420,7 @@ describe("pengingat servis", () => {
         label: "Ganti oli Beat Ibu",
         date: "2027-03-10",
       }),
-    ).toContain("sudah diservis. Servis berikutnya 10 Mar 2027");
+    ).toContain("Servis berikutnya: *10 Mar 2027*");
   });
 });
 
@@ -422,7 +435,7 @@ describe("buildStatusReply servis", () => {
       },
       { label: "Avanza", kind: "tax_1y", dueDate: "2026-12-30" },
     ]);
-    expect(text).toContain("1. Beat Ibu: ganti oli mesin 24 Des 2026");
-    expect(text).toContain("2. Avanza: pajak tahunan 30 Des 2026");
+    expect(text).toContain("1. *Beat Ibu*: ganti oli mesin 24 Des 2026");
+    expect(text).toContain("2. *Avanza*: pajak tahunan 30 Des 2026");
   });
 });
