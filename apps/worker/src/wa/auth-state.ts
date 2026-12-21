@@ -9,6 +9,7 @@ import {
   type SignalKeyStore,
 } from "@whiskeysockets/baileys";
 import type { Database, Json } from "@garage/shared";
+import { decrypt, encrypt } from "@garage/shared/crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const TABLE = "baileys_auth";
@@ -27,13 +28,35 @@ export interface SupabaseAuthStateResult {
   flush: () => Promise<void>;
 }
 
-// Buffer dan typed array diserialisasi lewat BufferJSON sebelum masuk JSONB.
-function toStorage(value: unknown): Json {
-  return JSON.parse(JSON.stringify(value, BufferJSON.replacer)) as Json;
+// Kunci sesi WhatsApp setara kata sandi nomor bot, jadi disimpan terenkripsi
+// AES-256-GCM. AAD memuat id baris agar ciphertext tidak bisa dipindah ke
+// baris lain. Bentuk JSONB: { "enc": "v1.<...>" }.
+export function baileysAad(id: string): string {
+  return `baileys_auth:${id}`;
 }
 
-function fromStorage(value: Json): unknown {
-  return JSON.parse(JSON.stringify(value), BufferJSON.reviver) as unknown;
+function isEncrypted(value: Json): value is { enc: string } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    typeof (value as { enc?: unknown }).enc === "string"
+  );
+}
+
+// Buffer dan typed array diserialisasi lewat BufferJSON sebelum dienkripsi.
+export function toStorage(id: string, value: unknown): Json {
+  const json = JSON.stringify(value, BufferJSON.replacer);
+  return { enc: encrypt(json, baileysAad(id)) };
+}
+
+// Baris lama (sebelum enkripsi) masih dibaca apa adanya; akan terenkripsi
+// saat ditulis ulang atau lewat skrip rotasi kunci.
+export function fromStorage(id: string, value: Json): unknown {
+  const json = isEncrypted(value)
+    ? decrypt(value.enc, baileysAad(id))
+    : JSON.stringify(value);
+  return JSON.parse(json, BufferJSON.reviver) as unknown;
 }
 
 function keyId(type: string, id: string): string {
@@ -58,7 +81,7 @@ export async function useSupabaseAuthState(
   }
 
   const creds: AuthenticationCreds = credsRow
-    ? (fromStorage(credsRow.data) as AuthenticationCreds)
+    ? (fromStorage(CREDS_ID, credsRow.data) as AuthenticationCreds)
     : initAuthCreds();
 
   let credsTimer: ReturnType<typeof setTimeout> | undefined;
@@ -73,7 +96,7 @@ export async function useSupabaseAuthState(
       .upsert(
         {
           id: CREDS_ID,
-          data: toStorage(creds),
+          data: toStorage(CREDS_ID, creds),
           // Diperbarui setiap tulis agar housekeeping tidak menghapus sesi
           // yang masih aktif (ARCHITECTURE.md bagian 12).
           updated_at: new Date().toISOString(),
@@ -154,7 +177,7 @@ export async function useSupabaseAuthState(
         continue;
       }
 
-      let value = fromStorage(stored);
+      let value = fromStorage(keyId(type, id), stored);
       if (type === "app-state-sync-key" && value) {
         value = proto.Message.AppStateSyncKeyData.fromObject(
           value as Parameters<
@@ -187,7 +210,7 @@ export async function useSupabaseAuthState(
         } else {
           upserts.push({
             id: idInDb,
-            data: toStorage(value),
+            data: toStorage(idInDb, value),
             updated_at: updatedAt,
           });
         }
@@ -213,6 +236,11 @@ export async function useSupabaseAuthState(
         throw new Error(`auth state: ${error.message}`);
       }
     }
+  }
+
+  // Creds lama yang belum terenkripsi langsung ditulis ulang terenkripsi.
+  if (credsRow && !isEncrypted(credsRow.data)) {
+    await writeCreds();
   }
 
   const keys: SignalKeyStore = { get, set };

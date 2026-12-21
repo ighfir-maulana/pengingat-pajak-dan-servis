@@ -124,6 +124,23 @@ export default async function SettingsPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Data saya</CardTitle>
+          <CardDescription>
+            Unduh salinan data pribadi Anda (profil, garasi, kendaraan,
+            riwayat, dan pengingat) dalam format JSON.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline" size="sm">
+            <a href="/api/account/export" download>
+              Unduh data saya
+            </a>
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Hapus akun</CardTitle>
           <CardDescription>
             Data pribadi dihapus permanen. Owner harus mentransfer atau

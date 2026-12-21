@@ -9,6 +9,7 @@ export const RATE_LIMITS = {
   loginIp: { limit: 30, windowSeconds: 15 * 60 },
   waCode: { limit: 5, windowSeconds: 60 * 60 },
   invite: { limit: 10, windowSeconds: 60 * 60 },
+  dataExport: { limit: 5, windowSeconds: 60 * 60 },
 } as const;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;

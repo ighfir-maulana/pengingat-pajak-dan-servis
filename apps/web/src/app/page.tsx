@@ -78,7 +78,7 @@ const FAQ = [
   },
   {
     question: 'Apakah nomor WhatsApp saya aman?',
-    answer: 'Disimpan terenkripsi dan tidak dibagikan ke pihak lain.',
+    answer: 'Disimpan terenkripsi (AES-256) dan tidak dibagikan ke pihak lain. Kamu bisa mengunduh atau menghapus datamu kapan saja dari Pengaturan.',
   },
 ] as const;
 
@@ -235,7 +235,7 @@ export default async function Home() {
           <ul className="mx-auto grid max-w-7xl list-none grid-cols-3 gap-2 px-4 py-5 text-center md:px-8">
             {[
               { n: '3', t: 'pengingat sebelum jatuh tempo' },
-              { n: '2', t: 'jenis: pajak dan STNK' },
+              { n: '3', t: 'jenis: pajak, STNK, dan servis' },
               { n: '1', t: 'garasi untuk seluruh keluarga' },
             ].map((item) => (
               <li key={item.t}>
@@ -257,7 +257,7 @@ export default async function Home() {
             <h2 className="headline-xl max-w-2xl">Kamu cukup mengingat satu hal: membalas.</h2>
             <p className="text-muted-foreground mt-2 mb-10 max-w-xl">
               Setelah kendaraan tercatat, GarasiKita mengingatkan bertahap pada H-30, H-7, dan H-1
-              pukul 08:00 WIB, sampai kamu menandai sudah dibayar.
+              pukul 08:00 WIB untuk pajak dan STNK, serta H-14 dan H-1 untuk servis, sampai kamu menandainya selesai.
             </p>
             <ol className="grid list-none gap-4 md:grid-cols-3">
               {STEPS.map((step) => (
@@ -283,7 +283,7 @@ export default async function Home() {
                 <IconBubble icon={CalendarClock} accent />
                 <h3 className="mt-3 text-xl font-extrabold">Pengingat tiga tahap</h3>
                 <p className="text-on-dark mt-1.5 text-[0.9375rem]">
-                  H-30, H-7, dan H-1 pukul 08:00 WIB. Semua kendaraanmu digabung dalam satu pesan,
+                  Pajak dan STNK pada H-30, H-7, H-1; servis pada H-14 dan H-1, pukul 08:00 WIB. Semua kendaraanmu digabung dalam satu pesan,
                   bukan banyak notifikasi.
                 </p>
                 <ul aria-hidden className="mt-4 flex gap-2">
@@ -370,7 +370,7 @@ export default async function Home() {
                   { t: 'Terenkripsi', d: 'Nomor WhatsApp, plat, dan nama pemilik tersimpan terenkripsi.' },
                   {
                     t: 'Kamu yang pegang kendali',
-                    d: 'Berhenti menerima pesan kapan saja dengan membalas STOP, dan hapus akun beserta datamu.',
+                    d: 'Balas STOP untuk berhenti menerima pesan. Unduh salinan datamu atau hapus akun kapan saja, sesuai UU PDP.',
                   },
                   { t: 'Hanya pengingat', d: 'Tanpa promosi dan tanpa pesan di luar pengingat.' },
                 ].map((p) => (

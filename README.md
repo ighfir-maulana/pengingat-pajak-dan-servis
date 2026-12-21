@@ -85,6 +85,11 @@ docs/            Panduan setup & deploy
   - Perlindungan *open redirect* dan *login CSRF*.
   - Pembatasan laju pesan masuk.
   - Log tanpa data pribadi.
+- **Kunci sesi WhatsApp bot** juga dienkripsi, dengan AAD berisi ID baris.
+- **Rotasi kunci** lewat `pnpm rotate-keys` ([panduan](docs/key-rotation.md)).
+- **Hak pengguna (UU PDP):** unduh data pribadi (JSON), hapus akun, berhenti
+  menerima pesan, dan [prosedur insiden kebocoran](docs/incident-response.md)
+  dengan pemberitahuan ≤ 3 × 24 jam.
 - **Dependensi dipin versi persis**, dan `pnpm audit` bersih.
 
 Lihat [SECURITY.md](SECURITY.md) untuk cara melaporkan celah keamanan.

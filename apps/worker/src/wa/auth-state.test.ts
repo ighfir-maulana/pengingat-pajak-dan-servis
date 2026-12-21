@@ -1,6 +1,9 @@
+import { randomBytes } from "node:crypto";
+
 import type { Database } from "@garage/shared";
+import { BufferJSON } from "@whiskeysockets/baileys";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSupabaseAuthState } from "./auth-state";
 
@@ -83,6 +86,11 @@ const keyPair = {
   public: Buffer.from([1, 2, 3]),
   private: Buffer.from([4, 5, 6]),
 };
+
+beforeAll(() => {
+  process.env.ENC_KEY_V1 = randomBytes(32).toString("base64");
+  process.env.ENC_KEY_CURRENT = "v1";
+});
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -195,6 +203,53 @@ describe("useSupabaseAuthState", () => {
     });
     expect(second.state.creds.registrationId).toBe(registrationId);
     expect(Buffer.isBuffer(second.state.creds.noiseKey.private)).toBe(true);
+  });
+
+  it("menyimpan kunci terenkripsi, tanpa materi kunci terbuka", async () => {
+    const fake = new FakeSupabase();
+    const result = await useSupabaseAuthState(fake.client(), {
+      debounceMs: 10,
+    });
+
+    await result.state.keys.set({ "pre-key": { "1": keyPair } });
+    const stored = fake.rows.get("pre-key:1") as { enc?: string };
+    expect(typeof stored.enc).toBe("string");
+    expect(stored.enc!.startsWith("v1.")).toBe(true);
+    expect(JSON.stringify(stored)).not.toContain("public");
+  });
+
+  it("menolak ciphertext yang dipindah ke baris lain", async () => {
+    const fake = new FakeSupabase();
+    const result = await useSupabaseAuthState(fake.client(), {
+      debounceMs: 10,
+    });
+    await result.state.keys.set({ "pre-key": { "1": keyPair } });
+    fake.rows.set("pre-key:2", fake.rows.get("pre-key:1"));
+
+    await expect(result.state.keys.get("pre-key", ["2"])).rejects.toThrow();
+  });
+
+  it("membaca baris lama tak terenkripsi dan mengenkripsi ulang creds", async () => {
+    const fake = new FakeSupabase();
+    const first = await useSupabaseAuthState(fake.client(), { debounceMs: 10 });
+    const plainCreds = JSON.parse(
+      JSON.stringify(first.state.creds, BufferJSON.replacer),
+    ) as unknown;
+    fake.rows.set("creds", plainCreds);
+    fake.rows.set(
+      "pre-key:9",
+      JSON.parse(JSON.stringify(keyPair, BufferJSON.replacer)) as unknown,
+    );
+
+    const second = await useSupabaseAuthState(fake.client(), { debounceMs: 10 });
+    expect(second.state.creds.registrationId).toBe(
+      first.state.creds.registrationId,
+    );
+    expect(typeof (fake.rows.get("creds") as { enc?: string }).enc).toBe(
+      "string",
+    );
+    const got = await second.state.keys.get("pre-key", ["9"]);
+    expect(Array.from(got["9"]!.public)).toEqual([1, 2, 3]);
   });
 
   it("mengembalikan objek kosong untuk daftar id kosong", async () => {

@@ -11,6 +11,7 @@
     "typecheck": "pnpm -r typecheck && tsc -p scripts/tsconfig.json",
     "test": "pnpm -r test",
     "seed": "tsx scripts/seed-dev.ts",
+    "rotate-keys": "tsx scripts/rotate-keys.ts",
     "format": "prettier --write ."
   },
   "devDependencies": {
