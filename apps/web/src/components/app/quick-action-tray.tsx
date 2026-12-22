@@ -4,6 +4,7 @@ import { Plus, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { PendingIcon } from "@/components/app/pending-icon";
 import { Button } from "@/components/ui/button";
 
 // Aksi cepat untuk mobile dan tablet di halaman garasi (DESIGN.md bagian 5.8).
@@ -26,7 +27,9 @@ export function QuickActionTray({ garageId }: { garageId: string }) {
       <div className="@container mx-auto flex max-w-7xl items-center gap-2 px-4 pt-4 md:px-8">
         <Button asChild variant="accent" className="h-auto min-h-11 flex-1 px-3 whitespace-normal">
           <Link href={`/garages/${garageId}/vehicles/new`}>
-            <Plus className="size-5" aria-hidden />
+            <PendingIcon>
+              <Plus className="size-5" aria-hidden />
+            </PendingIcon>
             Tambah kendaraan
           </Link>
         </Button>

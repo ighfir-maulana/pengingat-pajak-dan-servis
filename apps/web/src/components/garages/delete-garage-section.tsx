@@ -55,7 +55,7 @@ export function DeleteGarageSection({ garageId }: { garageId: string }) {
 
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogTrigger asChild>
-          <Button variant="destructive">Hapus garasi</Button>
+          <Button variant="destructiveOutline">Hapus garasi</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>

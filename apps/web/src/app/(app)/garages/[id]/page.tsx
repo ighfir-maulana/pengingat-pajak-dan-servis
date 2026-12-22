@@ -32,6 +32,7 @@ import {
   type VehicleCardData,
 } from "@/components/vehicles/vehicle-card";
 import { decrypt } from "@/lib/crypto";
+import { UNREADABLE_PLATE } from "@/lib/plate";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Dasbor garasi · GarasiKita" };
@@ -107,7 +108,7 @@ export default async function GarageDashboardPage({
         ? daysUntil(row.stnk_5y_due, today)
         : null;
 
-      let plate = "—";
+      let plate = UNREADABLE_PLATE;
       try {
         plate = formatPlate(decrypt(row.plat_enc, "vehicles.plat"));
       } catch {
@@ -205,7 +206,7 @@ export default async function GarageDashboardPage({
   const schedule: ReminderScheduleItem[] = upcoming.map((reminder) => ({
     id: `${reminder.vehicle_id}|${reminder.kind}|${reminder.offset_days}|${reminder.remind_on}`,
     remindOn: reminder.remind_on,
-    plate: plateById.get(reminder.vehicle_id) ?? "—",
+    plate: plateById.get(reminder.vehicle_id) ?? UNREADABLE_PLATE,
     kind: reminder.kind,
     offsetDays: reminder.offset_days,
   }));

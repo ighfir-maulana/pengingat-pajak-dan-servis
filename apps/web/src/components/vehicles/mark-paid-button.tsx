@@ -1,6 +1,7 @@
 "use client";
 
 import { formatDateId, shiftDue, type DueKind } from "@garage/shared";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -16,8 +17,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { markPaid } from "@/lib/actions/vehicles";
+import { cn } from "@/lib/utils";
 
 // Tombol sekunder per DueRow dengan konfirmasi (DESIGN.md bagian 6.3).
 export function MarkPaidButton({
@@ -33,7 +35,7 @@ export function MarkPaidButton({
   kind: DueKind;
   dueDate: string;
   taxDue?: string;
-  /** `dark` untuk tombol navy di atas kartu krem (kartu fokus). */
+  /** `dark` untuk tombol penuh di atas kartu krem (kartu fokus). */
   tone?: "outline" | "dark";
 }) {
   const router = useRouter();
@@ -65,11 +67,12 @@ export function MarkPaidButton({
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
         <Button
-          variant={tone === "dark" ? "default" : "outline"}
+          variant={tone === "dark" ? "success" : "successOutline"}
           size="sm"
           className={tone === "dark" ? "h-auto min-h-11 max-w-full whitespace-normal font-extrabold" : "h-auto min-h-11 max-w-full whitespace-normal"}
           disabled={busy}
         >
+          <Check aria-hidden />
           Tandai sudah dibayar
         </Button>
       </AlertDialogTrigger>
@@ -84,7 +87,11 @@ export function MarkPaidButton({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>Batal</AlertDialogCancel>
-          <AlertDialogAction disabled={busy} onClick={handleConfirm}>
+          <AlertDialogAction
+            className={cn(buttonVariants({ variant: "success" }))}
+            disabled={busy}
+            onClick={handleConfirm}
+          >
             Tandai
           </AlertDialogAction>
         </AlertDialogFooter>

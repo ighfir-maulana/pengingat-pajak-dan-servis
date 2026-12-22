@@ -27,6 +27,10 @@
   --accent-foreground: #0f172a;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
+  --destructive-hover: #b91c1c;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --success-hover: #166534;
   --ring: #0f172a;
 
   /* DESIGN.md v3.0: navy + slate + kuning; krem untuk area luas. */
@@ -87,6 +91,10 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-ring: var(--ring);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-hover: var(--success-hover);
 
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
@@ -140,6 +148,16 @@
 }
 
 @layer base {
+  /* Tailwind v4 memakai kursor panah untuk tombol; kembalikan ke tangan. */
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  input:is([type="checkbox"], [type="radio"]):not(:disabled),
+  label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }

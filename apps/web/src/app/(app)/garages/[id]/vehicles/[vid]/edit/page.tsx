@@ -19,20 +19,27 @@ export default async function EditVehiclePage({
 }) {
   const { id, vid } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Dijalankan bersamaan agar halaman cepat terbuka; RLS tetap membatasi baris.
+  const [
+    {
+      data: { user },
+    },
+    { data: vehicle, error: vehicleError },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from("vehicles")
+      .select(
+        "id, kind, label, plat_enc, owner_name_enc, tax_1y_due, stnk_5y_due",
+      )
+      .eq("id", vid)
+      .eq("garage_id", id)
+      .maybeSingle(),
+  ]);
 
   if (!user) {
     redirect("/login");
   }
-
-  const { data: vehicle, error: vehicleError } = await supabase
-    .from("vehicles")
-    .select("id, kind, label, plat_enc, owner_name_enc, tax_1y_due, stnk_5y_due")
-    .eq("id", vid)
-    .eq("garage_id", id)
-    .maybeSingle();
 
   if (vehicleError) {
     throw new Error("gagal memuat kendaraan");

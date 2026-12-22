@@ -49,7 +49,7 @@ export function UndoPaidButton({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm" disabled={busy}>
+        <Button variant="undo" size="sm" disabled={busy}>
           <Undo2 className="size-4" aria-hidden />
           Urungkan
         </Button>

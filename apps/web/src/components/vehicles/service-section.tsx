@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDateId, type VehicleKind } from "@garage/shared";
-import { MoreHorizontal, Plus, Undo2, Wrench } from "lucide-react";
+import { Check, MoreHorizontal, Plus, Undo2, Wrench } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -16,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +30,7 @@ import {
   markServiceDone,
   undoServiceDone,
 } from "@/lib/actions/service";
+import { cn } from "@/lib/utils";
 
 export interface ServiceItemView {
   id: string;
@@ -155,15 +156,16 @@ export function ServiceSection({
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge days={item.days} inactive={inactive} />
                 <Button
-                  variant="outline"
+                  variant="successOutline"
                   size="sm"
                   onClick={() => setPending({ kind: "done", item })}
                 >
+                  <Check aria-hidden />
                   Sudah servis
                 </Button>
                 {item.undoLogId ? (
                   <Button
-                    variant="ghost"
+                    variant="undo"
                     size="sm"
                     onClick={() => setPending({ kind: "undo", item })}
                   >
@@ -244,11 +246,16 @@ export function ServiceSection({
             <AlertDialogCancel disabled={busy}>Batal</AlertDialogCancel>
             <AlertDialogAction
               disabled={busy}
-              className={
-                pending?.kind === "delete"
-                  ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  : undefined
-              }
+              className={cn(
+                buttonVariants({
+                  variant:
+                    pending?.kind === "delete"
+                      ? "destructive"
+                      : pending?.kind === "done"
+                        ? "success"
+                        : "default",
+                }),
+              )}
               onClick={confirm}
             >
               {dialogText?.action}

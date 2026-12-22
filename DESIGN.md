@@ -124,11 +124,16 @@ shadcn/ui sebagai dasar (`Button`, `Input`, `Label`, `Form`, `Select`, `Card`, `
 | Varian | Gaya | Pemakaian |
 |---|---|---|
 | Kuning (CTA) | latar `#FACC15`, teks `#0F172A`, bobot 800, radius 10 px; hover naik 2 px + bayangan `0 6px 0 -2px #CA9A04` | CTA utama di landing, "Tambah kendaraan" (tray dan panel garasi) |
-| Gelap | latar `#0F172A`, teks putih | Aksi utama di atas kartu terang/krem: "Tandai sudah dibayar", CTA di blok krem |
+| Gelap | latar `#0F172A`, teks putih; hover `#334155` | Simpan, konfirmasi, lanjut; CTA di blok krem |
+| Selesai | latar atau garis `#15803D`; hover `#166534` | "Tandai sudah dibayar", "Sudah servis" |
+| Urungkan | garis `#CA9A04`, teks `#713F12`; hover krem | "Urungkan" |
 | Outline | border 2 px `#E2E8F0`, teks navy | Aksi sekunder: "Undang anggota" |
 | Garis (di atas navy) | transparan, border `#475569`, teks putih | CTA sekunder di hero |
-| Destruktif | latar `#DC2626`, teks putih | Selalu lewat `AlertDialog` |
+| Destruktif (pembuka) | garis dan teks `#DC2626`; hover merah penuh | "Hapus garasi", "Keluar dari garasi", "Cabut" |
+| Destruktif (konfirmasi) | latar `#DC2626`, teks putih; hover `#B91C1C` | Tombol akhir di `AlertDialog` |
 | WhatsApp | latar navy atau kuning mengikuti konteks; ikon WhatsApp hanya bila membuka atau menghubungkan WhatsApp | "Hubungkan WhatsApp", "Buka WhatsApp" |
+
+Kursor tangan pada semua yang bisa diklik. Tautan tombol ke halaman berisi data menampilkan putaran selama memuat, dan halaman tujuannya punya `loading.tsx`.
 
 Satu CTA kuning per layar penuh. Tinggi minimal 44 px (landing 48 px).
 
@@ -140,7 +145,7 @@ Satu CTA kuning per layar penuh. Tinggi minimal 44 px (landing 48 px).
 ### 5.3 `FocusCard` (baru)
 Kartu jatuh tempo terdekat, elemen pertama di dasbor, menimpa tepi bawah pita gelap (margin atas negatif 56-64 px).
 - Latar `--cream`, border `--cream-line`, radius 20 px, bayangan level 2.
-- Isi: tag "PALING DEKAT" (`label-tag`, latar navy, teks kuning), angka `number-xl` + "hari lagi", baris "Jenis · kendaraan · plat", tanggal jatuh tempo, teks "Pengingat berikutnya: besok, H-3" (`--ink-warm`), dan tombol gelap "Tandai sudah dibayar".
+- Isi: tag "PALING DEKAT" (`label-tag`, latar navy, teks kuning), angka `number-xl` + "hari lagi", baris "Jenis · kendaraan · plat", tanggal jatuh tempo, teks "Pengingat berikutnya: besok, H-3" (`--ink-warm`), dan tombol hijau "Tandai sudah dibayar".
 - Bila tidak ada kendaraan terlambat atau mendesak, tetap tampil untuk jatuh tempo terdekat. Bila tidak ada kendaraan, ganti dengan `EmptyState`.
 
 ### 5.4 `VehicleCard` (strip kendaraan)

@@ -12,6 +12,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { BackLink } from "@/components/app/back-link";
+import { PendingIcon } from "@/components/app/pending-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DueRow } from "@/components/vehicles/due-row";
@@ -23,6 +24,7 @@ import {
 import { UndoPaidButton } from "@/components/vehicles/undo-paid-button";
 import { VehicleActionsMenu } from "@/components/vehicles/vehicle-actions-menu";
 import { decrypt } from "@/lib/crypto";
+import { UNREADABLE_PLATE } from "@/lib/plate";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -93,11 +95,11 @@ export default async function VehicleDetailPage({
   const isOwner = membership?.role === "owner";
   const inactive = !vehicle.active;
 
-  let plate = "—";
+  let plate = UNREADABLE_PLATE;
   try {
     plate = formatPlate(decrypt(vehicle.plat_enc, "vehicles.plat"));
   } catch {
-    // Biarkan "—" bila baris rusak; halaman tetap dapat dibuka.
+    // Biarkan penanda bila baris rusak; halaman tetap dapat dibuka.
   }
 
   const today = todayJakarta();
@@ -168,7 +170,9 @@ export default async function VehicleDetailPage({
         <div className="flex shrink-0 items-center gap-1">
           <Button asChild variant="outline" size="sm" className="min-w-11 shrink-0">
             <Link href={`/garages/${id}/vehicles/${vid}/edit`}>
-              <Pencil className="size-4" aria-hidden />
+              <PendingIcon>
+                <Pencil className="size-4" aria-hidden />
+              </PendingIcon>
               <span className="hidden sm:inline">Ubah</span>
               <span className="sr-only sm:hidden">Ubah kendaraan</span>
             </Link>
@@ -182,6 +186,16 @@ export default async function VehicleDetailPage({
           />
         </div>
       </header>
+
+      {plate === UNREADABLE_PLATE ? (
+        <p
+          role="alert"
+          className="bg-cream border-cream-line text-ink-warm rounded-lg border p-4 text-sm"
+        >
+          Plat kendaraan ini tidak bisa dibaca, jadi pengingatnya tidak
+          dikirim. Tekan Ubah, lalu isi ulang platnya.
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6">
         <section className="bg-card shadow-elev-1 rounded-2xl border p-4 sm:p-6 lg:col-span-7">

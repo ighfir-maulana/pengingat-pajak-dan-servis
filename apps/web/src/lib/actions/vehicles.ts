@@ -2,7 +2,7 @@
 
 import { applyPaidDue, normalizePlate } from "@garage/shared";
 
-import { blindIndex, encrypt } from "@/lib/crypto";
+import { blindIndex, decrypt, encrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
 import { vehicleFormSchema, type VehicleFormInput } from "@/lib/validators/vehicle";
 
@@ -78,6 +78,15 @@ export async function createVehicle(
   return { ok: true, id: data.id };
 }
 
+function isReadable(platEnc: string): boolean {
+  try {
+    decrypt(platEnc, "vehicles.plat");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Mengubah kendaraan. Perubahan tanggal jatuh tempo dicatat sebagai tax_events
 // bersumber "web" (TASKS.md T5.3).
 export async function updateVehicle(
@@ -102,7 +111,7 @@ export async function updateVehicle(
 
   const { data: existing } = await supabase
     .from("vehicles")
-    .select("id, tax_1y_due, stnk_5y_due, plat_hash")
+    .select("id, tax_1y_due, stnk_5y_due, plat_enc, plat_hash")
     .eq("id", input.vehicleId)
     .eq("garage_id", input.garageId)
     .maybeSingle();
@@ -119,7 +128,9 @@ export async function updateVehicle(
   const ownerName = parsed.data.ownerName.trim();
   const newStnk = parsed.data.stnkDue || null;
   const newHash = blindIndex(normalized, "plat");
-  const platChanged = newHash !== existing.plat_hash;
+  // Plat yang tak terbaca ditulis ulang walau nomornya sama, agar pulih.
+  const platChanged =
+    newHash !== existing.plat_hash || !isReadable(existing.plat_enc);
 
   const events: Array<{
     vehicle_id: string;

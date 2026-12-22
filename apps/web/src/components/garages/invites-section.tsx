@@ -106,9 +106,8 @@ export function InvitesSection({
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button
-                    variant="ghost"
+                    variant="destructiveOutline"
                     size="sm"
-                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                     disabled={revokingId === invite.id}
                   >
                     {revokingId === invite.id ? "Mencabut..." : "Cabut"}

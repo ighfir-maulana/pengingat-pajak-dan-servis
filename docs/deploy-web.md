@@ -22,6 +22,8 @@ proyek; verifikasi dilakukan setelah deploy.
      otomatis oleh Vercel untuk workspace.
    - **Output Directory**: biarkan default (`.next`).
    - **Install Command**: biarkan default (`pnpm install`).
+   - **Region**: sudah diatur ke Singapore (`sin1`) lewat `apps/web/vercel.json`,
+     sama dengan region Supabase. Ubah keduanya bersamaan bila database dipindah.
 4. Jangan klik Deploy dulu; isi Environment Variables (bagian 3) terlebih dahulu.
 
 ## 3. Environment Variables (wajib, Production)

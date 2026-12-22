@@ -56,7 +56,7 @@ export function MembersSummary({
           <Link href={`/garages/${garageId}/members`}>Kelola anggota</Link>
         </Button>
         {isOwner ? (
-          <Button asChild variant="accent" className="h-11">
+          <Button asChild className="h-11">
             <Link href={`/garages/${garageId}/members#undang`}>Undang</Link>
           </Button>
         ) : null}

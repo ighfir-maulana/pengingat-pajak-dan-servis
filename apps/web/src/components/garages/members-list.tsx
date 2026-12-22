@@ -182,8 +182,7 @@ export function MembersList({
           </p>
         ) : (
           <Button
-            variant="outline"
-            className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            variant="destructiveOutline"
             onClick={() => setLeaveOpen(true)}
           >
             Keluar dari garasi

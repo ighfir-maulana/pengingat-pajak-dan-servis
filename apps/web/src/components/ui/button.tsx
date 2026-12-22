@@ -9,23 +9,34 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
-        outline:
-          "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
-        secondary:
-          "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        inverse: "bg-white text-primary shadow-sm hover:bg-white/90",
-        // CTA kuning (DESIGN.md 5.1); teks navy. Varian `whatsapp` dipertahankan
-        // sebagai alias agar pemanggil lama tidak berubah.
+        // Warna mengikuti fungsi (DESIGN.md bagian 5.1).
+        // Simpan, konfirmasi, lanjut.
+        default:
+          "bg-primary text-primary-foreground shadow hover:bg-slate-700",
+        // Ajakan utama; satu per layar.
         accent:
-          "bg-brand text-brand-foreground font-extrabold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_6px_0_-2px_var(--brand-hover)] transition-all",
-        whatsapp:
-          "bg-brand text-brand-foreground font-extrabold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_6px_0_-2px_var(--brand-hover)] transition-all",
-        line: "border border-slate-600 bg-transparent text-white hover:border-white",
-        link: "text-primary underline-offset-4 hover:underline",
+          "bg-brand text-brand-foreground font-extrabold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_6px_0_-2px_var(--brand-hover)] active:translate-y-0 active:shadow-none transition-all",
+        // Menyatakan sesuatu sudah selesai: dibayar, diservis.
+        success:
+          "bg-success text-success-foreground shadow-sm hover:bg-success-hover",
+        successOutline:
+          "border border-success bg-card text-success shadow-sm hover:bg-success hover:text-success-foreground",
+        // Membatalkan perubahan yang sudah tercatat.
+        undo:
+          "border border-brand-hover bg-card text-ink-warm shadow-sm hover:bg-cream",
+        // Navigasi dan aksi sekunder.
+        outline:
+          "border border-input bg-card shadow-sm hover:border-primary hover:bg-accent hover:text-accent-foreground",
+        // Menu dan ikon.
+        ghost: "hover:bg-slate-200 hover:text-accent-foreground",
+        // Pembuka aksi berbahaya; belum menghapus apa pun.
+        destructiveOutline:
+          "border border-destructive bg-card text-destructive shadow-sm hover:bg-destructive hover:text-destructive-foreground",
+        // Konfirmasi terakhir yang benar-benar menghapus.
+        destructive:
+          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive-hover",
+        // Di atas latar navy.
+        line: "border border-slate-600 bg-transparent text-white hover:border-white hover:bg-white/10",
       },
       // Area sentuh minimal 44 px (DESIGN.md bagian 9).
       size: {
