@@ -44,7 +44,7 @@ export function PlateBadge({
         className,
       )}
     >
-      <span aria-hidden className="label-plate leading-none">
+      <span aria-hidden className="label-plate leading-none whitespace-nowrap">
         {formatted}
       </span>
       {expiry ? (

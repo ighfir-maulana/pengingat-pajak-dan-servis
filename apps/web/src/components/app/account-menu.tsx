@@ -2,6 +2,7 @@
 
 import { LogOut, Settings } from "lucide-react";
 import Link from "next/link";
+import { useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +17,7 @@ import { logoutAction } from "@/lib/actions/auth";
 
 export function AccountMenu({ displayName }: { displayName: string }) {
   const initial = displayName.trim().charAt(0).toUpperCase() || "?";
+  const [pending, startTransition] = useTransition();
 
   return (
     <DropdownMenu>
@@ -23,10 +25,12 @@ export function AccountMenu({ displayName }: { displayName: string }) {
         <Button
           variant="ghost"
           size="icon"
-          className="bg-brand text-brand-foreground hover:bg-brand/90 hover:text-brand-foreground size-8 rounded-full"
+          className="group rounded-full hover:bg-transparent focus-visible:ring-brand focus-visible:ring-offset-hero-bg"
           aria-label="Menu akun"
         >
-          <span className="text-xs font-semibold">{initial}</span>
+          <span className="bg-brand text-brand-foreground group-hover:bg-brand/90 flex size-8 items-center justify-center rounded-full text-xs font-semibold">
+            {initial}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -40,15 +44,13 @@ export function AccountMenu({ displayName }: { displayName: string }) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <form action={logoutAction}>
-          <button
-            type="submit"
-            className="focus:bg-accent focus:text-accent-foreground flex w-full cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden"
-          >
-            <LogOut className="size-4" />
-            Keluar
-          </button>
-        </form>
+        <DropdownMenuItem
+          disabled={pending}
+          onSelect={() => startTransition(() => logoutAction())}
+        >
+          <LogOut className="size-4" />
+          Keluar
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

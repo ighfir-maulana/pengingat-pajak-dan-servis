@@ -117,7 +117,7 @@ export function ServiceSection({
 
   return (
     <section className="bg-card shadow-elev-1 rounded-2xl border p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="headline-sm flex items-center gap-2">
           <Wrench className="size-4" aria-hidden />
           Servis rutin
@@ -125,7 +125,6 @@ export function ServiceSection({
         <Button
           variant="outline"
           size="sm"
-          className="h-10"
           onClick={() => setAddOpen(true)}
         >
           <Plus className="size-4" aria-hidden />
@@ -158,7 +157,6 @@ export function ServiceSection({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-10"
                   onClick={() => setPending({ kind: "done", item })}
                 >
                   Sudah servis
@@ -167,7 +165,6 @@ export function ServiceSection({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-10"
                     onClick={() => setPending({ kind: "undo", item })}
                   >
                     <Undo2 className="size-4" aria-hidden />

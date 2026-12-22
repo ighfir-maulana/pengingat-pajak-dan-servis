@@ -32,9 +32,9 @@ export function EmailRemindersToggle({ enabled }: { enabled: boolean }) {
         checked={checked}
         disabled={pending}
         onChange={(event) => handleChange(event.target.checked)}
-        className="border-input accent-primary size-4 rounded"
+        className="border-input accent-primary size-5 shrink-0 rounded"
       />
-      <Label htmlFor="email-reminders" className="text-sm font-normal">
+      <Label htmlFor="email-reminders" className="flex min-h-11 flex-1 items-center text-sm font-normal">
         Kirim pengingat lewat email
       </Label>
     </div>

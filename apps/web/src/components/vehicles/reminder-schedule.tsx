@@ -25,11 +25,11 @@ export function ReminderSchedule({
     <section className="bg-card shadow-elev-1 rounded-2xl border p-4 sm:p-6">
       <h2 className="headline-sm">Jadwal pengingat</h2>
       <p className="body-sm text-muted-foreground mt-1">
-        Tiga tahap: H-30, H-7, dan H-1.
+        Pajak dan STNK: H-30, H-7, dan H-1.
       </p>
 
       {items.length === 0 ? (
-        <p className="body-sm text-muted-foreground bg-muted mt-3 rounded-lg px-3 py-4 text-center">
+        <p className="body-sm text-status-aman-foreground bg-muted mt-3 rounded-lg px-3 py-4 text-center">
           Belum ada jadwal pengingat.
         </p>
       ) : (
@@ -41,7 +41,7 @@ export function ReminderSchedule({
             >
               <time
                 dateTime={item.remindOn}
-                className="body-sm w-14 shrink-0 font-semibold tabular-nums"
+                className="body-sm min-w-14 shrink-0 font-semibold tabular-nums"
               >
                 {formatShortDateId(item.remindOn)}
               </time>

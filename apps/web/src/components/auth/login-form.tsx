@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -15,12 +14,15 @@ import {
 } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import { ResendVerification } from "@/components/auth/resend-verification";
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { loginAction } from "@/lib/actions/auth";
 import { loginSchema, type LoginInput } from "@/lib/validators/auth";
 
 export function LoginForm({ next }: { next?: string }) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [widgetKey, setWidgetKey] = useState(0);
@@ -34,6 +36,7 @@ export function LoginForm({ next }: { next?: string }) {
 
   async function onSubmit(values: LoginInput) {
     setServerError(null);
+    setUnconfirmedEmail(null);
     const result = await loginAction({
       ...values,
       next,
@@ -41,6 +44,9 @@ export function LoginForm({ next }: { next?: string }) {
     });
     if (!result.ok) {
       setServerError(result.error);
+      if (/belum dikonfirmasi/i.test(result.error)) {
+        setUnconfirmedEmail(values.email);
+      }
       // Token Turnstile sekali pakai: render ulang widget setelah gagal.
       setCaptchaToken(null);
       setWidgetKey((key) => key + 1);
@@ -75,26 +81,12 @@ export function LoginForm({ next }: { next?: string }) {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <div className="relative">
-                  <Input
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    className="pr-10"
-                    {...field}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="text-muted-foreground hover:text-foreground absolute right-2 top-1/2 -translate-y-1/2"
-                    aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="size-4" aria-hidden />
-                    ) : (
-                      <Eye className="size-4" aria-hidden />
-                    )}
-                  </button>
-                </div>
+                <PasswordInput
+                  visible={showPassword}
+                  onVisibleChange={setShowPassword}
+                  autoComplete="current-password"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -103,7 +95,7 @@ export function LoginForm({ next }: { next?: string }) {
         <div className="text-right">
           <Link
             href="/forgot-password"
-            className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
           >
             Lupa password?
           </Link>
@@ -128,6 +120,14 @@ export function LoginForm({ next }: { next?: string }) {
           {form.formState.isSubmitting ? "Memproses..." : "Masuk"}
         </Button>
       </form>
+      {unconfirmedEmail ? (
+        <div className="mt-4 space-y-2 border-t pt-4">
+          <p className="text-muted-foreground text-sm">
+            Tidak menerima email verifikasi? Cek folder Spam, atau kirim ulang.
+          </p>
+          <ResendVerification email={unconfirmedEmail} />
+        </div>
+      ) : null}
     </Form>
   );
 }

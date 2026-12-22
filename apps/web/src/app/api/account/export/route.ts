@@ -97,7 +97,7 @@ export async function GET() {
   const profile = profileRes.data;
   const body = {
     exported_at: new Date().toISOString(),
-    note: "Salinan data pribadi Anda di GarasiKita. Simpan file ini dengan aman.",
+    note: "Salinan data pribadimu di GarasiKita. Simpan file ini dengan aman.",
     account: {
       email: user.email ?? null,
       created_at: user.created_at,

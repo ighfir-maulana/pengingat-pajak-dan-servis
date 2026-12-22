@@ -31,7 +31,7 @@ Tulis token sebagai variabel CSS di `globals.css` dan petakan ke nama shadcn. Ak
 | `--muted` | `#F1F5F9` | Latar tenang, gelembung bot, chip Aman |
 | `--muted-foreground` | `#64748B` | Teks sekunder (di `#FFFFFF`/`#F8FAFC`) |
 | `--border` | `#E2E8F0` | Garis tepi dan pemisah |
-| `--input` | `#CBD5E1` | Garis tepi input |
+| `--input` | `#7F8EA3` | Garis tepi input (kontras 3:1, WCAG 1.4.11) |
 | `--primary` | `#0F172A` | Tombol gelap, header |
 | `--primary-foreground` | `#FFFFFF` | Teks di atas primer |
 | `--brand` | `#FACC15` | Tombol CTA, tag, highlight judul, titik timeline; **teks navy di atasnya** |
@@ -75,7 +75,7 @@ Kontras terhitung (WCAG): kuning di navy 11,7:1; navy di kuning 11,7:1; navy di 
 | `number-lg` | 24 / 24 px | 800 | sisa hari di baris daftar, tabular |
 | `body-lg` | 16 / 24 px | 400 | ukuran input |
 | `body-md` | 14 / 20 px | 400 | isi standar |
-| `body-sm` | 12 / 16 px | 400 | teks bantu |
+| `body-sm` | 14 / 20 px | 400 | teks bantu, nama kendaraan, tanggal |
 | `label-plate` | 20 / 24 px | 800 | letter-spacing 0.08em, plat |
 | `label-lg` | 14 / 18 px | 700 | |
 | `label-md` | 12 / 16 px | 700 | |
@@ -155,7 +155,7 @@ Kartu jatuh tempo terdekat, elemen pertama di dasbor, menimpa tepi bawah pita ge
 - Daftar dikelompokkan: **Terlambat**, **30 hari ke depan**, **Nanti**; judul kelompok memuat jumlah.
 
 ### 5.6 Input dan formulir
-- Tinggi minimal 44 px, 16 px, radius 8 px, border 1 px `#CBD5E1`. Fokus: border 2 px navy dan glow `0 0 0 3px rgba(15,23,42,.1)`. Galat: border dan pesan `#DC2626`.
+- Tinggi minimal 44 px, 16 px, radius 8 px, border 1 px `#7F8EA3`. Fokus: border 2 px navy dan glow `0 0 0 3px rgba(15,23,42,.1)`. Galat: border dan pesan `#DC2626`.
 - Masker plat satu kolom (`B 1234 XYZ`), huruf besar otomatis, disimpan lewat `normalizePlate`.
 - Tanggal memakai `<input type="date">` pada MVP.
 
@@ -164,8 +164,8 @@ Kartu jatuh tempo terdekat, elemen pertama di dasbor, menimpa tepi bawah pita ge
 - Aksi opsional: "Salin" dan "Buka WhatsApp" (`https://wa.me/{nomor_bot}?text={pesan}`).
 - Mockup bersifat ilustrasi dan **harus** diberi keterangan "Contoh tampilan, bukan percakapan pengguna sungguhan". Dipakai di `/verify-wa`, pengaturan, dan hero.
 
-### 5.8 `QuickActionTray` (hanya mobile)
-- Di bawah 768 px dan hanya di halaman garasi. Menempel di bawah: latar putih, border atas 1 px, bayangan ke atas, padding 12 px + `env(safe-area-inset-bottom)`.
+### 5.8 `QuickActionTray` (mobile dan tablet)
+- Di bawah 1024 px dan hanya di halaman garasi, kecuali formulir tambah/ubah kendaraan (tombol kuningnya mudah disangka tombol simpan). Menempel di bawah: latar putih, border atas 1 px, bayangan ke atas, padding 12 px + `env(safe-area-inset-bottom)`.
 - Isi: tombol kuning "Tambah kendaraan" (isi sisa lebar) dan tombol outline berlabel teks "Anggota". Tanpa emoji; ikon lucide bila perlu.
 - Konten diberi `padding-bottom` ±104 px. Di desktop aksi pindah ke panel samping.
 
@@ -188,6 +188,8 @@ Kartu jatuh tempo terdekat, elemen pertama di dasbor, menimpa tepi bawah pita ge
 - Header tetap 56 px, latar navy (`rgba(15,23,42,.96)`): kiri titik logo kuning 10 px + "GarasiKita" (putih, bobot 800), tengah pemilih garasi (`#CBD5E1`), kanan `Avatar` kuning berhuruf navy. Fokus: cincin kuning.
 - Di bawah header, **pita gelap** (navy, titik halus) berisi sapaan dan `SummaryStats`; padding bawah 80-96 px untuk ruang tumpang tindih `FocusCard`.
 - Kanvas `#F8FAFC`. Tanpa sidebar. Navigasi antarhalaman garasi lewat tab teks "Kendaraan · Anggota".
+- Halaman di bawah dasbor (detail, tambah, ubah kendaraan) diawali `BackLink` "‹ {halaman induk}". Tujuannya selalu halaman induk, bukan riwayat browser.
+- Tata letak harus tetap terbaca pada teks 200% (WCAG 1.4.4): baris boleh membungkus, jangan menumpuk atau meluber.
 
 ### 6.2 Dasbor garasi (`/garages/[id]`)
 
@@ -296,7 +298,7 @@ Gradien selain latar titik, glassmorphism, ilustrasi 3D, foto stok, latar berger
 - Jangan menaruh teks kuning di atas putih atau krem. Jangan menjadikan warna satu-satunya penanda status.
 - Jangan membuat logo, ilustrasi, atau gambar latar. Elemen visual yang diizinkan: `PlateBadge`, `WhatsAppTile`, mockup CSS/SVG inline.
 - Jangan memakai emoji di antarmuka.
-- Jangan menambah sidebar. `QuickActionTray` hanya di mobile dan hanya halaman garasi.
+- Jangan menambah sidebar. `QuickActionTray` hanya di mobile dan tablet, dan hanya halaman garasi.
 - Jangan memakai `localStorage` untuk data penting.
 - Jangan menampilkan "km", nominal rupiah, penugasan kendaraan ke anggota, atau tombol "Test Notifikasi".
 - Jangan memakai logo WhatsApp sebagai logo produk atau menyiratkan kemitraan resmi.

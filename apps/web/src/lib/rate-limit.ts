@@ -10,6 +10,7 @@ export const RATE_LIMITS = {
   waCode: { limit: 5, windowSeconds: 60 * 60 },
   invite: { limit: 10, windowSeconds: 60 * 60 },
   dataExport: { limit: 5, windowSeconds: 60 * 60 },
+  resendVerification: { limit: 5, windowSeconds: 60 * 60 },
 } as const;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;

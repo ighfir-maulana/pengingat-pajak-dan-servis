@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { BackLink } from "@/components/app/back-link";
 import { PageHeader } from "@/components/app/page-header";
 import { VehicleForm } from "@/components/vehicles/vehicle-form";
 import { createClient } from "@/lib/supabase/server";
@@ -38,13 +39,14 @@ export default async function NewVehiclePage({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="mx-auto max-w-4xl space-y-3">
+      <BackLink href={`/garages/${garage.id}`} label="Semua kendaraan" />
       <PageHeader
         as="h2"
         title="Tambah kendaraan"
         description="Tanggal jatuh tempo dipakai untuk menghitung pengingat."
       />
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_20rem]">
         <div className="bg-card shadow-elev-1 rounded-[1.25rem] border p-5 sm:p-6">
           <VehicleForm garageId={garage.id} />
         </div>
@@ -57,14 +59,18 @@ export default async function NewVehiclePage({
               ["H-1", "Sehari sebelumnya"],
             ].map(([tag, text]) => (
               <li key={tag} className="flex items-center gap-3">
-                <span className="bg-brand text-brand-foreground w-11 rounded-md py-0.5 text-center text-xs font-extrabold">
+                <span className="bg-brand text-brand-foreground min-w-11 rounded-md px-1 py-0.5 text-center text-xs font-extrabold">
                   {tag}
                 </span>
                 <span className="text-on-dark">{text}</span>
               </li>
             ))}
           </ul>
-          <p className="text-on-dark mt-4 border-t border-slate-700 pt-3 text-xs leading-relaxed">
+          <p className="text-on-dark mt-3 text-sm">
+            Itu untuk pajak dan STNK. Servis rutin diingatkan H-14 dan H-1;
+            tambahkan dari halaman kendaraan setelah disimpan.
+          </p>
+          <p className="text-on-dark mt-4 border-t border-slate-700 pt-3 text-sm leading-relaxed">
             Plat dan nama pemilik disimpan terenkripsi. Setelah dibayar, tandai
             lunas dan tanggal berikutnya bergeser otomatis.
           </p>

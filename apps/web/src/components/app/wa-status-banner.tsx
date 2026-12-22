@@ -16,12 +16,12 @@ export function WaStatusBanner() {
         </span>
         <div className="min-w-0">
           <p className="text-sm font-extrabold">WhatsApp belum terhubung</p>
-          <p className="text-xs leading-relaxed">
+          <p className="text-sm leading-relaxed">
             Pengingat dikirim lewat email sampai nomormu diverifikasi.
           </p>
         </div>
       </div>
-      <Button asChild size="sm" className="h-10 w-full sm:w-auto">
+      <Button asChild size="sm" className="w-full sm:w-auto">
         <Link href="/verify-wa">Verifikasi sekarang</Link>
       </Button>
     </div>

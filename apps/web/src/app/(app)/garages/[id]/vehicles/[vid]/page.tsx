@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { BackLink } from "@/components/app/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DueRow } from "@/components/vehicles/due-row";
@@ -141,8 +142,11 @@ export default async function VehicleDetailPage({
 
   return (
     <div className="space-y-6">
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-2">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="-my-1 w-full">
+          <BackLink href={`/garages/${id}`} label="Semua kendaraan" />
+        </div>
+        <div className="min-w-0 flex-[1_1_10rem] space-y-2">
           <PlateBadge plate={plate} stnkDue={vehicle.stnk_5y_due} />
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="headline-md text-primary">{vehicle.label}</h2>
@@ -162,7 +166,7 @@ export default async function VehicleDetailPage({
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          <Button asChild variant="outline" size="sm" className="h-10">
+          <Button asChild variant="outline" size="sm" className="min-w-11 shrink-0">
             <Link href={`/garages/${id}/vehicles/${vid}/edit`}>
               <Pencil className="size-4" aria-hidden />
               <span className="hidden sm:inline">Ubah</span>
@@ -179,7 +183,7 @@ export default async function VehicleDetailPage({
         </div>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6">
         <section className="bg-card shadow-elev-1 rounded-2xl border p-4 sm:p-6 lg:col-span-7">
           <h3 className="headline-sm">Jatuh tempo</h3>
           <div className="mt-1 divide-y">

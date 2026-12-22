@@ -38,7 +38,7 @@ export function ChatMockup() {
           className="rotate-2 rounded-3xl p-5 shadow-[0_30px_60px_-12px_rgba(0,0,0,0.5)]"
         />
         <div className="float-slower bg-brand text-brand-foreground absolute right-[-0.5rem] bottom-8 z-10 -rotate-3 rounded-2xl px-4 py-2.5 leading-5 font-extrabold shadow-[0_14px_28px_rgba(0,0,0,0.35)]">
-          <span className="block text-[0.6875rem] font-bold tracking-wider opacity-70">
+          <span className="block text-xs font-bold tracking-wider opacity-70">
             JATUH TEMPO
           </span>
           <span className="text-[1.75rem] leading-[1.875rem] tracking-tight">H-7</span>

@@ -67,7 +67,7 @@ export function MarkPaidButton({
         <Button
           variant={tone === "dark" ? "default" : "outline"}
           size="sm"
-          className={tone === "dark" ? "h-11 font-extrabold" : "h-11"}
+          className={tone === "dark" ? "h-auto min-h-11 max-w-full whitespace-normal font-extrabold" : "h-auto min-h-11 max-w-full whitespace-normal"}
           disabled={busy}
         >
           Tandai sudah dibayar

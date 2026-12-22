@@ -74,20 +74,20 @@ export function InvitesSection({
 
   return (
     <section id="undang" className="scroll-mt-20 space-y-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Undang anggota</h2>
         <Button size="sm" onClick={handleCreate} disabled={creating}>
           {creating ? "Membuat..." : "Buat link undangan"}
         </Button>
       </div>
-      <p className="text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-sm">
         Berlaku 48 jam, sekali pakai.
       </p>
 
       {created ? (
         <div className="space-y-1">
           <CopyField value={created.link} label="Link undangan" />
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             Link hanya ditampilkan sekali. Salin dan bagikan sekarang.
           </p>
         </div>

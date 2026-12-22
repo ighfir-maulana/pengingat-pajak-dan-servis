@@ -132,11 +132,11 @@ export default async function Home() {
         Lewati ke konten
       </a>
 
-      <header className="bg-hero-bg/95 sticky top-0 z-50 h-14 w-full backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 md:px-8">
+      <header className="bg-hero-bg/95 sticky top-0 z-50 min-h-14 w-full backdrop-blur">
+        <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-4 px-4 md:px-8">
           <Link
             href="/"
-            className="focus-visible:ring-brand flex items-center gap-2 rounded-md text-lg font-extrabold tracking-tight text-white focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-brand flex min-h-11 items-center gap-2 rounded-md text-lg font-extrabold tracking-tight text-white focus-visible:ring-2 focus-visible:outline-none"
           >
             <span aria-hidden className="bg-brand size-2.5 rounded-[3px]" />
             GarasiKita
@@ -144,14 +144,14 @@ export default async function Home() {
           {isLoggedIn ? (
             <Link
               href="/garages"
-              className={cn(buttonVariants({ variant: 'accent', size: 'sm' }), 'h-10 px-4')}
+              className={cn(buttonVariants({ variant: 'accent', size: 'sm' }), 'h-11 px-4')}
             >
               Buka garasi
             </Link>
           ) : (
             <Link
               href="/login"
-              className={cn(buttonVariants({ variant: 'accent', size: 'sm' }), 'h-10 px-4')}
+              className={cn(buttonVariants({ variant: 'accent', size: 'sm' }), 'h-11 px-4')}
             >
               Masuk
             </Link>
@@ -162,10 +162,10 @@ export default async function Home() {
       <main id="konten">
         {/* Hero */}
         <section className="dotted-dark relative overflow-hidden pt-12 pb-16 text-white md:pb-24 lg:pt-20 lg:pb-28">
-          <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 md:px-8 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-4 md:px-8 lg:grid-cols-[1.1fr_0.9fr]">
             <div>
               <span className="text-on-dark mb-5 inline-flex items-center gap-2 rounded-full border border-slate-600 py-1 pr-3.5 pl-2 text-[0.8125rem] font-semibold">
-                <span className="bg-brand text-brand-foreground rounded-full px-2 text-[0.6875rem] font-extrabold tracking-wider">
+                <span className="bg-brand text-brand-foreground rounded-full px-2 text-xs font-extrabold tracking-wider">
                   BARU
                 </span>
                 Pengingat lewat WhatsApp
@@ -220,7 +220,7 @@ export default async function Home() {
                 </div>
               ) : null}
 
-              <p className="text-on-dark mt-6 max-w-lg text-xs">
+              <p className="text-on-dark mt-6 max-w-lg text-sm">
                 Tanggal diisi sendiri dan sistem tidak mengecek status ke Samsat. Pengiriman
                 bergantung pada ketersediaan WhatsApp; bila bermasalah, email menjadi cadangan.
               </p>
@@ -343,7 +343,7 @@ export default async function Home() {
               <div className={cn(CARD, 'border-dashed lg:col-span-2')}>
                 <div className="flex items-center justify-between gap-3">
                   <IconBubble icon={ScanLine} />
-                  <span className="bg-muted text-muted-foreground label-md rounded-full px-3 py-1">
+                  <span className="bg-muted text-status-aman-foreground label-md rounded-full px-3 py-1">
                     Segera hadir
                   </span>
                 </div>
@@ -380,7 +380,7 @@ export default async function Home() {
                   </li>
                 ))}
               </ul>
-              <p className="text-on-dark mt-4 text-xs">Saat OCR aktif nanti, foto STNK tidak disimpan.</p>
+              <p className="text-on-dark mt-4 text-sm">Saat OCR aktif nanti, foto STNK tidak disimpan.</p>
             </div>
           </section>
         </Reveal>
@@ -439,7 +439,7 @@ export default async function Home() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 md:px-8">
           <span className="font-bold text-white">GarasiKita</span>
           <span>Bukan layanan resmi pemerintah atau WhatsApp.</span>
-          <Link href="/privacy" className="underline-offset-4 hover:text-white hover:underline">
+          <Link href="/privacy" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-white hover:underline">
             Kebijakan Privasi
           </Link>
         </div>

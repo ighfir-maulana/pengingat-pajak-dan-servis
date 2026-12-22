@@ -48,7 +48,7 @@ function ProgressRow({
   if (days === null) {
     return (
       <div className="mt-2">
-        <div className="text-muted-foreground flex justify-between text-xs font-semibold">
+        <div className="text-muted-foreground flex flex-wrap justify-between gap-x-2 text-sm font-semibold">
           <span>{label}</span>
           <span>Belum diisi</span>
         </div>
@@ -64,7 +64,7 @@ function ProgressRow({
 
   return (
     <div className="mt-2">
-      <div className="text-muted-foreground flex justify-between text-xs font-semibold">
+      <div className="text-muted-foreground flex flex-wrap justify-between gap-x-2 text-sm font-semibold">
         <span>{label}</span>
         <span className="tabular-nums">
           {inactive ? "Nonaktif" : daysCopy(days)}
@@ -104,9 +104,9 @@ export function VehicleCard({
   return (
     <Link
       href={`/garages/${garageId}/vehicles/${vehicle.id}`}
-      className="bg-card shadow-elev-1 focus-visible:ring-ring focus-visible:ring-offset-background hover:border-primary/30 block min-w-56 flex-1 snap-start rounded-[1.125rem] border p-3.5 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+      className="bg-card shadow-elev-1 focus-visible:ring-ring focus-visible:ring-offset-background hover:border-primary/30 block min-w-[min(14rem,85%)] flex-1 snap-start rounded-[1.125rem] border p-3.5 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="space-y-1.5">
         <span className="flex min-w-0 items-center gap-1.5 font-extrabold">
           <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
           <span className="truncate">{vehicle.label}</span>
@@ -116,7 +116,7 @@ export function VehicleCard({
         </span>
         <PlateBadge
           plate={vehicle.plate}
-          className="shrink-0 px-2 py-0.5 text-[0.6875rem] [&_.label-plate]:text-[0.6875rem] [&_.label-plate]:tracking-wider"
+          className="px-2 py-0.5 [&_.label-plate]:text-xs [&_.label-plate]:tracking-wider"
         />
       </div>
       <ProgressRow

@@ -22,18 +22,18 @@ export function AuthShell({
 }) {
   return (
     <div className="bg-background min-h-dvh">
-      <header className="bg-hero-bg h-14">
-        <div className="mx-auto flex h-full max-w-3xl items-center justify-between px-4">
+      <header className="bg-hero-bg min-h-14">
+        <div className="mx-auto flex min-h-14 max-w-3xl flex-wrap items-center justify-between px-4">
           <Link
             href="/"
-            className="focus-visible:ring-brand flex items-center gap-2 rounded-md text-lg font-extrabold tracking-tight text-white focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-brand flex min-h-11 items-center gap-2 rounded-md text-lg font-extrabold tracking-tight text-white focus-visible:ring-2 focus-visible:outline-none"
           >
             <span aria-hidden className="bg-brand size-2.5 rounded-[3px]" />
             GarasiKita
           </Link>
           <Link
             href="/"
-            className="text-on-dark focus-visible:ring-brand rounded-md text-sm font-semibold underline-offset-4 hover:text-white hover:underline focus-visible:ring-2 focus-visible:outline-none"
+            className="text-on-dark focus-visible:ring-brand inline-flex min-h-11 items-center rounded-md text-sm font-semibold underline-offset-4 hover:text-white hover:underline focus-visible:ring-2 focus-visible:outline-none"
           >
             Beranda
           </Link>
@@ -61,10 +61,10 @@ export function AuthShell({
           {children}
         </div>
         {showPrivacyLink ? (
-          <p className="mt-6 text-center text-sm">
+          <p className="mt-3 text-center text-sm">
             <Link
               href="/privacy"
-              className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+              className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center underline-offset-4 hover:underline"
             >
               Kebijakan privasi
             </Link>

@@ -256,7 +256,7 @@ export default async function GarageDashboardPage({
     <div className="space-y-6">
       {waVerified ? null : <WaStatusBanner />}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="min-w-0">
           {/* Pita gelap: sapaan dan ringkasan (DESIGN.md 6.1). */}
           <div className="dotted-dark rounded-3xl px-5 py-6 text-white">
@@ -281,7 +281,7 @@ export default async function GarageDashboardPage({
               <span>Per kendaraan</span>
               <span>{vehicles.length}</span>
             </h2>
-            <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-0.5 pb-2">
+            <div className="relative flex snap-x snap-mandatory gap-3 overflow-x-auto px-0.5 pb-2">
               {vehicles.map((vehicle) => (
                 <VehicleCard key={vehicle.id} garageId={id} vehicle={vehicle} />
               ))}
@@ -291,7 +291,7 @@ export default async function GarageDashboardPage({
           <DueList items={dueItems} />
         </div>
 
-        <aside className="space-y-4 lg:pt-6">
+        <aside className="min-w-0 space-y-4 lg:pt-6">
           <Button asChild variant="accent" className="hidden h-12 w-full lg:inline-flex">
             <Link href={`/garages/${id}/vehicles/new`}>Tambah kendaraan</Link>
           </Button>

@@ -28,6 +28,28 @@ async function requestIp(): Promise<string | null> {
   return first || store.get("x-real-ip") || null;
 }
 
+function appBaseUrl(): string {
+  return (
+    process.env.APP_URL?.replace(/\/$/, "") ??
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ??
+    ""
+  );
+}
+
+// Link verifikasi email mengarah ke halaman login dengan pesan sukses.
+// URL ini harus terdaftar di Supabase → Authentication → URL Configuration.
+function verifyRedirectUrl(): string | undefined {
+  const base = appBaseUrl();
+  return base ? `${base}/login?verified=1` : undefined;
+}
+
+// Supabase membatasi kirim ulang email ke alamat yang sama (sekitar 60 detik):
+// "For security purposes, you can only request this after N seconds."
+function resendWaitSeconds(message: string): number | null {
+  const match = /only request this after (\d+) seconds?/i.exec(message);
+  return match ? Number(match[1]) : null;
+}
+
 export async function registerAction(
   input: RegisterInput & { next?: string; captchaToken?: string },
 ): Promise<AuthResult> {
@@ -65,6 +87,7 @@ export async function registerAction(
     options: {
       data: { display_name: displayName },
       captchaToken: input.captchaToken,
+      emailRedirectTo: verifyRedirectUrl(),
     },
   });
 
@@ -92,6 +115,13 @@ export async function registerAction(
     }
     if (/email address .* is invalid|email_address_invalid/i.test(error.message)) {
       return { ok: false, error: "Email tidak valid atau tidak didukung." };
+    }
+    const wait = resendWaitSeconds(error.message);
+    if (wait !== null) {
+      return {
+        ok: false,
+        error: `Email verifikasi baru saja dikirim. Cek kotak masuk dan folder Spam, atau tunggu ${wait} detik untuk meminta lagi.`,
+      };
     }
     if (/email rate limit|over_email_send_rate_limit/i.test(error.message)) {
       return {
@@ -157,6 +187,77 @@ export async function registerAction(
   };
 }
 
+// Kirim ulang email verifikasi pendaftaran. Jawaban sukses dibuat sama untuk
+// email terdaftar maupun tidak, agar tidak bisa dipakai menebak akun.
+export async function resendVerificationAction(input: {
+  email: string;
+  captchaToken?: string;
+}): Promise<AuthResult> {
+  const parsed = loginSchema.pick({ email: true }).safeParse({
+    email: input.email,
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Email tidak valid." };
+  }
+  if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !input.captchaToken) {
+    return { ok: false, error: "Selesaikan verifikasi captcha dulu." };
+  }
+
+  const email = parsed.data.email.toLowerCase();
+  const admin = createAdminClient();
+  const ip = await requestIp();
+  if (
+    !(await consumeRateLimit(
+      admin,
+      "resendVerification",
+      `${email}|${ip ?? "-"}`,
+    ))
+  ) {
+    return {
+      ok: false,
+      error: "Terlalu banyak permintaan. Coba lagi dalam 1 jam.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: {
+      emailRedirectTo: verifyRedirectUrl(),
+      captchaToken: input.captchaToken,
+    },
+  });
+
+  if (error) {
+    const wait = resendWaitSeconds(error.message);
+    if (wait !== null) {
+      return {
+        ok: false,
+        error: `Tunggu ${wait} detik sebelum meminta email lagi.`,
+      };
+    }
+    if (/captcha/i.test(error.message)) {
+      return {
+        ok: false,
+        error: "Verifikasi captcha gagal. Selesaikan verifikasi lalu coba lagi.",
+      };
+    }
+    if (/rate limit|too many/i.test(error.message)) {
+      return {
+        ok: false,
+        error: "Terlalu banyak permintaan email. Coba lagi beberapa saat.",
+      };
+    }
+    // Error lain (mis. email sudah terverifikasi) tidak dibedakan.
+  }
+
+  return {
+    ok: true,
+    message: "Bila email terdaftar dan belum diverifikasi, link baru sudah dikirim.",
+  };
+}
+
 export async function requestPasswordReset(
   email: string,
   captchaToken?: string,
@@ -167,10 +268,7 @@ export async function requestPasswordReset(
   }
 
   const supabase = await createClient();
-  const appUrl =
-    process.env.APP_URL?.replace(/\/$/, "") ??
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ??
-    "";
+  const appUrl = appBaseUrl();
   const redirectTo = appUrl ? `${appUrl}/reset-password` : undefined;
 
   const { error } = await supabase.auth.resetPasswordForEmail(
@@ -268,7 +366,7 @@ export async function loginAction(input: {
     if (/email not confirmed/i.test(error.message)) {
       return {
         ok: false,
-        error: "Email belum dikonfirmasi. Cek kotak masuk lalu coba lagi.",
+        error: "Email belum dikonfirmasi. Klik link verifikasi di email (cek juga folder Spam), lalu coba lagi.",
       };
     }
     if (/rate limit|too many/i.test(error.message)) {

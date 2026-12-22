@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -16,13 +15,19 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import { ResendVerification } from "@/components/auth/resend-verification";
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { registerAction } from "@/lib/actions/auth";
 import { registerSchema, type RegisterInput } from "@/lib/validators/auth";
 
+function focusOnMount(node: HTMLDivElement | null) {
+  node?.focus();
+}
+
 export function RegisterForm({ next }: { next?: string }) {
   const [serverError, setServerError] = useState<string | null>(null);
-  const [serverMessage, setServerMessage] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [widgetKey, setWidgetKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
@@ -41,7 +46,6 @@ export function RegisterForm({ next }: { next?: string }) {
 
   async function onSubmit(values: RegisterInput) {
     setServerError(null);
-    setServerMessage(null);
     const result = await registerAction({
       ...values,
       next,
@@ -54,9 +58,41 @@ export function RegisterForm({ next }: { next?: string }) {
       setWidgetKey((key) => key + 1);
       return;
     }
-    if (result.message) {
-      setServerMessage(result.message);
-    }
+    setRegisteredEmail(values.email);
+  }
+
+  // Setelah berhasil, form diganti agar tidak terkirim ulang dengan token
+  // captcha yang sudah terpakai.
+  if (registeredEmail) {
+    return (
+      <div className="space-y-4">
+        {/* Fokus dipindah ke sini agar pembaca layar membacakan hasilnya. */}
+        <div
+          ref={focusOnMount}
+          tabIndex={-1}
+          className="bg-cream border-cream-line text-ink-warm space-y-2 rounded-xl border p-4 text-sm outline-none"
+        >
+          <h2 className="text-base font-extrabold">Cek email kamu</h2>
+          <p>
+            Kami mengirim link verifikasi ke{" "}
+            <strong className="wrap-anywhere">{registeredEmail}</strong>. Buka
+            email dari GarasiKita, klik tombol <strong>Verifikasi email</strong>,
+            lalu masuk.
+          </p>
+          <p>
+            Tidak ada di kotak masuk? Cek folder <strong>Spam</strong> atau{" "}
+            <strong>Promosi</strong>. Bila meminta ulang, pakai email yang
+            paling baru.
+          </p>
+        </div>
+        <ResendVerification email={registeredEmail} startWithCooldown />
+        <Button asChild variant="accent" className="h-12 w-full">
+          <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}>
+            Ke halaman masuk
+          </Link>
+        </Button>
+      </div>
+    );
   }
 
   return (
@@ -100,26 +136,12 @@ export function RegisterForm({ next }: { next?: string }) {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <div className="relative">
-                  <Input
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    className="pr-10"
-                    {...field}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="text-muted-foreground hover:text-foreground absolute right-2 top-1/2 -translate-y-1/2"
-                    aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="size-4" aria-hidden />
-                    ) : (
-                      <Eye className="size-4" aria-hidden />
-                    )}
-                  </button>
-                </div>
+                <PasswordInput
+                  visible={showPassword}
+                  onVisibleChange={setShowPassword}
+                  autoComplete="new-password"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -138,15 +160,15 @@ export function RegisterForm({ next }: { next?: string }) {
                   onBlur={field.onBlur}
                   name={field.name}
                   ref={field.ref}
-                  className="mt-1 size-4 rounded border-input accent-primary"
+                  className="mt-0.5 size-5 shrink-0 rounded border-input accent-primary"
                 />
               </FormControl>
               <div className="space-y-1">
-                <FormLabel className="text-sm font-normal">
+                <FormLabel className="block text-sm leading-6 font-normal">
                   Saya menyetujui{" "}
                   <Link
                     href="/privacy"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-primary font-semibold underline underline-offset-4"
                     target="_blank"
                   >
                     kebijakan privasi
@@ -170,11 +192,6 @@ export function RegisterForm({ next }: { next?: string }) {
         {serverError ? (
           <p className="text-sm text-destructive" role="alert">
             {serverError}
-          </p>
-        ) : null}
-        {serverMessage ? (
-          <p className="text-sm text-muted-foreground" role="status">
-            {serverMessage}
           </p>
         ) : null}
         <Button

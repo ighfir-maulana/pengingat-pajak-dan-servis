@@ -110,7 +110,7 @@ export function ServiceFormDialog({
                 ))}
               </div>
               {hint ? (
-                <p className="text-muted-foreground text-xs">{hint}</p>
+                <p className="text-muted-foreground text-sm">{hint}</p>
               ) : null}
             </div>
           ) : null}
@@ -156,7 +156,7 @@ export function ServiceFormDialog({
             )}
           </div>
 
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             Interval hanya patokan waktu. Ikuti buku servis kendaraanmu bila
             berbeda.
           </p>

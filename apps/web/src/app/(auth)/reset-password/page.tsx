@@ -22,7 +22,7 @@ export default function ResetPasswordPage() {
       <p className="mt-5 text-center text-sm">
         <Link
           href="/login"
-          className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+          className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center underline-offset-4 hover:underline"
         >
           Kembali ke masuk
         </Link>

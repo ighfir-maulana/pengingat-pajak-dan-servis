@@ -26,7 +26,7 @@ export function GarageTabs({ garageId }: { garageId: string }) {
           href={tab.href}
           aria-current={tab.active ? "page" : undefined}
           className={cn(
-            "-mb-px border-b-2 pb-2 text-sm transition-colors",
+            "-mb-px inline-flex min-h-11 items-center border-b-2 px-1 text-sm transition-colors",
             tab.active
               ? "border-foreground text-foreground font-medium"
               : "text-muted-foreground hover:text-foreground border-transparent",

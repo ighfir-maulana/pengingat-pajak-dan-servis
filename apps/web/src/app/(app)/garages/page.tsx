@@ -83,7 +83,7 @@ export default async function GaragesPage() {
                       <p className="truncate text-sm font-extrabold">
                         {garage.name}
                       </p>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-muted-foreground text-sm">
                         Dibuat{" "}
                         {new Date(garage.created_at).toLocaleDateString("id-ID", {
                           day: "numeric",

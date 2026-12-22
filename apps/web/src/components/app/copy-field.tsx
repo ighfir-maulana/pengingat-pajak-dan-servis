@@ -32,7 +32,7 @@ export function CopyField({ value, label = "Link" }: { value: string; label?: st
         value={value}
         aria-label={label}
         onFocus={(event) => event.currentTarget.select()}
-        className="font-mono text-xs"
+        className="font-mono"
       />
       <Button
         type="button"

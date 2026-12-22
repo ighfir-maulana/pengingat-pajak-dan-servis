@@ -38,16 +38,17 @@ export default async function AppLayout({
     <div className="bg-background min-h-dvh">
       {/* Header sesuai DESIGN.md bagian 6.1: tinggi 56 px, garis bawah tipis. */}
       <header className="bg-hero-bg sticky top-0 z-40 h-14">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-4 md:px-8 lg:px-12">
+        <div className="@container mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-4 md:px-8 lg:px-12">
           <Link
             href="/garages"
-            className="focus-visible:ring-brand flex min-w-0 items-center gap-2 truncate rounded-md text-lg font-extrabold tracking-tight text-white focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-brand flex min-h-11 shrink-0 items-center gap-2 rounded-md text-lg font-extrabold tracking-tight text-white focus-visible:ring-2 focus-visible:outline-none"
           >
             <span aria-hidden className="bg-brand size-2.5 shrink-0 rounded-[3px]" />
-            GarasiKita
+            {/* Pada teks sangat besar hanya tanda kuning yang tampil. */}
+            <span className="sr-only @min-[17rem]:not-sr-only">GarasiKita</span>
           </Link>
           <AppNav />
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-1 md:flex-none">
             <GarageSwitcher garages={garages ?? []} />
             <AccountMenu displayName={displayName} />
           </div>

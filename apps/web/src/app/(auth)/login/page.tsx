@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
+import { VerifyEmailNotice } from "@/components/auth/verify-email-notice";
 
 export const metadata: Metadata = { title: "Masuk · GarasiKita" };
 
@@ -14,6 +15,7 @@ export default async function LoginPage({
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : undefined;
   const deleted = params.deleted === "1";
+  const verified = params.verified === "1";
 
   return (
     <AuthShell
@@ -35,6 +37,7 @@ export default async function LoginPage({
           Akun kamu sudah dihapus.
         </p>
       ) : null}
+      <VerifyEmailNotice verified={verified} />
       <LoginForm next={next} />
     </AuthShell>
   );

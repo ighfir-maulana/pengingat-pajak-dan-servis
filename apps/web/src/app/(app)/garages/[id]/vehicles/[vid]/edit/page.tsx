@@ -1,10 +1,9 @@
 import { formatPlate } from "@garage/shared";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { BackLink } from "@/components/app/back-link";
 import { PageHeader } from "@/components/app/page-header";
-import { Button } from "@/components/ui/button";
 import { VehicleForm } from "@/components/vehicles/vehicle-form";
 import { decrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
@@ -59,18 +58,17 @@ export default async function EditVehiclePage({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="mx-auto max-w-4xl space-y-3">
+      <BackLink
+        href={`/garages/${id}/vehicles/${vid}`}
+        label={vehicle.label}
+      />
       <PageHeader
         as="h2"
         title="Ubah kendaraan"
         description="Perubahan tanggal jatuh tempo tercatat di riwayat."
-        actions={
-          <Button asChild variant="ghost" size="sm" className="h-11">
-            <Link href={`/garages/${id}/vehicles/${vid}`}>Batal</Link>
-          </Button>
-        }
       />
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_20rem]">
         <div className="bg-card shadow-elev-1 rounded-[1.25rem] border p-5 sm:p-6">
       <VehicleForm
         garageId={id}

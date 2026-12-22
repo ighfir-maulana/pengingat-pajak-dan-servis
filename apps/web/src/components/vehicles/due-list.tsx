@@ -42,7 +42,7 @@ function DueRowLink({ item }: { item: DueListItem }) {
   return (
     <Link
       href={`/garages/${item.garageId}/vehicles/${item.vehicleId}`}
-      className="hover:bg-muted/60 focus-visible:ring-ring relative grid min-h-[4.25rem] grid-cols-[3.5rem_1fr_auto] items-center gap-3 border-t px-4 py-3 transition-colors first:border-t-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none"
+      className="hover:bg-muted/60 focus-visible:ring-ring relative grid min-h-[4.25rem] grid-cols-1 @min-[16rem]:grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 border-t px-4 py-3 transition-colors first:border-t-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none"
     >
       {late || urgent ? (
         <span
@@ -53,7 +53,7 @@ function DueRowLink({ item }: { item: DueListItem }) {
           )}
         />
       ) : null}
-      <span className="text-center leading-none">
+      <span className="leading-none @min-[16rem]:text-center">
         <span
           className={cn(
             "number-lg block",
@@ -62,26 +62,30 @@ function DueRowLink({ item }: { item: DueListItem }) {
         >
           {Math.abs(item.days)}
         </span>
-        <span className="text-muted-foreground text-[0.6875rem] font-semibold">
+        <span className="text-muted-foreground text-xs font-semibold">
           {item.days < 0 ? "hari lalu" : "hari"}
         </span>
       </span>
       <span className="min-w-0">
-        <span className="block font-extrabold">{KIND_LABEL[item.kind]}</span>
-        <span className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2 text-xs">
-          <span className="bg-primary text-brand rounded-md px-1.5 py-px font-extrabold tracking-wider">
+        <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <span className="font-extrabold">{KIND_LABEL[item.kind]}</span>
+          <span
+            className={cn(
+              "label-md rounded-full border border-transparent px-2.5 py-0.5",
+              CHIP_STYLE[status],
+            )}
+          >
+            {CHIP_LABEL[status]}
+          </span>
+        </span>
+        <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span className="bg-primary text-brand rounded-md px-1.5 py-px text-xs font-extrabold tracking-wider">
             {item.plate}
           </span>
-          {item.vehicleLabel} · {formatDateId(item.due)}
+          <span className="min-w-0 wrap-anywhere">
+            {item.vehicleLabel} · {formatDateId(item.due)}
+          </span>
         </span>
-      </span>
-      <span
-        className={cn(
-          "label-md rounded-full border border-transparent px-2.5 py-0.5",
-          CHIP_STYLE[status],
-        )}
-      >
-        {CHIP_LABEL[status]}
       </span>
     </Link>
   );
@@ -107,7 +111,7 @@ function Group({
           {items.length}
         </span>
       </h2>
-      <div className="bg-card shadow-elev-1 overflow-hidden rounded-[1.125rem] border">
+      <div className="bg-card shadow-elev-1 @container overflow-hidden rounded-[1.125rem] border">
         {items.map((item) => (
           <DueRowLink key={item.key} item={item} />
         ))}

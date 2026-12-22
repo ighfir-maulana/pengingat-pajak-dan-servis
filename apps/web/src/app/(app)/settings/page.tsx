@@ -126,7 +126,7 @@ export default async function SettingsPage() {
         <CardHeader>
           <CardTitle>Data saya</CardTitle>
           <CardDescription>
-            Unduh salinan data pribadi Anda (profil, garasi, kendaraan,
+            Unduh salinan data pribadimu (profil, garasi, kendaraan,
             riwayat, dan pengingat) dalam format JSON.
           </CardDescription>
         </CardHeader>

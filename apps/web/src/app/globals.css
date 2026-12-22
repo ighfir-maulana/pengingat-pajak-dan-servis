@@ -18,7 +18,7 @@
   --muted: #f1f5f9;
   --muted-foreground: #64748b;
   --border: #e2e8f0;
-  --input: #cbd5e1;
+  --input: #7f8ea3;
   --primary: #0f172a;
   --primary-foreground: #ffffff;
   --secondary: #f1f5f9;
@@ -179,6 +179,7 @@
     line-height: 2.875rem;
     font-weight: 800;
     letter-spacing: -0.03em;
+    overflow-wrap: break-word;
   }
   .number-xl {
     font-size: 3.5rem;
@@ -234,8 +235,8 @@
     font-weight: 400;
   }
   .body-sm {
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     font-weight: 400;
   }
   .label-plate {

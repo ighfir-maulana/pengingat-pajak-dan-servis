@@ -18,7 +18,7 @@ export default function VerifyWaPage() {
       <WaVerificationFlow />
       <Link
         href="/garages"
-        className="text-muted-foreground hover:text-foreground mx-auto block w-fit text-sm underline-offset-4 hover:underline"
+        className="text-muted-foreground hover:text-foreground mx-auto flex min-h-11 w-fit items-center text-sm underline-offset-4 hover:underline"
       >
         Lewati untuk sekarang
       </Link>

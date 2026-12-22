@@ -32,7 +32,7 @@ export function DueRow({
         <p className="body-md font-semibold">{KIND_LABEL[kind]}</p>
         <p className="body-sm text-muted-foreground">{formatDateId(due)}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <StatusBadge days={days} inactive={inactive} />
         <MarkPaidButton
           garageId={garageId}

@@ -47,7 +47,7 @@ export function DeleteGarageSection({ garageId }: { garageId: string }) {
     <section className="space-y-3 border-t pt-6">
       <div className="space-y-1">
         <h2 className="text-destructive text-sm font-bold">Hapus garasi</h2>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-sm">
           Semua kendaraan, riwayat, dan undangan di garasi ini dihapus permanen.
           Anggota lain akan kehilangan akses.
         </p>

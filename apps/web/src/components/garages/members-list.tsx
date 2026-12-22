@@ -129,19 +129,21 @@ export function MembersList({
                 {initial}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">
-                  {member.display_name}
-                  {isSelf ? (
-                    <span className="text-muted-foreground"> (kamu)</span>
-                  ) : null}
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+                  <span className="min-w-0 wrap-anywhere">
+                    {member.display_name}
+                    {isSelf ? (
+                      <span className="text-muted-foreground"> (kamu)</span>
+                    ) : null}
+                  </span>
+                  <Badge variant="secondary">
+                    {member.role === "owner" ? "Owner" : "Member"}
+                  </Badge>
                 </p>
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-sm">
                   WhatsApp: {member.wa_verified ? "Terverifikasi" : "Belum"}
                 </p>
               </div>
-              <Badge variant="secondary" className="shrink-0">
-                {member.role === "owner" ? "Owner" : "Member"}
-              </Badge>
               {isOwner && !isSelf ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -175,7 +177,7 @@ export function MembersList({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         {isOwner ? (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             Owner tidak dapat keluar sebelum mentransfer kepemilikan.
           </p>
         ) : (

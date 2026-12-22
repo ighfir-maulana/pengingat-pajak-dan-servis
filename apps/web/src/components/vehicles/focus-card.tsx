@@ -32,9 +32,9 @@ function daysText(days: number): { value: string; unit: string } {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2 sm:grid sm:grid-cols-[8rem_1fr]">
-      <dt className="text-ink-warm text-xs font-semibold">{label}</dt>
-      <dd className="text-primary text-right text-sm font-bold sm:text-left">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 py-2 sm:grid sm:grid-cols-[10rem_1fr]">
+      <dt className="text-ink-warm text-sm font-semibold">{label}</dt>
+      <dd className="text-primary min-w-0 flex-[1_1_7rem] text-right text-sm wrap-break-word font-bold sm:text-left">
         {children}
       </dd>
     </div>
@@ -57,7 +57,7 @@ export function FocusCard({
       aria-label="Jatuh tempo terdekat"
       className="bg-cream border-cream-line rounded-[1.25rem] border p-5 md:p-6"
     >
-      <div className="grid gap-5 md:grid-cols-[auto_1fr] md:gap-8">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[auto_1fr] md:gap-8">
         <div className="md:min-w-44">
           <span className="bg-primary text-brand label-tag inline-block rounded-md px-2.5 py-0.5">
             Paling dekat

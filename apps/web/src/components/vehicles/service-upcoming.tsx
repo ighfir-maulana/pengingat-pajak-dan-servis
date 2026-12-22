@@ -38,13 +38,13 @@ export function ServiceUpcoming({
             <li key={item.id}>
               <Link
                 href={`/garages/${garageId}/vehicles/${item.vehicleId}`}
-                className="hover:bg-muted/60 -mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5"
+                className="hover:bg-muted/60 -mx-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-2 py-2.5"
               >
-                <span className="min-w-0">
+                <span className="min-w-0 flex-[1_1_9rem]">
                   <span className="block truncate text-sm font-bold">
                     {item.name}
                   </span>
-                  <span className="text-muted-foreground block truncate text-xs">
+                  <span className="text-muted-foreground block text-sm">
                     {item.vehicleLabel} · {formatDateId(item.nextDue)}
                   </span>
                 </span>
