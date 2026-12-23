@@ -1,17 +1,8 @@
 import { normalizePlate } from "@garage/shared";
 import { z } from "zod";
 
-// Validasi tanggal kalender sungguhan (menolak 2026-02-31).
-function isValidDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return (
-    !Number.isNaN(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === value
-  );
-}
+import { isValidDate } from "./date";
+import { serviceDraftListSchema } from "./service";
 
 export const vehicleFormSchema = z.object({
   kind: z.enum(["motor", "mobil"]),
@@ -45,3 +36,10 @@ export const vehicleFormSchema = z.object({
 });
 
 export type VehicleFormInput = z.infer<typeof vehicleFormSchema>;
+
+// Tambah kendaraan boleh sekaligus membuat pengingat servis (PRD 6.10).
+export const vehicleCreateSchema = vehicleFormSchema.extend({
+  services: serviceDraftListSchema,
+});
+
+export type VehicleCreateInput = z.infer<typeof vehicleCreateSchema>;

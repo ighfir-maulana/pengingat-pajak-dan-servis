@@ -68,7 +68,7 @@ export default async function NewVehiclePage({
           </ul>
           <p className="text-on-dark mt-3 text-sm">
             Itu untuk pajak dan STNK. Servis rutin diingatkan H-14 dan H-1;
-            tambahkan dari halaman kendaraan setelah disimpan.
+            pilih di formulir ini atau tambahkan nanti dari halaman kendaraan.
           </p>
           <p className="text-on-dark mt-4 border-t border-slate-700 pt-3 text-sm leading-relaxed">
             Plat dan nama pemilik disimpan terenkripsi. Setelah dibayar, tandai

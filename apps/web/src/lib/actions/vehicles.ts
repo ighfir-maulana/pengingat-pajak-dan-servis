@@ -1,13 +1,23 @@
 "use server";
 
-import { applyPaidDue, normalizePlate } from "@garage/shared";
+import {
+  applyPaidDue,
+  computeServiceNextDue,
+  normalizePlate,
+} from "@garage/shared";
 
 import { blindIndex, decrypt, encrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
-import { vehicleFormSchema, type VehicleFormInput } from "@/lib/validators/vehicle";
+import {
+  vehicleCreateSchema,
+  vehicleFormSchema,
+  type VehicleCreateInput,
+  type VehicleFormInput,
+} from "@/lib/validators/vehicle";
 
 export type CreateVehicleResult =
-  | { ok: true; id: string }
+  /** servicesFailed: kendaraan tersimpan, tetapi pengingat servisnya tidak. */
+  | { ok: true; id: string; servicesFailed: boolean }
   | { ok: false; error: string };
 
 export type UpdateVehicleResult = { ok: true } | { ok: false; error: string };
@@ -17,9 +27,9 @@ export type VehicleActionResult = { ok: true } | { ok: false; error: string };
 // Data sensitif dienkripsi dengan AAD nama kolom; plat juga diberi blind index
 // untuk mendeteksi duplikat tanpa mendekripsi (ARCHITECTURE §7).
 export async function createVehicle(
-  input: VehicleFormInput & { garageId: string },
+  input: VehicleCreateInput & { garageId: string },
 ): Promise<CreateVehicleResult> {
-  const parsed = vehicleFormSchema.safeParse(input);
+  const parsed = vehicleCreateSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
@@ -75,7 +85,23 @@ export async function createVehicle(
     return { ok: false, error: "Gagal menyimpan kendaraan. Coba lagi." };
   }
 
-  return { ok: true, id: data.id };
+  if (parsed.data.services.length === 0) {
+    return { ok: true, id: data.id, servicesFailed: false };
+  }
+
+  // Satu insert: semua servis tersimpan atau tidak sama sekali. Bila gagal,
+  // kendaraan tetap ada dan pengguna diarahkan menambah servis dari detailnya.
+  const { error: servicesError } = await supabase.from("service_items").insert(
+    parsed.data.services.map((item) => ({
+      vehicle_id: data.id,
+      name: item.name,
+      interval_months: item.intervalMonths,
+      last_done: item.lastDone,
+      next_due: computeServiceNextDue(item.lastDone, item.intervalMonths),
+    })),
+  );
+
+  return { ok: true, id: data.id, servicesFailed: servicesError !== null };
 }
 
 function isReadable(platEnc: string): boolean {

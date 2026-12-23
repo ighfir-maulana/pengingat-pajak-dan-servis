@@ -150,6 +150,7 @@ Perintah (tidak peka huruf besar/kecil, toleran spasi dan tanda baca):
 ### 6.10 Pengingat Servis (v1.1)
 - Item servis per kendaraan: nama (contoh "Ganti oli mesin"), interval dalam bulan, tanggal servis terakhir. Jatuh tempo = terakhir + interval. Berbasis waktu saja, tanpa kilometer.
 - Saran bawaan per jenis kendaraan (DECISIONS Q-04) tampil saat menambah item; nama dan interval tetap bisa diubah, dan item kustom diperbolehkan.
+- Formulir tambah kendaraan punya bagian opsional "Pengingat servis" (saran bawaan atau item kustom, maks 12), sehingga kendaraan dan servisnya tersimpan sekali jalan. Bila servis gagal disimpan, kendaraan tetap tersimpan dan pengguna diarahkan ke halaman detailnya.
 - Offset pengingat: H-14 dan H-1, dikirim dalam ringkasan harian yang sama dengan pajak/STNK.
 - Balasan SUDAH mencatat servis hari ini dan menghitung ulang jatuh tempo. BATAL (10 menit) dan tombol Urungkan di web mengembalikan servis terakhir.
 - Servis tidak ikut hitungan Terlambat/Mendesak/Aman maupun kartu fokus dasbor; tampil di panel "Servis rutin" dan detail kendaraan.

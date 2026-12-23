@@ -9,7 +9,7 @@ import {
 } from "@garage/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -30,8 +30,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { InitialServicesFields } from "@/components/vehicles/initial-services-fields";
 import { createVehicle, updateVehicle } from "@/lib/actions/vehicles";
-import { vehicleFormSchema, type VehicleFormInput } from "@/lib/validators/vehicle";
+import { remapServicesForKind } from "@/lib/service-draft";
+import {
+  vehicleCreateSchema,
+  type VehicleCreateInput,
+  type VehicleFormInput,
+} from "@/lib/validators/vehicle";
 
 // Peringatan tanggal sudah lewat: informational, bukan galat (DESIGN.md 5.5).
 function PastDateNote() {
@@ -53,8 +59,8 @@ export function VehicleForm({
 }) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
-  const form = useForm<VehicleFormInput>({
-    resolver: zodResolver(vehicleFormSchema),
+  const form = useForm<VehicleCreateInput>({
+    resolver: zodResolver(vehicleCreateSchema),
     defaultValues: {
       kind: "mobil",
       label: "",
@@ -62,10 +68,13 @@ export function VehicleForm({
       ownerName: "",
       taxDue: "",
       stnkDue: "",
+      services: [],
       ...defaultValues,
     },
   });
+  const services = useFieldArray({ control: form.control, name: "services" });
 
+  const kind = useWatch({ control: form.control, name: "kind" });
   const platValue = useWatch({ control: form.control, name: "plat" });
   const taxDue = useWatch({ control: form.control, name: "taxDue" });
   const stnkDue = useWatch({ control: form.control, name: "stnkDue" });
@@ -73,36 +82,69 @@ export function VehicleForm({
   const today = todayJakarta();
   const normalizedPlate = platValue ? normalizePlate(platValue) : null;
 
-  async function onSubmit(values: VehicleFormInput) {
+  async function onSubmit(values: VehicleCreateInput) {
     setServerError(null);
-    const result = vehicleId
-      ? await updateVehicle({ ...values, garageId, vehicleId })
-      : await createVehicle({ ...values, garageId });
 
+    if (vehicleId) {
+      const result = await updateVehicle({ ...values, garageId, vehicleId });
+      if (!result.ok) {
+        setServerError(result.error);
+        return;
+      }
+      toast.success("Perubahan disimpan");
+      router.push(`/garages/${garageId}/vehicles/${vehicleId}`);
+      router.refresh();
+      return;
+    }
+
+    const result = await createVehicle({ ...values, garageId });
     if (!result.ok) {
       setServerError(result.error);
       return;
     }
-
-    toast.success(vehicleId ? "Perubahan disimpan" : "Kendaraan disimpan");
-    router.push(
-      vehicleId
-        ? `/garages/${garageId}/vehicles/${vehicleId}`
-        : `/garages/${garageId}`,
-    );
+    if (result.servicesFailed) {
+      toast.error(
+        "Kendaraan disimpan, tetapi pengingat servis gagal. Tambahkan lagi di sini.",
+      );
+      router.push(`/garages/${garageId}/vehicles/${result.id}`);
+    } else {
+      toast.success(
+        values.services.length > 0
+          ? "Kendaraan dan pengingat servis disimpan"
+          : "Kendaraan disimpan",
+      );
+      router.push(`/garages/${garageId}`);
+    }
     router.refresh();
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+      {/* post: bila dikirim sebelum JavaScript siap, plat tidak masuk ke URL. */}
+      <form
+        method="post"
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="space-y-5"
+        noValidate
+      >
         <FormField
           control={form.control}
           name="kind"
           render={({ field }) => (
             <FormItem>
               <FormLabel className="label-lg">Jenis</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
+              <Select
+                value={field.value}
+                onValueChange={(value: VehicleCreateInput["kind"]) => {
+                  const current = form.getValues("services");
+                  if (current.length > 0) {
+                    services.replace(
+                      remapServicesForKind(current, field.value, value),
+                    );
+                  }
+                  field.onChange(value);
+                }}
+              >
                 <FormControl>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Pilih jenis" />
@@ -209,6 +251,14 @@ export function VehicleForm({
             </FormItem>
           )}
         />
+
+        {vehicleId ? null : (
+          <InitialServicesFields
+            control={form.control}
+            array={services}
+            kind={kind}
+          />
+        )}
 
         {serverError ? (
           <p className="text-destructive body-sm" role="alert">
