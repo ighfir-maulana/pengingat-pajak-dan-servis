@@ -74,7 +74,7 @@ const FAQ = [
   },
   {
     question: 'Bisakah berhenti menerima pesan?',
-    answer: 'Bisa. Balas STOP kapan saja dari WhatsApp, pengingat langsung berhenti.',
+    answer: 'Bisa. Balas STOP kapan saja, pengingat WhatsApp langsung berhenti. Pengingat email bisa dimatikan di Pengaturan.',
   },
   {
     question: 'Apakah nomor WhatsApp saya aman?',

@@ -225,53 +225,69 @@ Tujuan: menjelaskan manfaat produk secara rinci dan mengarahkan pengunjung ke Ma
 2. Gagal, email fallback dikirim.
 3. Admin mendapat alert bila banyak kegagalan atau sesi WA terputus.
 
-## 8. Template Pesan (final MVP)
+## 8. Template Pesan
 
-Nada: singkat, sopan, tanpa emoji. Teks `{...}` diisi sistem. Penebalan memakai tanda bintang WhatsApp.
+Sumber teks yang berlaku: `packages/shared/src/messages.ts` (bot dan email pengingat) dan `docs/email-templates/` (email akun). Bagian ini menetapkan isi wajibnya.
+
+Nada bot: seperti layanan pelanggan, sopan dan ringkas, emoji secukupnya, ditutup "Asisten GarasiKita". Email tanpa emoji. Teks `{...}` diisi sistem. Penebalan memakai tanda bintang WhatsApp.
 
 **Pengingat (WA)**
 ```
-Halo {nama}, pengingat pajak kendaraan garasi {garasi}:
+🔔 Halo {nama}, pengingat {topik} kendaraan garasi {garasi}:
 
-1. {label} ({plat}): pajak tahunan jatuh tempo {tanggal} ({H-30|H-7|H-1})
-2. {label} ({plat}): ganti STNK dan pelat 5 tahunan jatuh tempo {tanggal} ({H-30|H-7|H-1})
+1. {label} ({plat}): pajak tahunan jatuh tempo {tanggal} ({sisa})
+2. {label} ({plat}): ganti STNK dan pelat 5 tahunan jatuh tempo {tanggal} ({sisa})
+3. {label} ({plat}): {nama servis} jatuh tempo {tanggal} ({sisa})
 
-Balas *1 SUDAH* bila sudah dibayar, atau *1 TUNDA* untuk diingatkan besok.
-Balas *STOP* untuk berhenti menerima pesan ini.
+*Cara membalas:*
+• *1 SUDAH* bila sudah dibayar atau diservis
+• *1 TUNDA* untuk diingatkan besok
+• *STOP* untuk berhenti menerima pesan ini
 ```
+
+- `{topik}`: gabungan `pajak`, `STNK`, dan `servis` sesuai isi pesan.
+- `{sisa}`: dihitung dari tanggal hari pesan dibuat ("besok", "6 hari lagi", "hari ini"), bukan dari offset H-xx, agar tetap benar setelah TUNDA atau catch-up.
 
 **Balasan bot**
 
-| Situasi | Pesan |
+| Situasi | Isi wajib |
 |---|---|
-| Verifikasi berhasil | Nomor kamu sudah terverifikasi. Pengingat dikirim pukul 08:00 WIB. Balas STOP kapan saja untuk berhenti. |
-| SUDAH | Tercatat: {label} sudah diperpanjang. Jatuh tempo berikutnya {tanggal}. Salah catat? Balas BATAL dalam 10 menit. |
-| TUNDA | Siap, saya ingatkan lagi besok pukul 08:00. |
-| BATAL | Pembatalan berhasil. Jatuh tempo {label} kembali ke {tanggal}. |
-| STOP | Pengingat WhatsApp dihentikan. Balas MULAI kapan saja untuk mengaktifkan lagi. |
-| MULAI | Pengingat WhatsApp aktif kembali. |
-| Ambigu | Maksudnya kendaraan yang mana? Balas dengan nomor urut, misalnya 1 SUDAH. |
-| Tidak dikenal | Maaf, saya belum paham. Ketik BANTUAN untuk melihat daftar perintah. |
-| Tidak ada pengingat aktif | Tidak ada pengingat yang menunggu balasan saat ini. |
+| Verifikasi berhasil | Nomor terverifikasi; jadwal 08:00 WIB: pajak dan STNK H-30, H-7, H-1, servis H-14, H-1; perintah STATUS, BANTUAN, STOP |
+| SUDAH (pajak) | Tercatat, jatuh tempo berikutnya, BATAL dalam 10 menit |
+| SUDAH (STNK) | Seperti di atas dengan tanggal ganti STNK berikutnya, serta tanggal pajak bila ikut bergeser |
+| SUDAH (servis) | Diservis hari ini, tanggal servis berikutnya, BATAL dalam 10 menit |
+| TUNDA | Diingatkan lagi besok pukul 08:00 WIB |
+| BATAL | Jatuh tempo kembali ke {tanggal} |
+| BATAL tidak bisa | Tidak ada SUDAH yang bisa dibatalkan; batas 10 menit; arahkan ke web |
+| STOP | Pengingat WhatsApp dihentikan; email tetap bisa dikirim; cara MULAI |
+| MULAI | Pengingat WhatsApp aktif kembali |
+| Ambigu | Tanyakan item yang mana, minta nomor urut |
+| Nomor tidak ada | Nomor tidak ada di pesan terakhir, minta periksa |
+| Tidak dikenal | Belum paham, daftar perintah singkat |
+| Tidak ada pengingat aktif | Tidak ada pengingat yang menunggu balasan |
+| STATUS | Tiga jatuh tempo terdekat dengan sisa hari; yang sudah lewat dijelaskan tidak diingatkan lagi |
+| BANTUAN | Semua perintah dan jadwal pengingat |
 
 **Email (fallback atau penerima tanpa WA aktif)**
 
 Satu email per penerima per hari berisi semua pengingat hari itu, sama seperti pesan WA. Satu bentuk untuk semua kasus: daftar bernomor, termasuk bila hanya ada satu item. Email tidak memuat petunjuk balasan (tidak ada balasan via email).
 
 ```
-Subjek (1 item):  Pengingat: pajak {label} jatuh tempo {tanggal}
-Subjek (>1 item): Pengingat: {n} jatuh tempo pajak kendaraan, terdekat {tanggal}
+Subjek (1 item):  Pengingat: {pajak|ganti STNK dan pelat|nama servis} {label} jatuh tempo {tanggal}
+Subjek (>1 item): Pengingat: {n} jatuh tempo {topik} kendaraan, terdekat {tanggal}
 
 Halo {nama},
 
-Pengingat pajak kendaraan garasi {garasi}:
+Pengingat {topik} kendaraan garasi {garasi}:
 
-1. {label} ({plat}): pajak tahunan jatuh tempo {tanggal} ({sisa} hari lagi)
-2. {label} ({plat}): ganti STNK dan pelat 5 tahunan jatuh tempo {tanggal} ({sisa} hari lagi)
+1. {label} ({plat}): pajak tahunan jatuh tempo {tanggal} ({sisa})
+2. {label} ({plat}): ganti STNK dan pelat 5 tahunan jatuh tempo {tanggal} ({sisa})
 
-Buka garasi untuk menandai sudah dibayar atau mengubah tanggal: {tautan}
+Buka garasi untuk menandai sudah dibayar atau diservis atau mengubah tanggal: {tautan}
 
 {alasan}
+
+GarasiKita
 ```
 
 `{alasan}` bergantung pada penyebab email dikirim:
@@ -279,9 +295,13 @@ Buka garasi untuk menandai sudah dibayar atau mengubah tanggal: {tautan}
 | `reason` | Teks |
 |---|---|
 | `wa_failed` | Email ini dikirim karena pesan WhatsApp tidak terkirim. |
-| `no_wa` | Email ini dikirim karena nomor WhatsApp kamu belum terverifikasi atau pengingat WhatsApp dihentikan. |
+| `no_wa` | Email ini dikirim karena nomor WhatsApp kamu belum terverifikasi atau pengingat WhatsApp dihentikan. Pengingat email bisa dimatikan di menu Pengaturan. |
 
 Bila item berasal dari lebih dari satu garasi, item dikelompokkan di bawah nama garasi masing-masing (baris "garasi {garasi}" diganti judul per kelompok). Aturan yang sama berlaku untuk pesan WA. Item diurutkan dari jatuh tempo terdekat.
+
+**Email akun (Supabase Auth)**
+
+Verifikasi pendaftaran, reset password, konfirmasi perubahan email, serta notifikasi password dan email yang telah diubah. Semua berbahasa Indonesia; isi dan cara memasangnya ada di `docs/email-templates/`. Email reset menyebut bahwa link harus dibuka di browser yang sama.
 
 ## 9. Kriteria Penerimaan MVP
 

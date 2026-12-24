@@ -23,7 +23,6 @@ const oneItem: ReminderItem[] = [
     plat: "L1234AB",
     kind: "tax_1y",
     dueDate: dueIn(7),
-    offsetDays: 7,
     garageName: "Rumah Budi",
   },
 ];
@@ -34,7 +33,6 @@ const manyItemsSameGarage: ReminderItem[] = [
     plat: "L1234AB",
     kind: "tax_1y",
     dueDate: dueIn(7),
-    offsetDays: 7,
     garageName: "Rumah Budi",
   },
   {
@@ -42,7 +40,6 @@ const manyItemsSameGarage: ReminderItem[] = [
     plat: "N5678CD",
     kind: "stnk_5y",
     dueDate: dueIn(30),
-    offsetDays: 30,
     garageName: "Rumah Budi",
   },
   {
@@ -50,7 +47,6 @@ const manyItemsSameGarage: ReminderItem[] = [
     plat: "B9012EF",
     kind: "tax_1y",
     dueDate: dueIn(1),
-    offsetDays: 1,
     garageName: "Rumah Budi",
   },
 ];
@@ -61,7 +57,6 @@ const manyItemsMultiGarage: ReminderItem[] = [
     plat: "L1234AB",
     kind: "tax_1y",
     dueDate: dueIn(7),
-    offsetDays: 7,
     garageName: "Rumah Budi",
   },
   {
@@ -69,7 +64,6 @@ const manyItemsMultiGarage: ReminderItem[] = [
     plat: "N5678CD",
     kind: "stnk_5y",
     dueDate: dueIn(30),
-    offsetDays: 30,
     garageName: "Rumah Ibu",
   },
   {
@@ -77,7 +71,6 @@ const manyItemsMultiGarage: ReminderItem[] = [
     plat: "B9012EF",
     kind: "tax_1y",
     dueDate: dueIn(1),
-    offsetDays: 1,
     garageName: "Rumah Budi",
   },
 ];
@@ -85,12 +78,13 @@ const manyItemsMultiGarage: ReminderItem[] = [
 describe("buildReminderMessage", () => {
   it("snapshot satu item", () => {
     expect(
-      buildReminderMessage({ recipientName: "Budi", items: oneItem }),
+      buildReminderMessage({ recipientName: "Budi", items: oneItem, today: TODAY }),
     ).toMatchSnapshot();
   });
   it("snapshot banyak item satu garasi", () => {
     expect(
       buildReminderMessage({
+        today: TODAY,
         recipientName: "Budi",
         items: manyItemsSameGarage,
       }),
@@ -100,6 +94,7 @@ describe("buildReminderMessage", () => {
   it("snapshot banyak item lintas garasi (dikelompokkan)", () => {
     expect(
       buildReminderMessage({
+        today: TODAY,
         recipientName: "Budi",
         items: manyItemsMultiGarage,
       }),
@@ -108,6 +103,7 @@ describe("buildReminderMessage", () => {
 
   it("mengurutkan item dari jatuh tempo terdekat", () => {
     const message = buildReminderMessage({
+      today: TODAY,
       recipientName: "Budi",
       items: manyItemsSameGarage,
     });
@@ -121,10 +117,11 @@ describe("buildReminderMessage", () => {
 
   it("mengelompokkan item per garasi bila lintas garasi", () => {
     const message = buildReminderMessage({
+      today: TODAY,
       recipientName: "Budi",
       items: manyItemsMultiGarage,
     });
-    expect(message).toContain("pengingat pajak kendaraan:");
+    expect(message).toContain("pengingat pajak dan STNK kendaraan:");
     expect(message).toContain("Rumah Budi:");
     expect(message).toContain("Rumah Ibu:");
     // Kelompok dengan jatuh tempo terdekat tampil lebih dulu.
@@ -135,6 +132,7 @@ describe("buildReminderMessage", () => {
 
   it("memformat tanggal dd MMM yyyy locale id", () => {
     const message = buildReminderMessage({
+      today: TODAY,
       recipientName: "Budi",
       items: [
         {
@@ -142,7 +140,6 @@ describe("buildReminderMessage", () => {
           plat: "L1234AB",
           kind: "tax_1y",
           dueDate: "2026-11-12",
-          offsetDays: 7,
           garageName: "Rumah Budi",
         },
       ],
@@ -152,14 +149,16 @@ describe("buildReminderMessage", () => {
 
   it("memformat plat dengan spasi", () => {
     const message = buildReminderMessage({
+      today: TODAY,
       recipientName: "Budi",
       items: oneItem,
     });
     expect(message).toContain("(L 1234 AB)");
   });
 
-  it("memakai sisa hari dari offset 30/7/1", () => {
+  it("menghitung sisa hari dari tanggal hari ini", () => {
     const message = buildReminderMessage({
+      today: TODAY,
       recipientName: "Budi",
       items: manyItemsSameGarage,
     });
@@ -170,7 +169,7 @@ describe("buildReminderMessage", () => {
 
   it("menolak items kosong", () => {
     expect(() =>
-      buildReminderMessage({ recipientName: "Budi", items: [] }),
+      buildReminderMessage({ recipientName: "Budi", items: [], today: TODAY }),
     ).toThrow();
   });
 });
@@ -199,7 +198,7 @@ describe("buildReminderEmail", () => {
 
   it("subjek banyak item menyebut jumlah dan tanggal terdekat", () => {
     expect(buildReminderEmail(manyItemsSameGarage, ctx).subject).toBe(
-      "Pengingat: 3 jatuh tempo pajak kendaraan, terdekat 18 Okt 2026",
+      "Pengingat: 3 jatuh tempo pajak dan STNK kendaraan, terdekat 18 Okt 2026",
     );
   });
 
@@ -223,7 +222,7 @@ describe("buildReminderEmail", () => {
 
   it("mengelompokkan item lintas garasi", () => {
     const email = buildReminderEmail(manyItemsMultiGarage, ctx);
-    expect(email.text).toContain("Pengingat pajak kendaraan:");
+    expect(email.text).toContain("Pengingat pajak dan STNK kendaraan:");
     expect(email.text).toContain("Rumah Budi:");
     expect(email.text).toContain("Rumah Ibu:");
     expect(email.text.indexOf("Rumah Budi:")).toBeLessThan(
@@ -374,12 +373,12 @@ describe("pengingat servis", () => {
     kind: "service" as const,
     serviceName: "Ganti oli mesin",
     dueDate: "2026-12-24",
-    offsetDays: 14,
     garageName: "Rumah",
   };
 
   it("pesan WA khusus servis memakai kata servis dan diservis", () => {
     const text = buildReminderMessage({
+      today: "2026-12-10",
       recipientName: "Ani",
       items: [service],
     });
@@ -390,6 +389,7 @@ describe("pengingat servis", () => {
 
   it("campuran pajak dan servis", () => {
     const text = buildReminderMessage({
+      today: "2026-12-10",
       recipientName: "Ani",
       items: [
         service,
@@ -437,5 +437,76 @@ describe("buildStatusReply servis", () => {
     ]);
     expect(text).toContain("1. *Beat Ibu*: ganti oli mesin 24 Des 2026");
     expect(text).toContain("2. *Avanza*: pajak tahunan 30 Des 2026");
+  });
+});
+
+describe("kesesuaian dengan aturan terbaru", () => {
+  const item = {
+    label: "Avanza",
+    plat: "B1234XYZ",
+    kind: "stnk_5y" as const,
+    dueDate: "2026-12-10",
+    garageName: "Rumah",
+  };
+  const wa = (today: string) =>
+    buildReminderMessage({ recipientName: "Ani", items: [item], today });
+
+  it("sisa hari tetap benar setelah TUNDA atau catch-up", () => {
+    expect(wa("2026-12-04")).toContain("(6 hari lagi)");
+    expect(wa("2026-12-10")).toContain("(hari ini)");
+    expect(wa("2026-12-11")).toContain("(lewat 1 hari)");
+  });
+
+  it("topik dan subjek menyebut STNK, bukan pajak", () => {
+    expect(wa("2026-12-03")).toContain("pengingat STNK kendaraan garasi Rumah");
+    const email = buildReminderEmail([item], {
+      recipientName: "Ani",
+      garageUrl: "https://x.test/garages",
+      reason: "no_wa",
+      today: "2026-12-09",
+    });
+    expect(email.subject).toBe(
+      "Pengingat: ganti STNK dan pelat Avanza jatuh tempo 10 Des 2026",
+    );
+    expect(email.text).toContain("(besok)");
+    expect(email.text).toContain("dimatikan di menu Pengaturan");
+  });
+
+  it("menggabungkan tiga topik", () => {
+    const text = buildReminderMessage({
+      recipientName: "Ani",
+      today: "2026-12-03",
+      items: [
+        item,
+        { ...item, kind: "tax_1y" },
+        { ...item, kind: "service", serviceName: "Cek aki" },
+      ],
+    });
+    expect(text).toContain("pengingat pajak, STNK, dan servis kendaraan");
+  });
+
+  it("jadwal servis H-14 disebut di verifikasi dan BANTUAN", () => {
+    for (const text of [buildReply("verified"), buildHelpReply()]) {
+      expect(text).toContain("Pajak dan STNK: 30, 7, dan 1 hari");
+      expect(text).toContain("Servis: 14 dan 1 hari");
+    }
+  });
+
+  it("SUDAH untuk STNK menyebut pajak yang ikut bergeser", () => {
+    const text = buildReply("sudah", {
+      label: "Avanza",
+      date: "2031-12-10",
+      paidKind: "stnk_5y",
+      taxDate: "2027-12-10",
+    });
+    expect(text).toContain("STNK dan pelat *Avanza* sudah diperbarui");
+    expect(text).toContain("Ganti STNK berikutnya: *10 Des 2031*");
+    expect(text).toContain("Pajak tahunan berikutnya: *10 Des 2027*");
+  });
+
+  it("STATUS tidak menjanjikan pengingat untuk yang sudah lewat", () => {
+    const text = buildStatusReply([item], "2026-12-12");
+    expect(text).toContain("tidak diingatkan lagi");
+    expect(text).not.toContain("Saya akan mengirim pengingat otomatis");
   });
 });

@@ -4,7 +4,7 @@ import { WhatsAppTile } from "@/components/wa/whatsapp-tile";
 // Ringkasan pesan bot asli (packages/shared/src/messages.ts), tanpa format
 // tebal WhatsApp karena kartu ini menampilkan teks polos.
 const BOT_TEXT = [
-  "🔔 Halo, pengingat pajak kendaraan garasi Keluarga:",
+  "🔔 Halo, pengingat pajak dan STNK kendaraan garasi Keluarga:",
   "1. Avanza (B 1234 XYZ): pajak tahunan jatuh tempo 12 Nov 2026 (7 hari lagi)",
   "2. Beat (D 88 AB): ganti STNK dan pelat 5 tahunan jatuh tempo 12 Nov 2026 (7 hari lagi)",
 ].join("\n");

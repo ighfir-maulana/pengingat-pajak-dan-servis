@@ -20,9 +20,9 @@ export interface AlertService {
 const DEFAULT_WINDOW_MS = 60 * 60 * 1000;
 
 const SUBJECTS: Record<AlertType, string> = {
-  disconnected: "[Garasi Keluarga] Koneksi WhatsApp terputus",
-  loggedOut: "[Garasi Keluarga] Sesi WhatsApp keluar",
-  deadOutbox: "[Garasi Keluarga] Pesan gagal total",
+  disconnected: "[GarasiKita] Koneksi WhatsApp terputus",
+  loggedOut: "[GarasiKita] Sesi WhatsApp keluar",
+  deadOutbox: "[GarasiKita] Pesan gagal total",
 };
 
 const BODIES: Record<AlertType, string> = {

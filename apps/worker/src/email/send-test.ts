@@ -16,7 +16,7 @@ async function main(): Promise<void> {
   const provider = new EmailProvider({ smtp: config.smtp });
   const result = await provider.send({
     to: config.ADMIN_EMAIL,
-    subject: "Uji email worker Garasi Keluarga",
+    subject: "Uji email worker GarasiKita",
     text: "Ini email uji dari worker. Jika kamu menerimanya, konfigurasi SMTP Brevo sudah benar.",
   });
 

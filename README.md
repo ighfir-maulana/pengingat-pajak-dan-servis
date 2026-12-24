@@ -11,8 +11,9 @@ Tanggal pajak tahunan, ganti STNK 5 tahunan, dan servis berkala biasanya
 tersebar di STNK fisik dan ingatan masing-masing orang. Akibatnya sering
 terlewat dan berujung denda. **GarasiKita** mencatat semua kendaraan keluarga
 dalam satu "garasi" bersama, lalu mengirim pengingat lewat **WhatsApp**
-(dengan email sebagai cadangan) pada H-30, H-7, dan H-1. Pengguna cukup
-membalas `1 SUDAH` di WhatsApp untuk mencatat pembayaran.
+(dengan email sebagai cadangan): H-30, H-7, dan H-1 untuk pajak dan STNK, serta
+H-14 dan H-1 untuk servis. Pengguna cukup membalas `1 SUDAH` di WhatsApp untuk
+mencatat pembayaran atau servis.
 
 ![Halaman depan GarasiKita](docs/screenshots/landing.png)
 

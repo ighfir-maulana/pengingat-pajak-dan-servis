@@ -387,7 +387,7 @@ async function undoServiceLog(
     service.next_due !== log.new_next_due ||
     service.last_done !== log.new_last_done
   ) {
-    await sendReply(deps, input.senderPhone, buildReply("no_active"));
+    await sendReply(deps, input.senderPhone, buildReply("batal_unavailable"));
     return "command:no_active";
   }
 
@@ -509,7 +509,15 @@ async function executeSudah(
   await sendReply(
     deps,
     input.senderPhone,
-    buildReply("sudah", { label: vehicle.label, date: primary.newDue }),
+    buildReply("sudah", {
+      label: vehicle.label,
+      date: primary.newDue,
+      paidKind: reminder.kind,
+      taxDate:
+        reminder.kind === "stnk_5y"
+          ? shift.changes.find((change) => change.kind === "tax_1y")?.newDue
+          : undefined,
+    }),
   );
   return "command:sudah";
 }
@@ -575,12 +583,12 @@ async function executeBatal(
   }
 
   if (error || !latest) {
-    await sendReply(deps, input.senderPhone, buildReply("no_active"));
+    await sendReply(deps, input.senderPhone, buildReply("batal_unavailable"));
     return "command:no_active";
   }
 
   if (!withinUndoWindow(latest.created_at, now)) {
-    await sendReply(deps, input.senderPhone, buildReply("no_active"));
+    await sendReply(deps, input.senderPhone, buildReply("batal_unavailable"));
     return "command:no_active";
   }
 
@@ -627,7 +635,7 @@ async function executeBatal(
     newer ||
     !unchanged
   ) {
-    await sendReply(deps, input.senderPhone, buildReply("no_active"));
+    await sendReply(deps, input.senderPhone, buildReply("batal_unavailable"));
     return "command:no_active";
   }
 
@@ -845,7 +853,7 @@ export async function executeCommand(
         return "command:no_active";
       }
       if (picked.kind === "invalid") {
-        await sendReply(deps, input.senderPhone, buildReply("unknown"));
+        await sendReply(deps, input.senderPhone, buildReply("invalid_number"));
         return "command:unknown";
       }
 

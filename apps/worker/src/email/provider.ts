@@ -25,7 +25,7 @@ export interface EmailProviderOptions {
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DEFAULT_SUBJECT = "Pengingat Garasi Keluarga";
+const DEFAULT_SUBJECT = "Pengingat GarasiKita";
 
 function createSmtpTransport(smtp: SmtpConfig): EmailTransport {
   const transporter = createTransport({

@@ -11,7 +11,7 @@ const smtp = {
   port: 587,
   user: "user",
   pass: "pass",
-  from: "Garasi Keluarga <no-reply@test.dev>",
+  from: "GarasiKita <no-reply@test.dev>",
 };
 
 describe("EmailProvider", () => {
@@ -55,7 +55,7 @@ describe("EmailProvider", () => {
     });
 
     await provider.send({ to: "user@test.dev", text: "halo" });
-    expect(sent[0]?.subject).toBe("Pengingat Garasi Keluarga");
+    expect(sent[0]?.subject).toBe("Pengingat GarasiKita");
   });
 
   it("belum siap bila SMTP kosong", async () => {

@@ -1,0 +1,52 @@
+<!--
+  Template Supabase: Authentication → Emails → Security → Email address changed (aktifkan)
+  Subject: Email akun GarasiKita kamu telah diubah
+  Variabel Supabase: {{ .OldEmail }}, {{ .Email }}
+-->
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Email akun GarasiKita diubah</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+    <span style="display:none;max-height:0;overflow:hidden;opacity:0;">
+      Email akun GarasiKita kamu baru saja diubah.
+    </span>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
+            <tr>
+              <td style="background:#0f172a;padding:20px 28px;">
+                <span style="display:inline-block;width:10px;height:10px;background:#facc15;border-radius:3px;margin-right:8px;"></span>
+                <span style="color:#ffffff;font-size:18px;font-weight:bold;">GarasiKita</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px;">
+                <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">
+                  Email akun kamu telah diubah
+                </h1>
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#334155;">
+                  Email akun GarasiKita diubah dari <strong>{{ .OldEmail }}</strong> menjadi
+                  <strong>{{ .Email }}</strong>. Mulai sekarang, masuk memakai email baru.
+                </p>
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#334155;">
+                  <strong>Bukan kamu?</strong> Segera balas email ini agar kami bisa membantu mengamankan akunmu.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 28px;background:#f8fafc;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.6;color:#64748b;">
+                Email ini dikirim otomatis untuk menjaga keamanan akunmu.<br />
+                GarasiKita bukan layanan resmi pemerintah atau WhatsApp.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

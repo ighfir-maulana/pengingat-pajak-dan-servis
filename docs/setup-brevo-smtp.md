@@ -17,7 +17,7 @@ worker untuk email fallback (T7.5).
 ## 2. Verifikasi pengirim (sender)
 
 1. Di dashboard Brevo, buka **Senders, Domains & Dedicated IPs → Senders**.
-2. Klik **Add a sender**, isi email dan nama pengirim (mis. `Garasi Keluarga`).
+2. Klik **Add a sender**, isi email dan nama pengirim (mis. `GarasiKita`).
 3. Buka email verifikasi dari Brevo dan klik tautannya. Pengirim harus
    terverifikasi sebelum bisa dipakai SMTP.
 
@@ -40,7 +40,7 @@ worker untuk email fallback (T7.5).
    - Username: login SMTP Brevo
    - Password: SMTP key Brevo
    - Sender email: email pengirim yang sudah diverifikasi di Brevo
-   - Sender name: `Garasi Keluarga`
+   - Sender name: `GarasiKita`
 3. Simpan.
 
 ## 5. Aktifkan konfirmasi email + URL situs
@@ -51,6 +51,12 @@ worker untuk email fallback (T7.5).
    - **Site URL**: `http://localhost:3000` untuk dev (atau URL Vercel saat produksi).
    - **Redirect URLs**: tambahkan `http://localhost:3000/**` (dan URL produksi
      nanti, `https://<domain>/**`).
+
+## 5b. Template email
+
+Ikuti [email-templates/README.md](email-templates/README.md) untuk menempel
+template berbahasa Indonesia. Tanpa ini, email memakai template bawaan Supabase
+berbahasa Inggris.
 
 ## 6. Uji
 

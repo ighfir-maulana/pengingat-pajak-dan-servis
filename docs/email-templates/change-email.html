@@ -1,0 +1,72 @@
+<!--
+  Template Supabase: Authentication → Emails → Change email address
+  Subject: Konfirmasi perubahan email GarasiKita
+  Variabel Supabase: {{ .ConfirmationURL }}, {{ .Email }}, {{ .NewEmail }}
+-->
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Konfirmasi perubahan email GarasiKita</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+    <span style="display:none;max-height:0;overflow:hidden;opacity:0;">
+      Konfirmasi perubahan email akun GarasiKita kamu.
+    </span>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
+            <tr>
+              <td style="background:#0f172a;padding:20px 28px;">
+                <span style="display:inline-block;width:10px;height:10px;background:#facc15;border-radius:3px;margin-right:8px;"></span>
+                <span style="color:#ffffff;font-size:18px;font-weight:bold;">GarasiKita</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px;">
+                <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">
+                  Konfirmasi perubahan email
+                </h1>
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#334155;">
+                  Ada permintaan untuk mengganti email akun GarasiKita dari <strong>{{ .Email }}</strong>
+                  menjadi <strong>{{ .NewEmail }}</strong>. Klik tombol di bawah untuk menyetujuinya.
+                </p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
+                  <tr>
+                    <td style="border-radius:10px;background:#facc15;">
+                      <a href="{{ .ConfirmationURL }}"
+                         style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:bold;color:#0f172a;text-decoration:none;border-radius:10px;">
+                        Konfirmasi perubahan
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#334155;">
+                  Demi keamanan, email ini dikirim ke alamat lama dan alamat baru.
+                  Perubahan baru berlaku setelah <strong>kedua link</strong> diklik. Setelah itu, masuk
+                  dengan email baru. Pengingat lewat email juga akan dikirim ke alamat baru.
+                </p>
+                <p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#64748b;">
+                  Tombol tidak berfungsi? Salin link ini ke browser:<br />
+                  <a href="{{ .ConfirmationURL }}" style="color:#0f172a;word-break:break-all;">{{ .ConfirmationURL }}</a>
+                </p>
+                <p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#64748b;">
+                  Link ini hanya berlaku sementara dan hanya bisa dipakai sekali.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 28px;background:#f8fafc;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.6;color:#64748b;">
+                Tidak meminta perubahan ini? Jangan klik link di atas; email akunmu tidak akan berubah.
+                Sebaiknya segera ganti password dari menu Pengaturan.<br />
+                GarasiKita bukan layanan resmi pemerintah atau WhatsApp.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

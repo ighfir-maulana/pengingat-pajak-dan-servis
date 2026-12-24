@@ -167,7 +167,7 @@ export async function generateReminders(
     admin
       .from("reminders")
       .select(
-        "id, user_id, vehicle_id, kind, offset_days, due_date, status, service_item_id",
+        "id, user_id, vehicle_id, kind, due_date, status, service_item_id",
       )
       .eq("status", "pending")
       // Pengingat hanya dibuat untuk jatuh tempo yang belum lewat. Baris
@@ -177,7 +177,7 @@ export async function generateReminders(
     admin
       .from("reminders")
       .select(
-        "id, user_id, vehicle_id, kind, offset_days, due_date, status, service_item_id",
+        "id, user_id, vehicle_id, kind, due_date, status, service_item_id",
       )
       .eq("status", "snoozed")
       .lte("snoozed_until", today),
@@ -279,7 +279,6 @@ export async function generateReminders(
         kind: row.kind as DueKind | "service",
         ...(serviceItem ? { serviceName: serviceItem.name } : {}),
         dueDate: row.due_date,
-        offsetDays: row.offset_days,
         garageName: garageNames.get(vehicle.garage_id) ?? "Garasi",
       });
     }
@@ -301,7 +300,7 @@ export async function generateReminders(
     let payload: OutboxPayload;
     if (useWhatsApp) {
       payload = {
-        text: buildReminderMessage({ recipientName, items: ordered }),
+        text: buildReminderMessage({ recipientName, items: ordered, today }),
         items: payloadItems,
         ...(email
           ? {
