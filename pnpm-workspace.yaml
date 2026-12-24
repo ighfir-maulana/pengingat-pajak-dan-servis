@@ -11,3 +11,6 @@ minimumReleaseAgeExclude:
 overrides:
   ws@<8.23.0: 8.23.0
   semver@>=7.0.0 <7.8.6: 7.8.6
+  # Alat pengembangan saja (ESLint dan Vitest), advisory Desember 2026.
+  cross-spawn@>=7.0.0 <7.1.2: 7.1.2
+  vite@>=8.3.0 <8.3.8: 8.3.8
