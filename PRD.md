@@ -229,7 +229,7 @@ Tujuan: menjelaskan manfaat produk secara rinci dan mengarahkan pengunjung ke Ma
 
 Sumber teks yang berlaku: `packages/shared/src/messages.ts` (bot dan email pengingat) dan `docs/email-templates/` (email akun). Bagian ini menetapkan isi wajibnya.
 
-Nada bot: seperti layanan pelanggan, sopan dan ringkas, emoji secukupnya, ditutup "Asisten GarasiKita". Email tanpa emoji. Teks `{...}` diisi sistem. Penebalan memakai tanda bintang WhatsApp.
+Nada bot: seperti layanan pelanggan, sopan dan ringkas, emoji secukupnya, ditutup "Asisten GarasiKita". Email pengingat tanpa emoji; email akun hangat, dengan satu ikon di kepala, ditutup "Tim GarasiKita". Teks `{...}` diisi sistem. Penebalan memakai tanda bintang WhatsApp.
 
 **Pengingat (WA)**
 ```

@@ -1,68 +1,107 @@
 <!--
-  Template Supabase: Authentication → Emails → Confirm signup
-  Subject: Verifikasi email akun GarasiKita kamu
-  Variabel Supabase: {{ .ConfirmationURL }}, {{ .Email }}, {{ .Data.display_name }}
+  Template Supabase: Authentication → Emails → Confirm sign up
+  Subject: Selamat datang di GarasiKita! Yuk, aktifkan akunmu
+  Variabel Supabase: {{ .ConfirmationURL }}, {{ .Email }}, {{ .Data.display_name }}, {{ .SiteURL }}
 -->
 <!DOCTYPE html>
 <html lang="id">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Verifikasi email GarasiKita</title>
+    <meta name="color-scheme" content="light" />
+    <title>Selamat datang di GarasiKita! Yuk, aktifkan akunmu</title>
   </head>
   <body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
     <span style="display:none;max-height:0;overflow:hidden;opacity:0;">
-      Satu langkah lagi: klik tombol di email ini untuk mengaktifkan akun GarasiKita kamu.
+      Tinggal satu klik, lalu urusan mengingat pajak dan servis biar kami yang pegang.
     </span>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e5e7eb;">
             <tr>
-              <td style="background:#0f172a;padding:20px 28px;">
-                <span style="display:inline-block;width:10px;height:10px;background:#facc15;border-radius:3px;margin-right:8px;"></span>
-                <span style="color:#ffffff;font-size:18px;font-weight:bold;">GarasiKita</span>
+              <td style="background:#0f172a;padding:24px 28px 30px;">
+                <p style="margin:0 0 24px;color:#ffffff;font-size:17px;font-weight:bold;">
+                  <span style="display:inline-block;width:10px;height:10px;background:#facc15;border-radius:3px;margin-right:8px;"></span>GarasiKita
+                </p>
+                <div style="width:52px;height:52px;line-height:52px;border-radius:16px;background:#facc15;font-size:26px;text-align:center;" aria-hidden="true">👋</div>
+                <h1 style="margin:16px 0 0;font-size:25px;line-height:1.3;color:#ffffff;">Selamat datang di GarasiKita!</h1>
               </td>
             </tr>
             <tr>
-              <td style="padding:28px;">
-                <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">
-                  Halo{{ if .Data.display_name }} {{ .Data.display_name }}{{ end }}, tinggal satu langkah lagi
-                </h1>
-                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#334155;">
-                  Terima kasih sudah mendaftar di GarasiKita, pengingat pajak, STNK, dan servis
-                  kendaraan lewat WhatsApp. Klik tombol di bawah untuk memverifikasi email
-                  <strong>{{ .Email }}</strong> dan mengaktifkan akunmu.
+              <td style="padding:28px 28px 12px;">
+                <p style="margin:0 0 16px;color:#334155;font-size:15px;line-height:1.65;">
+                  Halo{{ if .Data.display_name }} {{ .Data.display_name }}{{ end }},
                 </p>
-                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
+                <p style="margin:0 0 16px;color:#334155;font-size:15px;line-height:1.65;">
+                  Terima kasih sudah bergabung! Mulai sekarang kamu tidak perlu lagi mengingat-ingat
+                  kapan pajak, STNK, atau servis kendaraan jatuh tempo. Biar kami yang mengingatkan.
+                </p>
+                <p style="margin:0 0 16px;color:#334155;font-size:15px;line-height:1.65;">
+                  Sebelum mulai, pastikan dulu <strong>{{ .Email }}</strong> memang emailmu:
+                </p>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;">
                   <tr>
-                    <td style="border-radius:10px;background:#facc15;">
-                      <a href="{{ .ConfirmationURL }}"
-                         style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:bold;color:#0f172a;text-decoration:none;border-radius:10px;">
-                        Verifikasi email
-                      </a>
+                    <td align="center" style="border-radius:12px;background:#facc15;">
+                      <a href="{{ .ConfirmationURL }}" style="display:block;padding:16px 24px;font-size:16px;font-weight:bold;color:#0f172a;text-decoration:none;border-radius:12px;">Aktifkan akun saya</a>
                     </td>
                   </tr>
                 </table>
-                <p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#334155;">
-                  Setelah itu, masuk dengan email dan password yang tadi kamu buat, lalu
-                  hubungkan nomor WhatsApp-mu untuk mulai menerima pengingat.
-                </p>
-                <p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#64748b;">
-                  Tombol tidak berfungsi? Salin link ini ke browser:<br />
+                <p style="margin:0 0 12px;font-size:15px;font-weight:bold;color:#0f172a;">Setelah itu, cukup tiga langkah:</p>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;">
+                  <tr>
+                    <td width="40" valign="top" style="padding:0 0 14px;">
+                      <div style="width:28px;height:28px;line-height:28px;border-radius:14px;background:#0f172a;color:#facc15;font-size:14px;font-weight:bold;text-align:center;">1</div>
+                    </td>
+                    <td valign="top" style="padding:3px 0 14px;font-size:14px;line-height:1.55;color:#334155;">
+                      <strong style="color:#0f172a;">Masuk ke akunmu</strong><br />Pakai email dan password yang tadi kamu buat.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td width="40" valign="top" style="padding:0 0 14px;">
+                      <div style="width:28px;height:28px;line-height:28px;border-radius:14px;background:#0f172a;color:#facc15;font-size:14px;font-weight:bold;text-align:center;">2</div>
+                    </td>
+                    <td valign="top" style="padding:3px 0 14px;font-size:14px;line-height:1.55;color:#334155;">
+                      <strong style="color:#0f172a;">Hubungkan WhatsApp</strong><br />Pengingat akan dikirim langsung ke chat kamu.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td width="40" valign="top" style="padding:0 0 14px;">
+                      <div style="width:28px;height:28px;line-height:28px;border-radius:14px;background:#0f172a;color:#facc15;font-size:14px;font-weight:bold;text-align:center;">3</div>
+                    </td>
+                    <td valign="top" style="padding:3px 0 14px;font-size:14px;line-height:1.55;color:#334155;">
+                      <strong style="color:#0f172a;">Tambahkan kendaraan pertama</strong><br />Isi tanggal pajaknya, lalu ajak keluarga ke garasi yang sama.
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#64748b;">
+                  Tombolnya tidak bisa diklik? Salin link ini ke browser:<br />
                   <a href="{{ .ConfirmationURL }}" style="color:#0f172a;word-break:break-all;">{{ .ConfirmationURL }}</a>
                 </p>
-                <p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#64748b;">
-                  Link ini hanya berlaku sementara dan hanya bisa dipakai sekali. Bila kamu
-                  meminta email verifikasi lebih dari sekali, pakai email yang paling baru.
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">
+                  <tr>
+                    <td style="background:#fef9e7;border-left:4px solid #facc15;border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.6;color:#334155;">
+                      <strong style="color:#0f172a;">Link sudah tidak berlaku?</strong><br />
+                      Link hanya bisa dipakai sekali dan ada batas waktunya. Minta yang baru dari halaman
+                      masuk, lalu pakai email yang paling baru.
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:8px 0 20px;color:#334155;font-size:15px;line-height:1.65;">
+                  Ada yang membingungkan? Balas saja email ini, kami siap membantu.
+                </p>
+                <p style="margin:0 0 16px;color:#334155;font-size:15px;line-height:1.65;">
+                  Salam hangat,<br />
+                  <strong style="color:#0f172a;">Tim GarasiKita</strong>
                 </p>
               </td>
             </tr>
             <tr>
               <td style="padding:18px 28px;background:#f8fafc;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.6;color:#64748b;">
-                Tidak merasa mendaftar? Abaikan email ini; akun yang tidak diverifikasi akan
-                dihapus otomatis setelah 24 jam.<br />
-                GarasiKita bukan layanan resmi pemerintah atau WhatsApp.
+                Tidak merasa mendaftar? Abaikan saja email ini. Akun yang tidak diaktifkan akan dihapus
+                otomatis setelah 24 jam.<br /><br />
+                <a href="{{ .SiteURL }}" style="color:#334155;font-weight:bold;">GarasiKita</a>, pengingat pajak, STNK, dan servis kendaraan keluarga.
+                Bukan layanan resmi pemerintah atau WhatsApp.
               </td>
             </tr>
           </table>
