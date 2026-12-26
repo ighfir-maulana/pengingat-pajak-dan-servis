@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createAlertService } from "./alerts";
 import { config } from "./config";
 import { EmailProvider } from "./email/provider";
+import { guardConsole } from "./console-guard";
 import { createHealthServer, type HealthSnapshot } from "./health";
 import { createInboundHandler } from "./inbound/handler";
 import { logger } from "./logger";
@@ -18,6 +19,9 @@ import { BaileysProvider } from "./wa/provider";
 import { createRateLimiter } from "./wa/rate-limiter";
 import { createReplyLimiter } from "./wa/reply-limiter";
 import { ReplySender } from "./wa/reply-sender";
+import { startWithRetry } from "./wa/start-with-retry";
+
+guardConsole();
 
 const supabase = createClient<Database>(
   config.SUPABASE_URL,
@@ -26,6 +30,7 @@ const supabase = createClient<Database>(
 );
 
 let connection: WaConnectionManager | undefined;
+let stopping = false;
 
 const limiter = createRateLimiter({
   minDelayMs: config.SEND_DELAY_MIN_SEC * 1000,
@@ -116,23 +121,35 @@ server.listen(config.PORT, () => {
 });
 
 // Health server tetap hidup (503) sampai koneksi WA terbuka.
-startWhatsAppConnection({
-  supabase,
-  pairingPhone: config.WA_PAIRING_PHONE,
-  onLoggedOut: () => {
-    void alerts.notify("loggedOut");
+const starter = startWithRetry({
+  start: () =>
+    startWhatsAppConnection({
+      supabase,
+      pairingPhone: config.WA_PAIRING_PHONE,
+      onLoggedOut: () => {
+        void alerts.notify("loggedOut");
+      },
+      onDownForLong: () => {
+        void alerts.notify("disconnected");
+      },
+      onIncoming: (message) => inboundHandler.handle(message),
+    }),
+  onStarted: (manager) => {
+    connection = manager;
+    if (stopping) {
+      void manager.stop();
+    }
+  },
+  onError: (error, delayMs) => {
+    logger.error(
+      { reason: error instanceof Error ? error.message : "unknown", delayMs },
+      "worker: gagal memulai koneksi WhatsApp; mencoba lagi",
+    );
   },
   onDownForLong: () => {
     void alerts.notify("disconnected");
   },
-  onIncoming: (message) => inboundHandler.handle(message),
-})
-  .then((manager) => {
-    connection = manager;
-  })
-  .catch(() => {
-    logger.error("worker: gagal memulai koneksi WhatsApp");
-  });
+});
 
 void consumer.start().catch(() => {
   logger.error("worker: gagal memulai konsumen outbox");
@@ -140,6 +157,8 @@ void consumer.start().catch(() => {
 
 async function shutdown(signal: NodeJS.Signals): Promise<void> {
   logger.info({ signal }, "worker: berhenti");
+  stopping = true;
+  starter.stop();
   await consumer.stop();
   await connection?.stop();
   server.close(() => {

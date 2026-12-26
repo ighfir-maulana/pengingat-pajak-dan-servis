@@ -40,6 +40,12 @@ export function createHealthServer(
     }
 
     const url = new URL(request.url ?? "/", "http://localhost");
+    // Untuk ping penjaga: selalu 200 selama proses hidup. /health yang 503
+    // berjam-jam membuat cron-job.org mematikan ping, lalu worker tertidur.
+    if (url.pathname === "/live") {
+      sendJson(response, 200, { ok: true });
+      return;
+    }
     if (url.pathname !== "/health") {
       sendJson(response, 404, { error: "Not found" });
       return;

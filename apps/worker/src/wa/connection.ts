@@ -77,7 +77,9 @@ export async function startWhatsAppConnection(
   }
 
   try {
-    const latest = await fetchLatestWaWebVersion();
+    const latest = await fetchLatestWaWebVersion({
+      signal: AbortSignal.timeout(10_000),
+    });
     if (!latest.error) {
       version = latest.version;
     }
@@ -198,7 +200,8 @@ export async function startWhatsAppConnection(
         }
 
         status = "connecting";
-        logger.warn({ code }, "wa: koneksi tertutup");
+        // Bukan `code`: nama itu disensor logger (kode verifikasi).
+        logger.warn({ disconnectCode: code }, "wa: koneksi tertutup");
         startDownTimer();
         scheduleReconnect();
       }

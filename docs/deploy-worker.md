@@ -98,7 +98,7 @@ Rekomendasi: **Render free** untuk uji coba keluarga (T9.5), lalu pindah ke
 6. Login WhatsApp (bagian 9).
 
 Free tier tidur setelah 15 menit tanpa trafik masuk. cron-job.org memanggil
-`/health` tiap 5 menit (T9.3) untuk menjaganya bangun. Bila tetap tidur,
+`/live` tiap 5 menit (T9.3) untuk menjaganya bangun. Bila tetap tidur,
 worker akan reconnect otomatis saat dibangunkan karena sesi tersimpan di
 Supabase.
 
@@ -156,7 +156,7 @@ docker run -d --name garage-worker --restart unless-stopped \
 
 Buka hanya port yang diperlukan (idealnya di belakang reverse proxy HTTPS),
 jangan pernah membuka port database. Untuk perangkat sendiri, gunakan
-Cloudflare Tunnel gratis agar `/health` punya URL HTTPS yang bisa dipanggil
+Cloudflare Tunnel gratis agar `/live` punya URL HTTPS yang bisa dipanggil
 cron-job.org.
 
 ## 8. Koyeb (opsional, berbayar)
@@ -199,6 +199,8 @@ volume persisten. Worker yang di-restart tetap terhubung tanpa memindai ulang.
 | `wa: "closed"` terus | QR belum dipindai atau kedaluwarsa | Restart service, pindai QR baru |
 | `loggedOut` di log | Sesi WhatsApp dicabut | Login ulang manual (QR/pairing code) |
 | Worker restart berulang | Platform health check `/health` | Hapus health check platform; pakai cron-job.org |
+| Bot diam, job ping *Inactive* | Ping dimatikan cron-job.org, worker tertidur | Pastikan URL ping `/live`, lalu **Enable job** lagi (`docs/setup-cron.md`) |
+| `koneksi tertutup` berulang | Lihat `disconnectCode` di log | 401: login ulang; 440: nomor bot dipakai sesi lain |
 | Worker sering reconnect | Free tier tidur (Render) | Tambah ping cron-job.org, atau pindah ke Fly.io/VPS |
 | Pesan tidak terkirim | `DAILY_SEND_CAP` habis atau koneksi tertutup | Cek `/health` dan `/admin/status` |
 | Dua balasan untuk satu pesan | Lebih dari satu instance worker | Set scaling min=max=1 |
