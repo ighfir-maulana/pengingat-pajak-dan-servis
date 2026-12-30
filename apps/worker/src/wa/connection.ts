@@ -2,6 +2,7 @@ import { normalizePhone, type Database, type IncomingMessage } from "@garage/sha
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   DisconnectReason,
+  fetchLatestBaileysVersion,
   fetchLatestWaWebVersion,
   makeWASocket,
   type WAVersion,
@@ -14,6 +15,7 @@ import { baileysLogger, logger } from "../logger";
 import { useSupabaseAuthState } from "./auth-state";
 import { reconnectDelayMs } from "./backoff";
 import { toIncomingMessage } from "./incoming";
+import { resolveWaVersion, VERSION_REJECTED_CODE } from "./version";
 
 export interface WaConnectionManager {
   getStatus: () => WaConnectionStatus;
@@ -56,6 +58,11 @@ export async function startWhatsAppConnection(
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   let downTimer: ReturnType<typeof setTimeout> | undefined;
   let version: WAVersion | undefined;
+  let versionStale = true;
+
+  function isStopped(): boolean {
+    return stopped;
+  }
 
   function clearDownTimer(): void {
     if (downTimer) {
@@ -76,15 +83,27 @@ export async function startWhatsAppConnection(
     }, options.downAlertMs ?? 5 * 60 * 1000);
   }
 
-  try {
-    const latest = await fetchLatestWaWebVersion({
-      signal: AbortSignal.timeout(10_000),
+  // Versi usang ditolak WhatsApp (405), jadi diambil ulang sampai berhasil.
+  async function refreshVersion(): Promise<void> {
+    const latest = await resolveWaVersion({
+      sources: [
+        {
+          name: "web.whatsapp.com",
+          fetch: () =>
+            fetchLatestWaWebVersion({ signal: AbortSignal.timeout(10_000) }),
+        },
+        { name: "github", fetch: () => fetchLatestBaileysVersion() },
+      ],
+      onSourceFailed: (source) => {
+        logger.warn({ source }, "wa: gagal mengambil versi web terbaru");
+      },
     });
-    if (!latest.error) {
-      version = latest.version;
+    if (!latest) {
+      return;
     }
-  } catch {
-    logger.warn("wa: gagal mengambil versi web terbaru; memakai default");
+    version = latest;
+    versionStale = false;
+    logger.info({ version: latest.join(".") }, "wa: versi web dipakai");
   }
 
   function scheduleReconnect(): void {
@@ -109,6 +128,14 @@ export async function startWhatsAppConnection(
     }
     status = "connecting";
     startDownTimer();
+
+    if (versionStale) {
+      await refreshVersion();
+      // stop() bisa dipanggil selama menunggu versi.
+      if (isStopped()) {
+        return;
+      }
+    }
 
     const sock = makeWASocket({
       auth: state,
@@ -197,6 +224,10 @@ export async function startWhatsAppConnection(
           );
           options.onLoggedOut?.();
           return;
+        }
+
+        if (code === VERSION_REJECTED_CODE) {
+          versionStale = true;
         }
 
         status = "connecting";
