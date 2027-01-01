@@ -11,6 +11,7 @@ import { createHealthServer, type HealthSnapshot } from "./health";
 import { createInboundHandler } from "./inbound/handler";
 import { logger } from "./logger";
 import { createOutboxConsumer } from "./outbox/consumer";
+import { guardRejections } from "./rejection-guard";
 import {
   startWhatsAppConnection,
   type WaConnectionManager,
@@ -22,6 +23,9 @@ import { ReplySender } from "./wa/reply-sender";
 import { startWithRetry } from "./wa/start-with-retry";
 
 guardConsole();
+guardRejections((info) => {
+  logger.error(info, "worker: galat tak tertangani; worker tetap berjalan");
+});
 
 const supabase = createClient<Database>(
   config.SUPABASE_URL,
@@ -160,7 +164,11 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   stopping = true;
   starter.stop();
   await consumer.stop();
-  await connection?.stop();
+  try {
+    await connection?.stop();
+  } catch {
+    logger.error("worker: gagal menutup koneksi WhatsApp dengan rapi");
+  }
   server.close(() => {
     process.exit(0);
   });

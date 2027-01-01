@@ -18,6 +18,7 @@ class FakeSupabase {
   rows = new Map<string, unknown>();
   upserts: FakeRow[][] = [];
   deletes: string[][] = [];
+  failUpserts = 0;
 
   from(table: string) {
     if (table !== "baileys_auth") {
@@ -55,6 +56,10 @@ class FakeSupabase {
         };
       },
       upsert: (rows: FakeRow | FakeRow[]) => {
+        if (this.failUpserts > 0) {
+          this.failUpserts -= 1;
+          return Promise.resolve({ error: { message: "fetch failed" } });
+        }
         const list = Array.isArray(rows) ? rows : [rows];
         this.upserts.push(list);
         for (const row of list) {
@@ -146,6 +151,60 @@ describe("useSupabaseAuthState", () => {
     await saved;
 
     expect(fake.upserts).toHaveLength(1);
+  });
+
+  it("mengulang penulisan creds yang gagal sampai berhasil", async () => {
+    const fake = new FakeSupabase();
+    const onSaveFailed = vi.fn();
+    const result = await useSupabaseAuthState(fake.client(), {
+      debounceMs: 1000,
+      onSaveFailed,
+    });
+    fake.failUpserts = 2;
+
+    const saved = result.saveCreds();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fake.rows.has("creds")).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1000 + 2000);
+    await saved;
+
+    expect(onSaveFailed.mock.calls).toEqual([[1000], [2000]]);
+    expect(fake.rows.has("creds")).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("menyimpan perubahan terbaru yang datang selama gangguan", async () => {
+    const fake = new FakeSupabase();
+    const result = await useSupabaseAuthState(fake.client(), {
+      debounceMs: 1000,
+    });
+    fake.failUpserts = 1;
+
+    const first = result.saveCreds();
+    await vi.advanceTimersByTimeAsync(1000);
+    result.state.creds.accountSyncCounter = 7;
+    const second = result.saveCreds();
+    await vi.advanceTimersByTimeAsync(1000);
+    await Promise.all([first, second]);
+
+    const reloaded = await useSupabaseAuthState(fake.client());
+    expect(reloaded.state.creds.accountSyncCounter).toBe(7);
+  });
+
+  it("flush menulis creds yang sedang menunggu percobaan ulang", async () => {
+    const fake = new FakeSupabase();
+    const result = await useSupabaseAuthState(fake.client(), {
+      debounceMs: 1000,
+    });
+    fake.failUpserts = 1;
+
+    void result.saveCreds();
+    await vi.advanceTimersByTimeAsync(1000);
+    await result.flush();
+
+    expect(fake.rows.has("creds")).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("menyimpan lalu membaca kunci dengan Buffer utuh", async () => {

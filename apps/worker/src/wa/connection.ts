@@ -49,6 +49,11 @@ export async function startWhatsAppConnection(
 ): Promise<WaConnectionManager> {
   const { state, saveCreds, flush } = await useSupabaseAuthState(
     options.supabase,
+    {
+      onSaveFailed: (delayMs) => {
+        logger.warn({ delayMs }, "wa: gagal menyimpan sesi; mencoba lagi");
+      },
+    },
   );
 
   let status: WaConnectionStatus = "connecting";
@@ -118,7 +123,10 @@ export async function startWhatsAppConnection(
 
     reconnectTimer = setTimeout(() => {
       reconnectTimer = undefined;
-      void connect();
+      connect().catch(() => {
+        logger.error("wa: gagal memulai koneksi");
+        scheduleReconnect();
+      });
     }, delay);
   }
 

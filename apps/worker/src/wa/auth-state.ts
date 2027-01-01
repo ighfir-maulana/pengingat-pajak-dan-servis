@@ -12,13 +12,18 @@ import type { Database, Json } from "@garage/shared";
 import { decrypt, encrypt } from "@garage/shared/crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { reconnectDelayMs } from "./backoff";
+
 const TABLE = "baileys_auth";
 const CREDS_ID = "creds";
 const DEFAULT_DEBOUNCE_MS = 1500;
+const MAX_RETRY_MS = 30_000;
 
 export interface SupabaseAuthStateOptions {
   /** Jendela debounce penulisan creds (default 1,5 detik). */
   debounceMs?: number;
+  /** Dipanggil tiap penulisan creds gagal, sebelum dicoba lagi. */
+  onSaveFailed?: (retryMs: number) => void;
 }
 
 export interface SupabaseAuthStateResult {
@@ -85,10 +90,9 @@ export async function useSupabaseAuthState(
     : initAuthCreds();
 
   let credsTimer: ReturnType<typeof setTimeout> | undefined;
-  let waiters: Array<{
-    resolve: () => void;
-    reject: (error: unknown) => void;
-  }> = [];
+  let waiters: Array<() => void> = [];
+  let writing: Promise<void> | undefined;
+  let failures = 0;
 
   async function writeCreds(): Promise<void> {
     const { error } = await supabase
@@ -108,45 +112,63 @@ export async function useSupabaseAuthState(
     }
   }
 
-  // Debounce: beberapa creds.update berdekatan menghasilkan satu penulisan.
-  function saveCreds(): Promise<void> {
-    if (credsTimer) {
-      clearTimeout(credsTimer);
+  async function writePending(): Promise<void> {
+    const pending = waiters;
+    waiters = [];
+    try {
+      await writeCreds();
+    } catch (error) {
+      waiters = [...pending, ...waiters];
+      throw error;
     }
+    failures = 0;
+    pending.forEach((resolve) => resolve());
+  }
 
-    const promise = new Promise<void>((resolve, reject) => {
-      waiters.push({ resolve, reject });
-    });
-
+  function scheduleWrite(delayMs: number): void {
+    clearTimeout(credsTimer);
     credsTimer = setTimeout(() => {
       credsTimer = undefined;
-      const pending = waiters;
-      waiters = [];
-      writeCreds().then(
-        () => pending.forEach((waiter) => waiter.resolve()),
-        (error: unknown) => pending.forEach((waiter) => waiter.reject(error)),
-      );
-    }, debounceMs);
+      // Satu penulisan pada satu waktu, agar creds lama tidak menimpa yang baru.
+      if (writing) {
+        scheduleWrite(debounceMs);
+        return;
+      }
+      writing = writePending()
+        .catch(() => {
+          const retryMs = Math.min(reconnectDelayMs(failures), MAX_RETRY_MS);
+          failures += 1;
+          options.onSaveFailed?.(retryMs);
+          // Perubahan yang lebih baru mungkin sudah menjadwalkan penulisan.
+          if (!credsTimer) {
+            scheduleWrite(retryMs);
+          }
+        })
+        .finally(() => {
+          writing = undefined;
+        });
+    }, delayMs);
+  }
 
-    return promise;
+  // Debounce: beberapa creds.update berdekatan menghasilkan satu penulisan.
+  // Promise selesai setelah tersimpan dan tidak pernah gagal: Baileys tidak
+  // menangani kegagalan listener, sehingga galat di sini mematikan worker.
+  function saveCreds(): Promise<void> {
+    const saved = new Promise<void>((resolve) => {
+      waiters.push(resolve);
+    });
+    scheduleWrite(debounceMs);
+    return saved;
   }
 
   async function flush(): Promise<void> {
+    await writing;
     if (!credsTimer) {
       return;
     }
     clearTimeout(credsTimer);
     credsTimer = undefined;
-
-    const pending = waiters;
-    waiters = [];
-    try {
-      await writeCreds();
-      pending.forEach((waiter) => waiter.resolve());
-    } catch (error) {
-      pending.forEach((waiter) => waiter.reject(error));
-      throw error;
-    }
+    await writePending();
   }
 
   async function get<T extends keyof SignalDataTypeMap>(

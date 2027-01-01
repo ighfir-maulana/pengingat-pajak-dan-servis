@@ -39,14 +39,16 @@ export function createHealthServer(
       return;
     }
 
-    const url = new URL(request.url ?? "/", "http://localhost");
+    // Bukan `new URL()`: alamat seperti `//` membuatnya melempar galat, dan
+    // alamat ini terbuka untuk umum.
+    const pathname = (request.url ?? "/").split("?", 1)[0];
     // Untuk ping penjaga: selalu 200 selama proses hidup. /health yang 503
     // berjam-jam membuat cron-job.org mematikan ping, lalu worker tertidur.
-    if (url.pathname === "/live") {
+    if (pathname === "/live") {
       sendJson(response, 200, { ok: true });
       return;
     }
-    if (url.pathname !== "/health") {
+    if (pathname !== "/health") {
       sendJson(response, 404, { error: "Not found" });
       return;
     }
